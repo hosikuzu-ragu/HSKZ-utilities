@@ -1,0 +1,64 @@
+{
+    "format_version": 2,
+    "header": {
+        "description": "Hosikuzu-Utilities for normal world \n Experimental",
+        "name": "hosikuzu-utilities-v2",
+        "uuid": "bb38bd9c-4c8f-4413-ad6e-44f54391817b",
+        "version": [
+            1,
+            0,
+            0
+        ],
+        "min_engine_version": [
+            1,
+            21,
+            90
+        ]
+    },
+    "modules": [
+        {
+            "version": [
+                1,
+                0,
+                0
+            ],
+            "type": "data",
+            "uuid": "c1585f6f-cc76-4f86-954c-5814c9241b7c",
+            "description": "data module"
+        },
+        {
+            "description": "",
+            "type": "script",
+            "language": "javascript",
+            "uuid": "146541f5-dafd-424d-8a88-a5a770173bf4",
+            "version": [
+                1,
+                0,
+                0
+            ],
+            "entry": "scripts/main.js"
+        }
+    ],
+    "dependencies": [
+        {
+            "module_name": "@minecraft/debug-utilities",
+            "version": "beta"
+        },
+        {
+            "module_name": "@minecraft/diagnostics",
+            "version": "beta"
+        },
+        {
+            "module_name": "@minecraft/server-gametest",
+            "version": "beta"
+        },
+        {
+            "module_name": "@minecraft/server-ui",
+            "version": "beta"
+        },
+        {
+            "module_name": "@minecraft/server",
+            "version": "beta"
+        }
+    ]
+}
