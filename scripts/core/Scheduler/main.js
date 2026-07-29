@@ -16,11 +16,11 @@ const TaskScheduler = class {
     static tasks = new Map()
 
     /**
-     * @param {number} interval tick 
      * @param {()=>void} callback 
+     * @param {number} [interval=1] tick 
      * @returns {number} id
      */
-    static register = (interval, callback) => {
+    static register = (callback, interval = 1) => {
         const task = {
             id: ++id,
             callback
@@ -59,3 +59,5 @@ system.runInterval(() => {
         }
     }
 })
+
+export { TaskScheduler }
