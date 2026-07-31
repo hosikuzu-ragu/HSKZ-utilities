@@ -74,8 +74,6 @@ import {
     ProjectileHitBlockAfterEvent,
     ProjectileHitEntityAfterEvent,
     ScriptEventCommandMessageAfterEvent,
-    ServerMessageAfterEventSignal,
-    ShutdownBeforeEventSignal,
     ShutdownEvent,
     StartupEvent,
     TargetBlockHitAfterEvent,
@@ -84,9 +82,9 @@ import {
     WeatherChangeAfterEvent,
     WeatherChangeBeforeEvent,
     WorldLoadAfterEvent
-} from "@minecraft/server";
+} from "@minecraft/server"
 
-/**
+/** world before event map
  * @typedef WorldBeforeEventMap
  * @prop {ChatSendBeforeEvent} chatSend
  * @prop {EffectAddBeforeEvent} effectAdd
@@ -105,7 +103,7 @@ import {
  * @prop {WeatherChangeBeforeEvent} weatherChange
  */
 
-/**
+/** world after event map
  * @typedef WorldAfterEventMap
  * @prop {BlockContainerClosedAfterEvent} blockContainerClosed
  * @prop {BlockContainerOpenedAfterEvent} blockContainerOpened
@@ -139,7 +137,7 @@ import {
  * @prop {ItemStopUseOnAfterEvent} itemStopUseOn
  * @prop {ItemUseAfterEvent} itemUse
  * @prop {LeverActionAfterEvent} leverAction
- * @prop {ServerMessageAfterEventSignal} messageReceive
+ * @prop {MessageReceiveAfterEvent} messageReceive
  * @prop {PackSettingChangeAfterEvent} packSettingChange
  * @prop {PistonActivateAfterEvent} pistonActivate
  * @prop {PlayerBreakBlockAfterEvent} playerBreakBlock
@@ -171,14 +169,14 @@ import {
  * @prop {WorldLoadAfterEvent} worldLoad
  */
 
-/**
+/** system before event map
  * @typedef SystemBeforeEventMap
  * @prop {ShutdownEvent} shutdown
  * @prop {StartupEvent} startup
  * @prop {WatchdogTerminateBeforeEvent} watchdogTerminate   
  */
 
-/**
+/** system after event map
  * @typedef SystemAfterEventMap
  * @prop {ScriptEventCommandMessageAfterEvent} scriptEventReceive
  */

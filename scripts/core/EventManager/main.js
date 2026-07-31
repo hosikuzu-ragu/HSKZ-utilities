@@ -59,78 +59,40 @@ class EventRegistry {
         }
 
     }
+
+    /**
+     * @param {number} handlerId
+     */
+    off(handlerId) {
+        for (const list of this.events.values()) {
+            const index = list.findIndex(h => h.id === handlerId)
+            if (index !== -1) {
+                list.splice(index, 1)
+                return
+            }
+        }
+    }
 }
 
 /**
  * @type {EventRegistry<import("./types").WorldBeforeEventMap>}
  */
 const worldBeforeEvent = new EventRegistry()
-for (const event of Object.keys(world.beforeEvents)) {
-    // @ts-ignore
-    const signal = world.beforeEvents[event];
-
-    if (!signal?.subscribe) continue;
-
-    // @ts-ignore
-    signal.subscribe(ev => {
-        // @ts-ignore
-        worldBeforeEvent.emit(event, ev);
-    });
-}
 
 /**
  * @type {EventRegistry<import("./types").WorldAfterEventMap>}
  */
 const worldAfterEvent = new EventRegistry()
-for (const event of Object.keys(world.afterEvents)) {
-    console.log(event)
-    // @ts-ignore
-    const signal = world.afterEvents[event];
-    console.log(signal)
-
-    if (!signal?.subscribe) continue;
-
-    // @ts-ignore
-    signal.subscribe(ev => {
-        // @ts-ignore
-        worldAfterEvent.emit(event, ev);
-        world.sendMessage(event)
-    });
-}
 
 /**
  * @type {EventRegistry<import("./types").SystemBeforeEventMap>}
  */
 const systemBeforeEvent = new EventRegistry()
-for (const event of Object.keys(system.beforeEvents)) {
-    // @ts-ignore
-    const signal = system.beforeEvents[event];
-
-    if (!signal?.subscribe) continue;
-
-    // @ts-ignore
-    signal.subscribe(ev => {
-        // @ts-ignore
-        systemBeforeEvent.emit(event, ev);
-    });
-}
 
 /**
  * @type {EventRegistry<import("./types").SystemAfterEventMap>}
  */
 const systemAfterEvent = new EventRegistry()
-for (const event of Object.keys(system.afterEvents)) {
-    // @ts-ignore
-    const signal = system.afterEvents[event];
-
-    if (!signal?.subscribe) continue;
-
-    // @ts-ignore
-    signal.subscribe(ev => {
-        // @ts-ignore
-        systemAfterEvent.emit(event, ev);
-    });
-}
 
 export const eventManager = {
     worldBeforeEvent,

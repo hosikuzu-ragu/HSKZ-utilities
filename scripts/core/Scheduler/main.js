@@ -5,24 +5,24 @@ import { system } from "@minecraft/server"
 /**
  * @typedef Task
  * @property {number} id
- * @property {()=>void} callback
+ * @property {() => void} callback
  */
 
-let id = 0
-const TaskScheduler = class {
-    /**
-     * @type {Map<number, Task[]>}
-     */
+let nextId = 0
+
+class TaskScheduler {
+    /** @type {Map<number, Task[]>} */
     static tasks = new Map()
 
     /**
-     * @param {()=>void} callback 
-     * @param {number} [interval=1] tick 
-     * @returns {number} id
+     * タスクを登録する
+     * @param {() => void} callback
+     * @param {number} [interval=1] tick間隔
+     * @returns {number} タスクID
      */
-    static register = (callback, interval = 1) => {
+    static register(callback, interval = 1) {
         const task = {
-            id: ++id,
+            id: ++nextId,
             callback
         }
 
@@ -32,19 +32,20 @@ const TaskScheduler = class {
 
         TaskScheduler.tasks.get(interval)?.push(task)
 
-        return id
+        return nextId
     }
 
     /**
+     * タスクを削除する
      * @param {number} id
      */
-    static delete = (id) => {
+    static delete(id) {
         for (const list of TaskScheduler.tasks.values()) {
-            const index = list.findIndex(t => t.id === id);
+            const index = list.findIndex(t => t.id === id)
 
             if (index !== -1) {
-                list.splice(index, 1);
-                return;
+                list.splice(index, 1)
+                return
             }
         }
     }
@@ -55,7 +56,11 @@ system.runInterval(() => {
         if (system.currentTick % interval !== 0) continue
 
         for (const task of tasks) {
-            task.callback()
+            try {
+                task.callback()
+            } catch (e) {
+                console.error(`[TaskScheduler] Task ${task.id} failed:`, e)
+            }
         }
     }
 })

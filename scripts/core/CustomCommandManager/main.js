@@ -24,7 +24,7 @@ system.beforeEvents.startup.subscribe(ev => {
   }
 })
 
-const CustomCommandBuilder = class {
+class CustomCommandBuilder {
 
   /** @type {string | undefined} */
   name
@@ -53,8 +53,6 @@ const CustomCommandBuilder = class {
     this.#optionalParameters = []
     this.#CCenums = []
     this.#handler = null
-
-    return this
   }
 
   /**

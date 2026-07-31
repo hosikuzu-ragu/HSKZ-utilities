@@ -1,14 +1,16 @@
+// @ts-check
+
 /**
  * @typedef CustomCommandDetails
- * @property { String } name
- * @property { String } description
- * @property { CommandPermissionLevel } permissionLevel
+ * @property {string} name
+ * @property {string} description
+ * @property {import('@minecraft/server').CommandPermissionLevel} permissionLevel
  */
 
 /**
  * @typedef CustomCommandEnum
- * @property {String} name
- * @property {Array<String>} values
+ * @property {string} name
+ * @property {Array<string>} values
  */
 
 export {
