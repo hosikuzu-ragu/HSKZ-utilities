@@ -1,6 +1,7 @@
 // @ts-check
 
 import { system, world } from "@minecraft/server"
+import { EventSignals } from "./signals.js"
 
 /**
  * @template {object} T
@@ -75,24 +76,52 @@ class EventRegistry {
 }
 
 /**
- * @type {EventRegistry<import("./types").WorldBeforeEventMap>}
+ * @type {EventRegistry<import("./types.js").WorldBeforeEventMap>}
  */
 const worldBeforeEvent = new EventRegistry()
+for (const [name, signal] of Object.entries(EventSignals.WorldBeforeEventSignals)) {
+    signal.subscribe((event) => worldBeforeEvent.emit(
+        // @ts-ignore
+        name,
+        event
+    ))
+}
 
 /**
- * @type {EventRegistry<import("./types").WorldAfterEventMap>}
+ * @type {EventRegistry<import("./types.js").WorldAfterEventMap>}
  */
 const worldAfterEvent = new EventRegistry()
+for (const [name, signal] of Object.entries(EventSignals.WorldAfterEventSignals)) {
+    signal.subscribe((event) => worldAfterEvent.emit(
+        // @ts-ignore
+        name,
+        event
+    ))
+}
 
 /**
- * @type {EventRegistry<import("./types").SystemBeforeEventMap>}
+ * @type {EventRegistry<import("./types.js").SystemBeforeEventMap>}
  */
 const systemBeforeEvent = new EventRegistry()
+for (const [name, signal] of Object.entries(EventSignals.SystemBeforeEventSignals)) {
+    signal.subscribe((event) => systemBeforeEvent.emit(
+        // @ts-ignore
+        name,
+        event
+    ))
+}
 
 /**
- * @type {EventRegistry<import("./types").SystemAfterEventMap>}
+ * @type {EventRegistry<import("./types.js").SystemAfterEventMap>}
  */
 const systemAfterEvent = new EventRegistry()
+for (const [name, signal] of Object.entries(EventSignals.SystemAfterEventSignals)) {
+    signal.subscribe((event) => systemAfterEvent.emit(
+        // @ts-ignore
+        name,
+        event
+    ))
+}
 
 export const eventManager = {
     worldBeforeEvent,

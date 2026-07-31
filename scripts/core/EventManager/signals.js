@@ -1,8 +1,6 @@
 // @ts-check
-
 import { system, world } from "@minecraft/server";
 
-// world before event signals
 const WorldBeforeEventSignals = {
     chatSend: world.beforeEvents.chatSend,
     effectAdd: world.beforeEvents.effectAdd,
@@ -13,27 +11,92 @@ const WorldBeforeEventSignals = {
     explosion: world.beforeEvents.explosion,
     itemUse: world.beforeEvents.itemUse,
     playerBreakBlock: world.beforeEvents.playerBreakBlock,
-    playerGamemodeChange: world.beforeEvents.playerGameModeChange,
+    playerGameModeChange: world.beforeEvents.playerGameModeChange,
     playerInteractWithBlock: world.beforeEvents.playerInteractWithBlock,
     playerInteractWithEntity: world.beforeEvents.playerInteractWithEntity,
     playerLeave: world.beforeEvents.playerLeave,
     playerPlaceBlock: world.beforeEvents.playerPlaceBlock,
     weatherChange: world.beforeEvents.weatherChange,
-}
+};
 
-// world after event signals
 const WorldAfterEventSignals = {
+    blockContainerClosed: world.afterEvents.blockContainerClosed,
+    blockContainerOpened: world.afterEvents.blockContainerOpened,
+    blockExplode: world.afterEvents.blockExplode,
+    buttonPush: world.afterEvents.buttonPush,
+    chatSend: world.afterEvents.chatSend,
+    dataDrivenEntityTrigger: world.afterEvents.dataDrivenEntityTrigger,
+    effectAdd: world.afterEvents.effectAdd,
+    entityContainerClosed: world.afterEvents.entityContainerClosed,
+    entityContainerOpened: world.afterEvents.entityContainerOpened,
+    entityDie: world.afterEvents.entityDie,
+    entityHeal: world.afterEvents.entityHeal,
+    entityHealthChanged: world.afterEvents.entityHealthChanged,
+    entityHitBlock: world.afterEvents.entityHitBlock,
+    entityHitEntity: world.afterEvents.entityHitEntity,
+    entityHurt: world.afterEvents.entityHurt,
+    entityItemDrop: world.afterEvents.entityItemDrop,
+    entityItemPickup: world.afterEvents.entityItemPickup,
+    entityLoad: world.afterEvents.entityLoad,
+    entityRemove: world.afterEvents.entityRemove,
+    entitySpawn: world.afterEvents.entitySpawn,
+    entityStartSneaking: world.afterEvents.entityStartSneaking,
+    entityUpgrade: world.afterEvents.entityUpgrade,
+    explosion: world.afterEvents.explosion,
+    gameRuleChange: world.afterEvents.gameRuleChange,
+    itemCompleteUse: world.afterEvents.itemCompleteUse,
+    itemReleaseUse: world.afterEvents.itemReleaseUse,
+    itemStartUse: world.afterEvents.itemStartUse,
+    itemStartUseOn: world.afterEvents.itemStartUseOn,
+    itemStopUse: world.afterEvents.itemStopUse,
+    itemStopUseOn: world.afterEvents.itemStopUseOn,
+    itemUse: world.afterEvents.itemUse,
+    leverAction: world.afterEvents.leverAction,
+    messageReceive: world.afterEvents.messageReceive,
+    packSettingChange: world.afterEvents.packSettingChange,
+    pistonActivate: world.afterEvents.pistonActivate,
+    playerBreakBlock: world.afterEvents.playerBreakBlock,
+    playerButtonInput: world.afterEvents.playerButtonInput,
+    playerCancelBreakingBlock: world.afterEvents.playerCancelBreakingBlock,
+    playerDimensionChange: world.afterEvents.playerDimensionChange,
+    playerEmote: world.afterEvents.playerEmote,
+    playerGameModeChange: world.afterEvents.playerGameModeChange,
+    playerHotbarSelectedSlotChange: world.afterEvents.playerHotbarSelectedSlotChange,
+    playerInputModeChange: world.afterEvents.playerInputModeChange,
+    playerInputPermissionCategoryChange: world.afterEvents.playerInputPermissionCategoryChange,
+    playerInteractWithBlock: world.afterEvents.playerInteractWithBlock,
+    playerInteractWithEntity: world.afterEvents.playerInteractWithEntity,
+    playerInventoryItemChange: world.afterEvents.playerInventoryItemChange,
+    playerJoin: world.afterEvents.playerJoin,
+    playerLeave: world.afterEvents.playerLeave,
+    playerPlaceBlock: world.afterEvents.playerPlaceBlock,
+    playerSpawn: world.afterEvents.playerSpawn,
+    playerStartBreakingBlock: world.afterEvents.playerStartBreakingBlock,
+    playerSwingStart: world.afterEvents.playerSwingStart,
+    playerUseNameTag: world.afterEvents.playerUseNameTag,
+    pressurePlatePop: world.afterEvents.pressurePlatePop,
+    pressurePlatePush: world.afterEvents.pressurePlatePush,
+    projectileHitBlock: world.afterEvents.projectileHitBlock,
+    projectileHitEntity: world.afterEvents.projectileHitEntity,
+    targetBlockHit: world.afterEvents.targetBlockHit,
+    tripWireTrip: world.afterEvents.tripWireTrip,
+    weatherChange: world.afterEvents.weatherChange,
+    worldLoad: world.afterEvents.worldLoad,
+};
 
-}
-
-// system before event signals
 const SystemBeforeEventSignals = {
     shutdown: system.beforeEvents.shutdown,
     startup: system.beforeEvents.startup,
-    watchdogTerminate: system.beforeEvents.watchdogTerminate
-}
+    watchdogTerminate: system.beforeEvents.watchdogTerminate,
+};
 
-// system after events
 const SystemAfterEventSignals = {
-    scriptEventReceive: system.afterEvents.scriptEventReceive
-}
+    scriptEventReceive: system.afterEvents.scriptEventReceive,
+};
+
+export const EventSignals = {
+    WorldBeforeEventSignals,
+    WorldAfterEventSignals,
+    SystemBeforeEventSignals,
+    SystemAfterEventSignals,
+};
