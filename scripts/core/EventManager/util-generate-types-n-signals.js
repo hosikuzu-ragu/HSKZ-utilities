@@ -1,4 +1,8 @@
 //@ts-check
+/**
+ * This is a script for updating type definitions and other items.
+ * It is not intended for use with the ScriptAPI.
+ */
 // @ts-ignore
 import fs from "fs";
 
