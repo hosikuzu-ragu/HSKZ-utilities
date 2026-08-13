@@ -1,5 +1,4 @@
 // @ts-check
-
 import { world } from "@minecraft/server";
 import { eventManager } from "../core/EventManager/main";
 import { Logger, messageBuilder } from "../utils/logger";
@@ -12,7 +11,6 @@ eventManager.worldAfterEvent.on('worldLoad', () => {
     Logger.info('world load')
     world.sendMessage(messageBuilder('World Load'))
 })
-
 
 eventManager.worldAfterEvent.on('playerJoin', (ev) => {
     Logger.info('player join', ev.playerName, ev.playerId)
