@@ -5,8 +5,10 @@
  */
 // @ts-ignore
 import fs from "fs";
+import path from "path";
 
-const dtsPath = "C:\\Users\\hskz\\AppData\\Local\\Microsoft\\TypeScript\\6.0\\node_modules\\@minecraft\\server\\index.d.ts";
+const localappdata = process.env.LOCALAPPDATA
+const dtsPath = path.join(localappdata, "Microsoft\\TypeScript\\6.0\\node_modules\\@minecraft\\server\\index.d.ts");
 
 const text = fs.readFileSync(dtsPath, "utf8");
 
