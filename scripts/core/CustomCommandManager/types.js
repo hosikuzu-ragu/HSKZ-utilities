@@ -13,7 +13,4 @@
  * @property {Array<string>} values
  */
 
-export {
-  CustomCommandDetails,
-  CustomCommandEnum
-}
+export {}
