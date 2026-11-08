@@ -6,15 +6,18 @@ import {
     EntityHurtBeforeEvent,
     EntityItemPickupBeforeEvent,
     EntityRemoveBeforeEvent,
+    EntityTamedBeforeEvent,
     ExplosionBeforeEvent,
     ItemUseBeforeEvent,
     PlayerBreakBlockBeforeEvent,
     PlayerGameModeChangeBeforeEvent,
     PlayerInteractWithBlockBeforeEvent,
     PlayerInteractWithEntityBeforeEvent,
+    PlayerItemAttackEntityBeforeEvent,
     PlayerLeaveBeforeEvent,
     PlayerPlaceBlockBeforeEvent,
     WeatherChangeBeforeEvent,
+    WorldClockOnRestartBeforeEvent,
     BlockContainerClosedAfterEvent,
     BlockContainerOpenedAfterEvent,
     BlockExplodeAfterEvent,
@@ -36,6 +39,8 @@ import {
     EntityRemoveAfterEvent,
     EntitySpawnAfterEvent,
     EntityStartSneakingAfterEvent,
+    EntityStopSneakingAfterEvent,
+    EntityTamedAfterEvent,
     EntityUpgradeAfterEvent,
     ExplosionAfterEvent,
     GameRuleChangeAfterEvent,
@@ -53,6 +58,9 @@ import {
     PlayerBreakBlockAfterEvent,
     PlayerButtonInputAfterEvent,
     PlayerCancelBreakingBlockAfterEvent,
+    PlayerCraftRecipeAfterEvent,
+    PlayerCursorItemGrabAfterEvent,
+    PlayerCursorItemReleaseAfterEvent,
     PlayerDimensionChangeAfterEvent,
     PlayerEmoteAfterEvent,
     PlayerGameModeChangeAfterEvent,
@@ -73,9 +81,14 @@ import {
     PressurePlatePushAfterEvent,
     ProjectileHitBlockAfterEvent,
     ProjectileHitEntityAfterEvent,
+    SoundCompletedAfterEvent,
     TargetBlockHitAfterEvent,
     TripWireTripAfterEvent,
     WeatherChangeAfterEvent,
+    WorldClockOnPausedAfterEvent,
+    WorldClockOnResumedAfterEvent,
+    WorldClockOnTimeMarkerAfterEvent,
+    WorldClockOnTimeModifiedAfterEvent,
     WorldLoadAfterEvent,
     ShutdownEvent,
     StartupEvent,
@@ -91,15 +104,18 @@ import {
  * @property {EntityHurtBeforeEvent} entityHurt
  * @property {EntityItemPickupBeforeEvent} entityItemPickup
  * @property {EntityRemoveBeforeEvent} entityRemove
+ * @property {EntityTamedBeforeEvent} entityTamed
  * @property {ExplosionBeforeEvent} explosion
  * @property {ItemUseBeforeEvent} itemUse
  * @property {PlayerBreakBlockBeforeEvent} playerBreakBlock
  * @property {PlayerGameModeChangeBeforeEvent} playerGameModeChange
  * @property {PlayerInteractWithBlockBeforeEvent} playerInteractWithBlock
  * @property {PlayerInteractWithEntityBeforeEvent} playerInteractWithEntity
+ * @property {PlayerItemAttackEntityBeforeEvent} playerItemAttackEntity
  * @property {PlayerLeaveBeforeEvent} playerLeave
  * @property {PlayerPlaceBlockBeforeEvent} playerPlaceBlock
  * @property {WeatherChangeBeforeEvent} weatherChange
+ * @property {WorldClockOnRestartBeforeEvent} worldClockOnRestart
  */
 
 /**
@@ -125,6 +141,8 @@ import {
  * @property {EntityRemoveAfterEvent} entityRemove
  * @property {EntitySpawnAfterEvent} entitySpawn
  * @property {EntityStartSneakingAfterEvent} entityStartSneaking
+ * @property {EntityStopSneakingAfterEvent} entityStopSneaking
+ * @property {EntityTamedAfterEvent} entityTamed
  * @property {EntityUpgradeAfterEvent} entityUpgrade
  * @property {ExplosionAfterEvent} explosion
  * @property {GameRuleChangeAfterEvent} gameRuleChange
@@ -142,6 +160,9 @@ import {
  * @property {PlayerBreakBlockAfterEvent} playerBreakBlock
  * @property {PlayerButtonInputAfterEvent} playerButtonInput
  * @property {PlayerCancelBreakingBlockAfterEvent} playerCancelBreakingBlock
+ * @property {PlayerCraftRecipeAfterEvent} playerCraftRecipe
+ * @property {PlayerCursorItemGrabAfterEvent} playerCursorItemGrab
+ * @property {PlayerCursorItemReleaseAfterEvent} playerCursorItemRelease
  * @property {PlayerDimensionChangeAfterEvent} playerDimensionChange
  * @property {PlayerEmoteAfterEvent} playerEmote
  * @property {PlayerGameModeChangeAfterEvent} playerGameModeChange
@@ -162,9 +183,14 @@ import {
  * @property {PressurePlatePushAfterEvent} pressurePlatePush
  * @property {ProjectileHitBlockAfterEvent} projectileHitBlock
  * @property {ProjectileHitEntityAfterEvent} projectileHitEntity
+ * @property {SoundCompletedAfterEvent} soundCompleted
  * @property {TargetBlockHitAfterEvent} targetBlockHit
  * @property {TripWireTripAfterEvent} tripWireTrip
  * @property {WeatherChangeAfterEvent} weatherChange
+ * @property {WorldClockOnPausedAfterEvent} worldClockOnPaused
+ * @property {WorldClockOnResumedAfterEvent} worldClockOnResumed
+ * @property {WorldClockOnTimeMarkerAfterEvent} worldClockOnTimeMarker
+ * @property {WorldClockOnTimeModifiedAfterEvent} worldClockOnTimeModified
  * @property {WorldLoadAfterEvent} worldLoad
  */
 

@@ -1,6 +1,5 @@
 // @ts-check
 
-import { system, world } from "@minecraft/server"
 import { EventSignals } from "./signals.js"
 
 /**
@@ -80,6 +79,10 @@ class EventRegistry {
  */
 const worldBeforeEvent = new EventRegistry()
 for (const [name, signal] of Object.entries(EventSignals.WorldBeforeEventSignals)) {
+    if (!signal) {
+        console.error(`${name} is undefined`)
+        continue
+    }
     signal.subscribe((event) => worldBeforeEvent.emit(
         // @ts-ignore
         name,
@@ -92,6 +95,10 @@ for (const [name, signal] of Object.entries(EventSignals.WorldBeforeEventSignals
  */
 const worldAfterEvent = new EventRegistry()
 for (const [name, signal] of Object.entries(EventSignals.WorldAfterEventSignals)) {
+    if (!signal) {
+        console.error(`${name} is undefined`)
+        continue
+    }
     signal.subscribe((event) => worldAfterEvent.emit(
         // @ts-ignore
         name,
@@ -104,6 +111,10 @@ for (const [name, signal] of Object.entries(EventSignals.WorldAfterEventSignals)
  */
 const systemBeforeEvent = new EventRegistry()
 for (const [name, signal] of Object.entries(EventSignals.SystemBeforeEventSignals)) {
+    if (!signal) {
+        console.error(`${name} is undefined`)
+        continue
+    }
     signal.subscribe((event) => systemBeforeEvent.emit(
         // @ts-ignore
         name,
@@ -116,6 +127,10 @@ for (const [name, signal] of Object.entries(EventSignals.SystemBeforeEventSignal
  */
 const systemAfterEvent = new EventRegistry()
 for (const [name, signal] of Object.entries(EventSignals.SystemAfterEventSignals)) {
+    if (!signal) {
+        console.error(`${name} is undefined`)
+        continue
+    }
     signal.subscribe((event) => systemAfterEvent.emit(
         // @ts-ignore
         name,
