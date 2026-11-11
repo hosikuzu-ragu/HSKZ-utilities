@@ -168,4 +168,4 @@ const _VectorXZ = class {
   }
 
 }
-export default _VectorXZ
+export const vecXZutils = _VectorXZ

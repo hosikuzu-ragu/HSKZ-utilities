@@ -233,4 +233,4 @@ const _Vector3 = class {
   }
 
 }
-export default _Vector3
+export const vec3utils = _Vector3

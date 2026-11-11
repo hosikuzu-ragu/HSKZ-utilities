@@ -167,4 +167,4 @@ const _Vector2 = class {
   }
 
 }
-export default _Vector2
+export const vec2utils = _Vector2
