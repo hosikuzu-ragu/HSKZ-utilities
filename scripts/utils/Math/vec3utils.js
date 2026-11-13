@@ -1,6 +1,6 @@
 //@ts-check
 
-import { _Math_Utils } from "./_Utils"
+import { _Math_Utils } from "./_Utils.js"
 
 const warnPrefix = 'HKlibs.Math.Vector3.'
 
