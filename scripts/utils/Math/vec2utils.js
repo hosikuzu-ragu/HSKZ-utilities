@@ -29,6 +29,16 @@ const _Vector2 = class {
     return (v1.x === v2.x && v1.y === v2.y)
   }
 
+  /**
+   * @param {import("@minecraft/server").Vector2} v
+   * @param {{decimals?: number, delimiter?: string}} [options]
+   */
+  static toString(v, options) {
+    const decimals = options?.decimals ?? 2
+    const str = [v.x.toFixed(decimals), v.y.toFixed(decimals)]
+    return str.join(options?.delimiter ?? ", ")
+  }
+
   // === calculation ===
 
   /**

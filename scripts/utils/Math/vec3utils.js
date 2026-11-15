@@ -56,6 +56,16 @@ const _Vector3 = class {
     return v1.x === v2.x && v1.y === v2.y && v1.z === v2.z
   }
 
+  /**
+   * @param {import("@minecraft/server").Vector3} v
+   * @param {{decimals?: number, delimiter?: string}} [options]
+   */
+  static toString(v, options) {
+    const decimals = options?.decimals ?? 2
+    const str = [v.x.toFixed(decimals), v.y.toFixed(decimals), v.z.toFixed(decimals)]
+    return str.join(options?.delimiter ?? ", ")
+  }
+
   // === calculation ===
 
   /**
