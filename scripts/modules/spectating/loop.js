@@ -3,7 +3,7 @@
 import { ButtonState, EasingType, GameMode, InputButton, world } from '@minecraft/server'
 import { TaskScheduler } from '../../core/Scheduler/main.js'
 import { SpectatingManager } from './manager.js'
-import { vec3utils } from '../../utils/math/vec3utils.js'
+import { vec3utils } from '../../utils/Math/vec3utils.js'
 
 TaskScheduler.register(() => {
     world.getPlayers({ gameMode: GameMode.Spectator }).forEach(p => {
