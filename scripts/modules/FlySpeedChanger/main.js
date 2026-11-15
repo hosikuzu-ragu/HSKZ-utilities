@@ -3,8 +3,8 @@
 import { ButtonState, InputButton, world } from "@minecraft/server"
 import './command.js'
 import { TaskScheduler } from "../../core/Scheduler/main"
+import { vec3utils } from "../../utils/Math/vec3utils.js"
 import { getFlySpeed } from "./dp"
-import { VECTOR3_UP, VECTOR3_ZERO, Vector3Utils } from "../../libs/minecraft-math/minecraft-math"
 
 const loop = () => {
     for (const player of world.getPlayers()) {
@@ -17,26 +17,26 @@ const loop = () => {
         if (player.isSprinting) speed *= 1.25
         let viewDirection = player.getViewDirection()
         viewDirection.y = 0
-        let oppositeViewDirection = Vector3Utils.scale(viewDirection, -1)
-        let rightDirection = Vector3Utils.normalize(Vector3Utils.cross(viewDirection, VECTOR3_UP))
-        let leftDirection = Vector3Utils.scale(rightDirection, -1)
-        let moveDirection = VECTOR3_ZERO
+        let oppositeViewDirection = vec3utils.multiplyScalar(viewDirection, -1)
+        let rightDirection = vec3utils.normalize(vec3utils.cross(viewDirection, vec3utils.UP))
+        let leftDirection = vec3utils.multiplyScalar(rightDirection, -1)
+        let moveDirection = vec3utils.ZERO
         if (inputVector.x !== 0 && inputVector.y !== 0) {
             speed *= 0.5
         }
         if (inputVector.y > 0) { // forward
-            moveDirection = Vector3Utils.normalize(viewDirection)
+            moveDirection = vec3utils.normalize(viewDirection)
         }
         if (inputVector.y < 0) { // backward
-            moveDirection = Vector3Utils.normalize(oppositeViewDirection)
+            moveDirection = vec3utils.normalize(oppositeViewDirection)
         }
         if (inputVector.x < 0) { //left
-            moveDirection = moveDirection === undefined ? rightDirection : Vector3Utils.add(moveDirection, Vector3Utils.scale(rightDirection, 0.5))
+            moveDirection = moveDirection === undefined ? rightDirection : vec3utils.add(moveDirection, vec3utils.multiplyScalar(rightDirection, 0.5))
         }
         if (inputVector.x > 0) { // right
-            moveDirection = moveDirection === undefined ? leftDirection : Vector3Utils.add(moveDirection, Vector3Utils.scale(leftDirection, 0.5));
+            moveDirection = moveDirection === undefined ? leftDirection : vec3utils.add(moveDirection, vec3utils.multiplyScalar(leftDirection, 0.5));
         }
-        let impulse = Vector3Utils.scale(moveDirection, speed)
+        let impulse = vec3utils.multiplyScalar(moveDirection, speed)
         impulse.y = verticalInput * speed
         player.applyImpulse(impulse)
     }
