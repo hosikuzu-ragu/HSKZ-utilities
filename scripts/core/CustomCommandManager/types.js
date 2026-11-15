@@ -5,6 +5,7 @@
  * @property {string} name
  * @property {string} description
  * @property {import('@minecraft/server').CommandPermissionLevel} permissionLevel
+ * @property {boolean} [cheatsRequired]
  */
 
 /**
@@ -13,4 +14,4 @@
  * @property {Array<string>} values
  */
 
-export {}
+export { }

@@ -2,11 +2,11 @@
 
 /**
  * this is CustomCommandBuilder For minecraft bedrock scriptAPI
- * v 1.1.0
- * last modified 20260131
+ * v 1.2.0
+ * last modified 20261115
  */
 
-import { CustomCommandOrigin, CustomCommandParamType, StartupEvent, system } from '@minecraft/server'
+import { CommandPermissionLevel, CommandResult, CustomCommandOrigin, CustomCommandParamType, CustomCommandStatus, StartupEvent, system } from '@minecraft/server'
 import { CustomCommandConfig } from './config'
 
 const config = CustomCommandConfig
@@ -23,6 +23,20 @@ system.beforeEvents.startup.subscribe(ev => {
 })
 
 class CustomCommandBuilder {
+  /**
+   * @param {string | undefined} [message = undefined]
+   * @returns {import('@minecraft/server').CustomCommandResult}
+   */
+  static success(message = undefined) {
+    return { message: message, status: CustomCommandStatus.Success }
+  }
+  /**
+   * @param {string | undefined} [message = undefined]
+   * @returns {import('@minecraft/server').CustomCommandResult}
+   */
+  static failure(message = undefined) {
+    return { message: message, status: CustomCommandStatus.Failure }
+  }
 
   /** @type {string | undefined} */
   name
@@ -98,10 +112,29 @@ class CustomCommandBuilder {
     this.name = this.#getNamespacedName(customCommandDetails.name)
     this.description = customCommandDetails.description
     this.permissionLevel = customCommandDetails.permissionLevel
-
+    if (customCommandDetails.cheatsRequired !== undefined) this.cheatsRequired = customCommandDetails.cheatsRequired
     return this
   }
 
+  /** @param {string} name */
+  setName(name) {
+    this.name = this.#getNamespacedName(name)
+    return this
+  }
+  /** @param {string} contents */
+  setDescription(contents) {
+    this.description = contents
+    return this
+  }
+  /** @param {CommandPermissionLevel} permissionLevel*/
+  setPermissionLevel(permissionLevel) {
+    this.permissionLevel = permissionLevel
+    return this
+  }
+  /** @param {boolean} cheatsRequired */
+  setCheatsRequired(cheatsRequired) {
+    this.cheatsRequired = cheatsRequired
+  }
   // ------parameters------
 
   /**
