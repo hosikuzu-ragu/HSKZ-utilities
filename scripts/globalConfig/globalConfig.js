@@ -1,3 +1,3 @@
 export default {
-    logPrefix: '[§eHKUTIL§r]'
+    logPrefix: '§eHKUTIL §8|§r'
 }
