@@ -6,11 +6,9 @@ import { SpectatingManager } from "./manager.js";
 import { spectatingForm } from "./form.js";
 
 new CustomCommandBuilder()
-    .details({
-        name: 'setspectating',
-        description: 'spectating',
-        permissionLevel: CommandPermissionLevel.Admin
-    })
+    .setName('setspectating')
+    .setDescription('setspectating')
+    .setPermissionLevel(CommandPermissionLevel.Admin)
     .playerSelector('player', true)
     .handler((origin, selectedPlayers) => {
         if (!(origin.sourceEntity instanceof Player)) {
@@ -33,11 +31,9 @@ new CustomCommandBuilder()
     .register()
 
 new CustomCommandBuilder()
-    .details({
-        name: 'spectating',
-        description: 'spectating',
-        permissionLevel: CommandPermissionLevel.Admin
-    })
+    .setName('spectating')
+    .setDescription('spectating')
+    .setPermissionLevel(CommandPermissionLevel.Admin)
     .handler((origin) => {
         if (!(origin.sourceEntity instanceof Player)) {
             return { message: 'this can only be called by the player', status: CustomCommandStatus.Failure }

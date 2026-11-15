@@ -4,13 +4,9 @@ import { CommandPermissionLevel, CustomCommandStatus, Player } from "@minecraft/
 import { CustomCommandBuilder } from "../../core/CustomCommandManager/main"
 
 new CustomCommandBuilder()
-    .details(
-        {
-            name: 'flyspeed',
-            description: 'change fly speed',
-            permissionLevel: CommandPermissionLevel.Any
-        }
-    )
+    .setName('flyspeed')
+    .setDescription('change fly speed')
+    .setPermissionLevel(CommandPermissionLevel.Any)
     .integer('speed')
     .handler(
         (origin, flyspeed) => {
