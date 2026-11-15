@@ -3,6 +3,8 @@ import { world } from "@minecraft/server";
 import { eventManager } from "../core/EventManager/main";
 import { Logger, messageBuilder } from "../utils/logger";
 
+console.log(messageBuilder('loaded'))
+
 eventManager.systemBeforeEvent.on('startup', () => {
     Logger.info('startup')
 })
