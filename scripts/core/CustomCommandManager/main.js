@@ -106,6 +106,7 @@ class CustomCommandBuilder {
   }
 
   /**
+   * @deprecated
    * @param {import('./types').CustomCommandDetails} customCommandDetails
    */
   details(customCommandDetails) {
