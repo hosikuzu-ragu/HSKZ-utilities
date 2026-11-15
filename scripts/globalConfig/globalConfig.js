@@ -1,3 +1,4 @@
 export default {
-    logPrefix: '§eHKUTIL §8|§r'
+    NAME_SPACE: 'hkutilv2',
+    LOG_PREFIX: '§eHKUTIL §8|§r'
 }

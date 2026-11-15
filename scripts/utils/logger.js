@@ -2,7 +2,7 @@
 
 import globalConfig from "../globalConfig/globalConfig.js"
 
-const LOG_PREFIX = globalConfig.logPrefix
+const LOG_PREFIX = globalConfig.LOG_PREFIX
 
 export const Logger = {
     /** @param {...unknown} args */
@@ -26,5 +26,5 @@ export const Logger = {
  * @returns {string}
  */
 export const messageBuilder = (content, sender = "SYSTEM") => {
-    return `§e${sender} §f| §r${content}`
+    return `§e${sender} §8| §r${content}`
 }

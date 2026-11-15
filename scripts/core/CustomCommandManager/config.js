@@ -1,6 +1,8 @@
+import globalConfig from "../../globalConfig/globalConfig";
+
 // @ts-check
 export const CustomCommandConfig = {
-  NameSpace: 'hkutilv2',
+  NAME_SPACE: globalConfig.NAME_SPACE,
   defaultSettings: {
     cheatsRequired: true
   }

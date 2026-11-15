@@ -11,8 +11,6 @@ import { CustomCommandConfig } from './config'
 
 const config = CustomCommandConfig
 
-const CustomCommandNameSpace = config.NameSpace
-
 /**
  * @type {((arg0 : StartupEvent)=>void)[]}
  */
@@ -61,7 +59,7 @@ class CustomCommandBuilder {
    * @returns {string}
    */
   #getNamespacedName(name) {
-    return `${config.NameSpace}:${name.toLowerCase()}`
+    return `${config.NAME_SPACE}:${name.toLowerCase()}`
   }
 
   /**
@@ -262,6 +260,5 @@ class CustomCommandBuilder {
 }
 
 export {
-  CustomCommandBuilder,
-  CustomCommandNameSpace
+  CustomCommandBuilder
 }
