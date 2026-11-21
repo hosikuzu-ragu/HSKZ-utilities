@@ -10,6 +10,7 @@ import './core/Scheduler/main.js'
 
 // Modules (自己登録型: import するだけで機能が有効になる)
 import './modules/systemNotice.js'
+import './modules/systemUtils.js'
 import './modules/TPSCaution/main.js'
 import './modules/Restriction/main.js'
 import './modules/FormTests/main.js'
