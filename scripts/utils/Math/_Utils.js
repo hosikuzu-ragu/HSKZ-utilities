@@ -3,26 +3,26 @@
 const _Utils = class {
 
   /**
-   * @param {Number} rad 
-   * @returns {Number}
+   * @param {number} rad 
+   * @returns {number}
    */
   static radToDig(rad) {
     return rad * 180 / Math.PI
   }
 
   /**
-   * @param {Number} dig 
-   * @returns {Number}
+   * @param {number} dig 
+   * @returns {number}
    */
   static digToRad(dig) {
     return dig * Math.PI / 180
   }
 
   /**
-   * @param {Number} value 
-   * @param {Number} min 
-   * @param {Number} max 
-   * @returns {Number} 
+   * @param {number} value 
+   * @param {number} min 
+   * @param {number} max 
+   * @returns {number} 
    */
   static clamp(value, min, max) {
     if (min > max) throw new Error('clamp: min must be <= max')

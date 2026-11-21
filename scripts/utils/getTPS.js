@@ -2,7 +2,7 @@
 
 import { system } from '@minecraft/server'
 
-/** @type {Array<number>} */
+/** @type {number[]} */
 const deltaTimes = []
 /** @type {number | undefined} */
 let lastTickAt

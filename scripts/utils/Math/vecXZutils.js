@@ -12,8 +12,8 @@ const _VectorXZ = class {
   static #_Infinity = { x: Infinity, z: Infinity }
 
   /**
-   * @param {Number} x
-   * @param {Number} z
+   * @param {number} x
+   * @param {number} z
    * @returns {import("@minecraft/server").VectorXZ}
    */
   static create = (x, z) => {
@@ -78,7 +78,7 @@ const _VectorXZ = class {
 
   /**
    * @param {import("@minecraft/server").VectorXZ} v
-   * @returns {Number}
+   * @returns {number}
    */
   static lengthSquared(v) {
     return v.x ** 2 + v.z ** 2
@@ -86,7 +86,7 @@ const _VectorXZ = class {
 
   /**
    * @param {import("@minecraft/server").VectorXZ} v
-   * @returns {Number}
+   * @returns {number}
    */
   static length(v) {
     return Math.sqrt(this.lengthSquared(v))
@@ -95,7 +95,7 @@ const _VectorXZ = class {
   /**
    * @param {import("@minecraft/server").VectorXZ} v1 
    * @param {import("@minecraft/server").VectorXZ} v2 
-   * @returns {Number}
+   * @returns {number}
    */
   static distanceSquared(v1, v2) {
     return this.lengthSquared(this.sub(v1, v2))
@@ -104,7 +104,7 @@ const _VectorXZ = class {
   /**
    * @param {import("@minecraft/server").VectorXZ} v1 
    * @param {import("@minecraft/server").VectorXZ} v2 
-   * @returns {Number}
+   * @returns {number}
    */
   static distance(v1, v2) {
     return this.length(this.sub(v1, v2))
@@ -113,7 +113,7 @@ const _VectorXZ = class {
   /**
    * @param {import("@minecraft/server").VectorXZ} v1 
    * @param {import("@minecraft/server").VectorXZ} v2
-   * @returns {Number} radian
+   * @returns {number} radian
    */
   static angle(v1, v2) {
     const denominator = Math.sqrt(this.lengthSquared(v1) * this.lengthSquared(v2))
@@ -127,7 +127,7 @@ const _VectorXZ = class {
   /**
    * @param {import("@minecraft/server").VectorXZ} v1 
    * @param {import("@minecraft/server").VectorXZ} v2 
-   * @returns {Number}
+   * @returns {number}
    */
   static dot(v1, v2) {
     return v1.x * v2.x + v1.x * v2.z
@@ -137,7 +137,7 @@ const _VectorXZ = class {
 
   /**
    * @param {import("@minecraft/server").VectorXZ} v 
-   * @param {Number} s 
+   * @param {number} s 
    * @returns {import("@minecraft/server").VectorXZ}
    */
   static addScalar(v, s) {
@@ -146,7 +146,7 @@ const _VectorXZ = class {
 
   /**
    * @param {import("@minecraft/server").VectorXZ} v 
-   * @param {Number} s 
+   * @param {number} s 
    * @returns {import("@minecraft/server").VectorXZ}
    */
   static subScalar(v, s) {
@@ -156,7 +156,7 @@ const _VectorXZ = class {
   /**
    * 
    * @param {import("@minecraft/server").VectorXZ} v 
-   * @param {Number} s 
+   * @param {number} s 
    * @returns {import("@minecraft/server").VectorXZ}
    */
   static multiplyScalar(v, s) {
@@ -165,7 +165,7 @@ const _VectorXZ = class {
 
   /**
    * @param {import("@minecraft/server").VectorXZ} v 
-   * @param {Number} s 
+   * @param {number} s 
    * @returns {import("@minecraft/server").VectorXZ}
    */
   static divideScalar(v, s) {

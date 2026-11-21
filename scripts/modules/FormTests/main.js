@@ -5,11 +5,9 @@ import { CustomCommandBuilder } from "../../core/CustomCommandManager/main";
 import { showTestActionFormData } from "./oldui/actionFormData";
 
 new CustomCommandBuilder()
-    .details({
-        name: 'test',
-        description: 'none',
-        permissionLevel: CommandPermissionLevel.Admin
-    })
+    .setName('test')
+    .setDescription('none')
+    .setPermissionLevel(CommandPermissionLevel.Admin)
     .handler((origin) => {
         if (origin.sourceEntity instanceof Player) {
             const player = origin.sourceEntity

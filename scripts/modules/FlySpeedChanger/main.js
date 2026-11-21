@@ -12,7 +12,7 @@ const loop = () => {
         let speed = getFlySpeed(player) / 32
         if (!speed) return
         let inputVector = player.inputInfo.getMovementVector()
-        let verticalInput = player.inputInfo.getButtonState(InputButton.Jump) === ButtonState.Pressed ? 1 : player.inputInfo.getButtonState(InputButton.Sneak) === ButtonState.Pressed ? -1 : 0
+        let verticalInput = ((player.inputInfo.getButtonState(InputButton.Jump) === ButtonState.Pressed) ? 1 : (player.inputInfo.getButtonState(InputButton.Sneak) === ButtonState.Pressed) ? -1 : 0)
         if (inputVector.x === 0 && inputVector.y === 0 && verticalInput === 0) return
         if (player.isSprinting) speed *= 1.25
         let viewDirection = player.getViewDirection()
@@ -31,10 +31,10 @@ const loop = () => {
             moveDirection = vec3utils.normalize(oppositeViewDirection)
         }
         if (inputVector.x < 0) { //left
-            moveDirection = moveDirection === undefined ? rightDirection : vec3utils.add(moveDirection, vec3utils.multiplyScalar(rightDirection, 0.5))
+            moveDirection = ((moveDirection === undefined) ? rightDirection : vec3utils.add(moveDirection, vec3utils.multiplyScalar(rightDirection, 0.5)))
         }
         if (inputVector.x > 0) { // right
-            moveDirection = moveDirection === undefined ? leftDirection : vec3utils.add(moveDirection, vec3utils.multiplyScalar(leftDirection, 0.5));
+            moveDirection = ((moveDirection === undefined) ? leftDirection : vec3utils.add(moveDirection, vec3utils.multiplyScalar(leftDirection, 0.5)))
         }
         let impulse = vec3utils.multiplyScalar(moveDirection, speed)
         impulse.y = verticalInput * speed

@@ -2,6 +2,7 @@
 
 import { CommandPermissionLevel, CustomCommandStatus, Player } from "@minecraft/server"
 import { CustomCommandBuilder } from "../../core/CustomCommandManager/main"
+import { setFlySpeed } from "./dp"
 
 new CustomCommandBuilder()
     .setName('flyspeed')
@@ -12,8 +13,8 @@ new CustomCommandBuilder()
         (origin, flyspeed) => {
             if (origin.sourceEntity instanceof Player) {
                 const player = origin.sourceEntity
-                player.setDynamicProperty('flyspeed', flyspeed)
-                return { message: `set flyspeed to ${flyspeed ? flyspeed : 'default'}`, status: CustomCommandStatus.Success }
+                setFlySpeed(player, flyspeed)
+                return CustomCommandBuilder.success(`set flyspeed to ${flyspeed || 'default'}`)
             }
         }
     )

@@ -1,7 +1,8 @@
 // @ts-check
 
-import { ItemStack, system } from "@minecraft/server";
-import { CustomItemBuilder } from "../../../core/CustomItemManager/main";
+import { ItemStack, system } from "@minecraft/server"
+import { CustomItemBuilder } from "../../../core/CustomItemManager/main"
+import { vec3utils } from "../../../utils/Math/vec3utils.js"
 
 const ironDoorUnlocker = new CustomItemBuilder('ironDoorUnlocker', () => new ItemStack('minecraft:tripwire_hook'))
     .addEventHandler("playerInteractWithBlockBefore", (ev) => {
@@ -10,7 +11,7 @@ const ironDoorUnlocker = new CustomItemBuilder('ironDoorUnlocker', () => new Ite
         if (["minecraft:iron_door", "minecraft:iron_trapdoor"].includes(block.typeId)) {
             if (block.permutation.getState('upper_block_bit')) {
                 // @ts-ignore
-                block = block.dimension.getBlock({ x: block.location.x, y: block.location.y - 1, z: block.location.z })
+                block = block.dimension.getBlock(vec3utils.add(block.location, vec3utils.DOWN))
             }
             const updated = block.permutation.withState('open_bit', !block.permutation.getState('open_bit'))
             system.run(() => {
@@ -18,4 +19,4 @@ const ironDoorUnlocker = new CustomItemBuilder('ironDoorUnlocker', () => new Ite
             })
         }
     })
-    .register()
+ironDoorUnlocker.register()

@@ -19,7 +19,7 @@ const chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16)
         || (!allowedBlockTypeIds?.includes(blockTypeId) && allowedBlockTypeIds !== null)
     ) return
     const dimension = ev.block.dimension
-    /** @type {Number} */
+    /** @type {number} */
     let jobId
 
     const targets = new Set()
@@ -118,7 +118,7 @@ const superAxe = new CustomItemBuilder('supreAxe', () => {
 })
 superAxe.register()
 
-const superPickaxe = new CustomItemBuilder('supreAxe', () => {
+const superPickaxe = new CustomItemBuilder('suprePickaxe', () => {
     const itemStack = new ItemStack('minecraft:stone_pickaxe')
     itemStack.setLore(['右クリックで中断'])
     return itemStack

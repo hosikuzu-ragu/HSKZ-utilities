@@ -13,13 +13,14 @@ const getFlySpeed = (player) => {
 
 /**
  * @param {Player} player 
- * @param {Number | undefined} [number=undefined] 
+ * @param {number | undefined} [number=undefined] 
  */
 const setFlySpeed = (player, number = undefined) => {
     let fixed = undefined
-    fixed = Math.min(Math.max(Number(number), 0), 16)
-    fixed = isNaN(fixed) ? undefined : fixed
-    player.setDynamicProperty(DPKEY, fixed)
+    if (typeof number === "number" && isFinite(number)) {
+        fixed = Math.min(Math.max(number, 0), 16)
+    }
+    player.setDynamicProperty(DPKEY, fixed || undefined)
     return fixed
 }
 

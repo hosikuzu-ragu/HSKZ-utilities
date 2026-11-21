@@ -22,9 +22,9 @@ const _Vector3 = class {
   static #_Infinity = { x: Infinity, y: Infinity, z: Infinity }
 
   /**
-   * @param {Number} x
-   * @param {Number} y
-   * @param {Number} z
+   * @param {number} x
+   * @param {number} y
+   * @param {number} z
    * @returns {import("@minecraft/server").Vector3}
    */
   static create(x, y, z) {
@@ -105,7 +105,7 @@ const _Vector3 = class {
 
   /**
    * @param {import("@minecraft/server").Vector3} v
-   * @returns {Number}
+   * @returns {number}
    */
   static lengthSquared(v) {
     return v.x ** 2 + v.y ** 2 + v.z ** 2
@@ -113,7 +113,7 @@ const _Vector3 = class {
 
   /**
    * @param {import("@minecraft/server").Vector3} v
-   * @returns {Number}
+   * @returns {number}
    */
   static length(v) {
     return Math.sqrt(this.lengthSquared(v))
@@ -122,7 +122,7 @@ const _Vector3 = class {
   /**
    * @param {import("@minecraft/server").Vector3} v1
    * @param {import("@minecraft/server").Vector3} v2
-   * @returns {Number}
+   * @returns {number}
    */
   static distanceSquared(v1, v2) {
     return this.lengthSquared(this.sub(v1, v2))
@@ -131,7 +131,7 @@ const _Vector3 = class {
   /**
    * @param {import("@minecraft/server").Vector3} v1
    * @param {import("@minecraft/server").Vector3} v2
-   * @returns {Number}
+   * @returns {number}
    */
   static distance(v1, v2) {
     return this.length(this.sub(v1, v2))
@@ -140,7 +140,7 @@ const _Vector3 = class {
   /**
    * @param {import("@minecraft/server").Vector3} v1
    * @param {import("@minecraft/server").Vector3} v2
-   * @returns {Number} radian
+   * @returns {number} radian
    */
   static angle(v1, v2) {
     const denominator = Math.sqrt(this.lengthSquared(v1) * this.lengthSquared(v2))
@@ -153,7 +153,7 @@ const _Vector3 = class {
 
   /**
    * @param {import("@minecraft/server").Vector3} v
-   * @param {Number} rad
+   * @param {number} rad
    * @returns {import("@minecraft/server").Vector3}
    */
   static rotateX(v, rad) {
@@ -163,7 +163,7 @@ const _Vector3 = class {
 
   /**
    * @param {import("@minecraft/server").Vector3} v
-   * @param {Number} rad
+   * @param {number} rad
    * @returns {import("@minecraft/server").Vector3}
    */
   static rotateY(v, rad) {
@@ -173,7 +173,7 @@ const _Vector3 = class {
 
   /**
    * @param {import("@minecraft/server").Vector3} v
-   * @param {Number} rad
+   * @param {number} rad
    * @returns {import("@minecraft/server").Vector3}
    */
   static rotateZ(v, rad) {
@@ -184,7 +184,7 @@ const _Vector3 = class {
   /**
    * @param {import("@minecraft/server").Vector3} v1
    * @param {import("@minecraft/server").Vector3} v2
-   * @returns {Number}
+   * @returns {number}
    */
   static dot(v1, v2) {
     return v1.x * v2.x + v1.y * v2.y + v1.x * v2.z
@@ -203,7 +203,7 @@ const _Vector3 = class {
 
   /**
    * @param {import("@minecraft/server").Vector3} v
-   * @param {Number} s
+   * @param {number} s
    * @returns {import("@minecraft/server").Vector3}
    */
   static addScalar(v, s) {
@@ -212,7 +212,7 @@ const _Vector3 = class {
 
   /**
    * @param {import("@minecraft/server").Vector3} v
-   * @param {Number} s
+   * @param {number} s
    * @returns {import("@minecraft/server").Vector3}
    */
   static subScalar(v, s) {
@@ -221,7 +221,7 @@ const _Vector3 = class {
 
   /**
    * @param {import("@minecraft/server").Vector3} v
-   * @param {Number} s
+   * @param {number} s
    * @returns {import("@minecraft/server").Vector3}
    */
   static multiplyScalar(v, s) {
@@ -230,7 +230,7 @@ const _Vector3 = class {
 
   /**
    * @param {import("@minecraft/server").Vector3} v
-   * @param {Number} s
+   * @param {number} s
    * @returns {import("@minecraft/server").Vector3}
    */
   static divideScalar(v, s) {

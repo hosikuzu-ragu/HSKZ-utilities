@@ -6,7 +6,7 @@
  * last modified 20261115
  */
 
-import { CommandPermissionLevel, CommandResult, CustomCommandOrigin, CustomCommandParamType, CustomCommandStatus, StartupEvent, system } from '@minecraft/server'
+import { CommandPermissionLevel, CustomCommandOrigin, CustomCommandParamType, CustomCommandStatus, StartupEvent, system } from '@minecraft/server'
 import { CustomCommandConfig } from './config'
 
 const config = CustomCommandConfig
@@ -47,11 +47,11 @@ class CustomCommandBuilder {
   /** @type {boolean} */
   cheatsRequired
 
-  /** @type {Array<import('@minecraft/server').CustomCommandParameter>} */
+  /** @type {import('@minecraft/server').CustomCommandParameter[]} */
   #mandatoryParameters
-  /** @type {Array<import('@minecraft/server').CustomCommandParameter>} */
+  /** @type {import('@minecraft/server').CustomCommandParameter[]} */
   #optionalParameters
-  /** @type {Array<import('./types').CustomCommandEnum>} */
+  /** @type {import('./types').CustomCommandEnum[]} */
   #CCenums
   /** @type {null | ((arg0: CustomCommandOrigin, ...args: any[])=>(import('@minecraft/server').CustomCommandResult | undefined))} */
   #handler
@@ -176,7 +176,7 @@ class CustomCommandBuilder {
 
   /**
    * @param {string} name
-   * @param {Array<String>} values
+   * @param {string[]} values
    * @param {boolean} [isOptional=false] default false
    */
   enum(name, values, isOptional = false) {

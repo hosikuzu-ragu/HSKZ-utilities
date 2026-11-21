@@ -56,4 +56,5 @@ const signEditor = new CustomItemBuilder('signEditor', () => new ItemStack('stic
             sign_editor(ev.player);
         });
     })
-    .register()
+
+signEditor.register()

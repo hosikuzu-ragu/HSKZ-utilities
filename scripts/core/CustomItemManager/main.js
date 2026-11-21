@@ -92,17 +92,6 @@ class CustomItemBuilder {
         return this
     }
     register() {
-        /*
-        if (
-            this.#registered ||
-            this.itemStackGetter === null
-        ) {
-            throw new Error('failed to register custom item')
-        }
-        if (!this.#hasHandler) {
-            console.warn(`§eCustomItem §8|§r ${this.name} has not any handler`)
-        }
-        */
         new CustomCommandBuilder()
             .setName(`customitem.${this.name}`)
             .setDescription(`give ${this.name}`)
@@ -125,7 +114,6 @@ class CustomItemBuilder {
     /** @param {ItemStack | undefined} itemStack */
     is(itemStack) {
         if (itemStack && this.#registered) {
-            console.log()
             return itemStack.getLore()[0] === `${this.name}`
         }
     }
@@ -138,11 +126,11 @@ class CustomItemBuilder {
         }
     }
 
+    // === handler ===
     /**
      * @type {(() => void)[]}
      */
     eventLoaders = []
-    // === handler ===
     /**
      * @template {keyof typeof eventDefinitions} K
      * @param {K} eventName

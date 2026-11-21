@@ -26,9 +26,9 @@ class EventRegistry {
 
     /**
      * @template {keyof T} K
-     * @param {K} eventName 
-     * @param {(event : T[K]) => void} callback 
-     * @param {{priority?: number}} options 
+     * @param {K} eventName
+     * @param {(event : T[K]) => void} callback
+     * @param {{priority?: number}} options
      */
     on(eventName, callback, options = {}) {
         const handler = {
@@ -38,7 +38,6 @@ class EventRegistry {
         }
 
         let list = this.events.get(eventName)
-
         if (!list) {
             list = []
             this.events.set(eventName, list)

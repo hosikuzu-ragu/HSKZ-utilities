@@ -11,7 +11,7 @@
 /**
  * @typedef CustomCommandEnum
  * @property {string} name
- * @property {Array<string>} values
+ * @property {string[]} values
  */
 
 export { }

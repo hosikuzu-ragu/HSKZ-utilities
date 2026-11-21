@@ -10,7 +10,7 @@ import { SpectatingManager } from "./manager";
 export const spectatingForm = async (player) => {
     const form = new ActionFormData()
         .title('spectating')
-        .button('解除する')
+        .button('unbind')
 
     /**@type {Player[]} */
     const playersButton = []
