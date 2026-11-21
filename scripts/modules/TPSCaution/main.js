@@ -1,7 +1,7 @@
 // @ts-check
 
 import { world } from '@minecraft/server'
-import { getTPS, initTPSMonitor } from '../../utils/getTPS.js'
+import { getTPS } from '../../utils/getTPS.js'
 import { TPSCautionConfig } from './config.js'
 import { TaskScheduler } from '../../core/Scheduler/main.js'
 import { messageBuilder } from '../../utils/logger.js'
@@ -38,5 +38,4 @@ const tpsCaution = () => {
     }
 }
 
-initTPSMonitor()
 TaskScheduler.register(tpsCaution)
