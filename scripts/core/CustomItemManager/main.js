@@ -7,7 +7,7 @@
  * last modified20261115
  */
 
-import { CommandPermissionLevel, EntityComponentTypes, ItemStack, ItemUseBeforeEvent, Player, PlayerBreakBlockAfterEvent, PlayerInteractWithBlockBeforeEvent, system } from "@minecraft/server"
+import { CommandPermissionLevel, EntityComponentTypes, ItemStack, ItemUseBeforeEvent, Player, PlayerBreakBlockAfterEvent, PlayerBreakBlockBeforeEvent, PlayerInteractWithBlockBeforeEvent, system } from "@minecraft/server"
 import { CustomCommandBuilder } from "../CustomCommandManager/main.js"
 import { eventManager } from "../EventManager/main.js"
 
@@ -32,6 +32,14 @@ const defineEvent = (subscribe, getItem, getPlayer) => {
 }
 
 const eventDefinitions = {
+    playerBreakBlockBefore: defineEvent(
+        callback =>
+            eventManager.worldBeforeEvent.on("playerBreakBlock", callback),
+        (/**@type {PlayerBreakBlockBeforeEvent} */
+            event) => event.itemStack,
+        (/**@type {PlayerBreakBlockBeforeEvent} */
+            event) => event.player,
+    ),
     playerInteractWithBlockBefore: defineEvent(
         callback =>
             eventManager.worldBeforeEvent.on("playerInteractWithBlock", callback),
