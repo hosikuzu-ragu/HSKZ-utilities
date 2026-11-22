@@ -2,36 +2,44 @@
 
 import { _Math_Utils } from "./_Utils.js"
 
+/** @typedef {import("@minecraft/server").VectorXZ} VectorXZ */
+/** @typedef {Readonly<VectorXZ>} ReadonlyVectorXZ */
+
 const warnPrefix = 'HKlibs.Math.VectorXZ.'
 
 const _VectorXZ = class {
 
-  static MINUS_ONE = { x: -1, z: -1 }
-  static ZERO = { x: 0, z: 0 }
-  static ONE = { x: 1, z: 1 }
-  static #_Infinity = { x: Infinity, z: Infinity }
+  /** @readonly @type {ReadonlyVectorXZ} */
+  static NEGATIVE_ONE = Object.freeze({ x: -1, z: -1 })
+  /** @readonly @type {ReadonlyVectorXZ} */
+  static ZERO = Object.freeze({ x: 0, z: 0 })
+  /** @readonly @type {ReadonlyVectorXZ} */
+  static ONE = Object.freeze({ x: 1, z: 1 })
+  /** @readonly @type {ReadonlyVectorXZ} */
+  static #_Infinity = Object.freeze({ x: Infinity, z: Infinity })
 
   /**
    * @param {number} x
    * @param {number} z
-   * @returns {import("@minecraft/server").VectorXZ}
+   * @returns {VectorXZ}
    */
-  static create = (x, z) => {
-    return { x: x, z: z }
+  static create(x, z) {
+    return { x, z }
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v1 
-   * @param {import("@minecraft/server").VectorXZ} v2 
-   * @returns {Boolean}
+   * @param {ReadonlyVectorXZ} v1 
+   * @param {ReadonlyVectorXZ} v2 
+   * @returns {boolean}
    */
   static equals(v1, v2) {
     return v1.x === v2.x && v1.z === v2.z
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v
+   * @param {ReadonlyVectorXZ} v
    * @param {{decimals?: number, delimiter?: string}} [options]
+   * @returns {string}
    */
   static toString(v, options) {
     const decimals = options?.decimals ?? 2
@@ -42,42 +50,47 @@ const _VectorXZ = class {
   // === calculation ===
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v1 
-   * @param {import("@minecraft/server").VectorXZ} v2 
-   * @returns {import("@minecraft/server").VectorXZ}
+   * @param {ReadonlyVectorXZ} v1 
+   * @param {ReadonlyVectorXZ} v2 
+   * @returns {VectorXZ}
    */
   static add(v1, v2) {
     return { x: v1.x + v2.x, z: v1.z + v2.z }
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v1 
-   * @param {import("@minecraft/server").VectorXZ} v2 
-   * @returns {import("@minecraft/server").VectorXZ}
+   * @param {ReadonlyVectorXZ} v1 
+   * @param {ReadonlyVectorXZ} v2 
+   * @returns {VectorXZ}
    */
   static sub(v1, v2) {
     return { x: v1.x - v2.x, z: v1.z - v2.z }
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v
-   * @returns {import("@minecraft/server").VectorXZ}
+   * @param {ReadonlyVectorXZ} v
+   * @returns {VectorXZ}
    */
   static inverse(v) {
     return { x: -v.x, z: -v.z }
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v
-   * @returns {import("@minecraft/server").VectorXZ}
+   * @param {ReadonlyVectorXZ} v
+   * @returns {VectorXZ}
    */
   static normalize(v) {
     const length = this.length(v)
-    return { x: v.x / length, z: v.z / length }
+    if (length === 0) {
+      console.warn(warnPrefix + 'normalize: zero length vector - returning zero vector')
+      return { ...this.ZERO }
+    }
+    const inv = 1 / length
+    return { x: v.x * inv, z: v.z * inv }
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v
+   * @param {ReadonlyVectorXZ} v
    * @returns {number}
    */
   static lengthSquared(v) {
@@ -85,7 +98,7 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v
+   * @param {ReadonlyVectorXZ} v
    * @returns {number}
    */
   static length(v) {
@@ -93,8 +106,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v1 
-   * @param {import("@minecraft/server").VectorXZ} v2 
+   * @param {ReadonlyVectorXZ} v1 
+   * @param {ReadonlyVectorXZ} v2 
    * @returns {number}
    */
   static distanceSquared(v1, v2) {
@@ -102,8 +115,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v1 
-   * @param {import("@minecraft/server").VectorXZ} v2 
+   * @param {ReadonlyVectorXZ} v1 
+   * @param {ReadonlyVectorXZ} v2 
    * @returns {number}
    */
   static distance(v1, v2) {
@@ -111,8 +124,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v1 
-   * @param {import("@minecraft/server").VectorXZ} v2
+   * @param {ReadonlyVectorXZ} v1 
+   * @param {ReadonlyVectorXZ} v2
    * @returns {number} radian
    */
   static angle(v1, v2) {
@@ -125,53 +138,120 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v1 
-   * @param {import("@minecraft/server").VectorXZ} v2 
+   * @param {ReadonlyVectorXZ} v
+   * @param {number} rad
+   * @returns {VectorXZ}
+   */
+  static rotate(v, rad) {
+    const c = Math.cos(rad), s = Math.sin(rad)
+    return { x: v.x * c + v.z * s, z: -v.x * s + v.z * c }
+  }
+
+  /**
+   * @param {ReadonlyVectorXZ} v1 
+   * @param {ReadonlyVectorXZ} v2 
    * @returns {number}
    */
   static dot(v1, v2) {
-    return v1.x * v2.x + v1.x * v2.z
+    return v1.x * v2.x + v1.z * v2.z
+  }
+
+  /**
+   * @param {ReadonlyVectorXZ} v1
+   * @param {ReadonlyVectorXZ} v2
+   * @param {number} t
+   * @returns {VectorXZ}
+   */
+  static lerp(v1, v2, t) {
+    return {
+      x: _Math_Utils.lerp(v1.x, v2.x, t),
+      z: _Math_Utils.lerp(v1.z, v2.z, t)
+    }
+  }
+
+  /**
+   * @param {ReadonlyVectorXZ} v
+   * @param {ReadonlyVectorXZ} min
+   * @param {ReadonlyVectorXZ} max
+   * @returns {VectorXZ}
+   */
+  static clamp(v, min, max) {
+    return {
+      x: _Math_Utils.clamp(v.x, min.x, max.x),
+      z: _Math_Utils.clamp(v.z, min.z, max.z)
+    }
+  }
+
+  /**
+   * @param {ReadonlyVectorXZ} v
+   * @returns {VectorXZ}
+   */
+  static abs(v) {
+    return { x: Math.abs(v.x), z: Math.abs(v.z) }
+  }
+
+  /**
+   * @param {ReadonlyVectorXZ} v
+   * @returns {VectorXZ}
+   */
+  static floor(v) {
+    return { x: Math.floor(v.x), z: Math.floor(v.z) }
+  }
+
+  /**
+   * @param {ReadonlyVectorXZ} v
+   * @returns {VectorXZ}
+   */
+  static ceil(v) {
+    return { x: Math.ceil(v.x), z: Math.ceil(v.z) }
+  }
+
+  /**
+   * @param {ReadonlyVectorXZ} v
+   * @returns {VectorXZ}
+   */
+  static round(v) {
+    return { x: Math.round(v.x), z: Math.round(v.z) }
   }
 
   // === scalar ===
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v 
+   * @param {ReadonlyVectorXZ} v 
    * @param {number} s 
-   * @returns {import("@minecraft/server").VectorXZ}
+   * @returns {VectorXZ}
    */
   static addScalar(v, s) {
     return { x: v.x + s, z: v.z + s }
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v 
+   * @param {ReadonlyVectorXZ} v 
    * @param {number} s 
-   * @returns {import("@minecraft/server").VectorXZ}
+   * @returns {VectorXZ}
    */
   static subScalar(v, s) {
     return { x: v.x - s, z: v.z - s }
   }
 
   /**
-   * 
-   * @param {import("@minecraft/server").VectorXZ} v 
+   * @param {ReadonlyVectorXZ} v 
    * @param {number} s 
-   * @returns {import("@minecraft/server").VectorXZ}
+   * @returns {VectorXZ}
    */
   static multiplyScalar(v, s) {
     return { x: v.x * s, z: v.z * s }
   }
 
   /**
-   * @param {import("@minecraft/server").VectorXZ} v 
+   * @param {ReadonlyVectorXZ} v 
    * @param {number} s 
-   * @returns {import("@minecraft/server").VectorXZ}
+   * @returns {VectorXZ}
    */
   static divideScalar(v, s) {
     if (s === 0) {
-      console.warn(warnPrefix + 'divideScalar: division by zero — returning infinite components')
-      return this.#_Infinity
+      console.warn(warnPrefix + 'divideScalar: division by zero - returning infinite components')
+      return { ...this.#_Infinity }
     }
     const inv = 1 / s
     return { x: v.x * inv, z: v.z * inv }
