@@ -29,5 +29,16 @@ const _Utils = class {
     return value < min ? min : (value > max ? max : value)
   }
 
+  /**
+   * 線形補間
+   * @param {number} a 
+   * @param {number} b 
+   * @param {number} t 
+   * @returns {number} 
+   */
+  static lerp(a, b, t) {
+    return a + (b - a) * t
+  }
+
 }
 export const _Math_Utils = _Utils
