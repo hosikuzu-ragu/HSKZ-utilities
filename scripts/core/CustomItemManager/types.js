@@ -9,4 +9,4 @@ import { CommandPermissionLevel } from "@minecraft/server";
  * } CustomItemPermissionLevel
  */
 
-export { }
+export {};

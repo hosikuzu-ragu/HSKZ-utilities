@@ -8,15 +8,15 @@ const deltaTimes = []
 let lastTickAt
 
 system.runInterval(() => {
-    if (!lastTickAt) {
-        lastTickAt = Date.now()
-        return
-    }
-    const now = Date.now()
-    const delta = now - lastTickAt
-    if (deltaTimes.length > 20) deltaTimes.shift()
-    deltaTimes.push(delta)
-    lastTickAt = now
+  if (!lastTickAt) {
+    lastTickAt = Date.now()
+    return
+  }
+  const now = Date.now()
+  const delta = now - lastTickAt
+  if (deltaTimes.length > 20) deltaTimes.shift()
+  deltaTimes.push(delta)
+  lastTickAt = now
 })
 
 /**
@@ -24,8 +24,8 @@ system.runInterval(() => {
  * @returns {number}
  */
 export function getTPS() {
-    if (deltaTimes.length === 0) return 20
-    const ticks = deltaTimes.map(d => 1000 / d)
-    const tps = ticks.reduce((a, b) => a + b, 0) / ticks.length
-    return Math.min(tps, 20)
+  if (deltaTimes.length === 0) return 20
+  const ticks = deltaTimes.map(d => 1000 / d)
+  const tps = ticks.reduce((a, b) => a + b, 0) / ticks.length
+  return Math.min(tps, 20)
 }

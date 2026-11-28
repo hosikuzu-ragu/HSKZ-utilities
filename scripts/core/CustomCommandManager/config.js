@@ -4,6 +4,6 @@ import globalConfig from "../../globalConfig/globalConfig";
 export const CustomCommandConfig = {
   NAME_SPACE: globalConfig.NAME_SPACE,
   defaultSettings: {
-    cheatsRequired: true
-  }
-}
+    cheatsRequired: true,
+  },
+};

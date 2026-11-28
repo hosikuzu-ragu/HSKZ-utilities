@@ -5,18 +5,18 @@ import globalConfig from "../globalConfig/globalConfig.js"
 const LOG_PREFIX = globalConfig.LOG_PREFIX
 
 export const Logger = {
-    /** @param {...unknown} args */
-    info: (...args) => {
-        console.log(LOG_PREFIX, ...args)
-    },
-    /** @param {...unknown} args */
-    warn: (...args) => {
-        console.warn(LOG_PREFIX, ...args)
-    },
-    /** @param {...unknown} args */
-    error: (...args) => {
-        console.error(LOG_PREFIX, ...args)
-    },
+  /** @param {...unknown} args */
+  info: (...args) => {
+    console.log(LOG_PREFIX, ...args)
+  },
+  /** @param {...unknown} args */
+  warn: (...args) => {
+    console.warn(LOG_PREFIX, ...args)
+  },
+  /** @param {...unknown} args */
+  error: (...args) => {
+    console.error(LOG_PREFIX, ...args)
+  },
 }
 
 /**
@@ -26,5 +26,5 @@ export const Logger = {
  * @returns {string}
  */
 export const messageBuilder = (content, sender = "SYSTEM") => {
-    return `§e${sender} §8| §r${content}`
+  return `§e${sender} §8| §r${content}`
 }

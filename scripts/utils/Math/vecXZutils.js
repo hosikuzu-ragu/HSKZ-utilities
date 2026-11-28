@@ -28,8 +28,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {ReadonlyVectorXZ} v1 
-   * @param {ReadonlyVectorXZ} v2 
+   * @param {ReadonlyVectorXZ} v1
+   * @param {ReadonlyVectorXZ} v2
    * @returns {boolean}
    */
   static equals(v1, v2) {
@@ -50,8 +50,8 @@ const _VectorXZ = class {
   // === calculation ===
 
   /**
-   * @param {ReadonlyVectorXZ} v1 
-   * @param {ReadonlyVectorXZ} v2 
+   * @param {ReadonlyVectorXZ} v1
+   * @param {ReadonlyVectorXZ} v2
    * @returns {VectorXZ}
    */
   static add(v1, v2) {
@@ -59,8 +59,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {ReadonlyVectorXZ} v1 
-   * @param {ReadonlyVectorXZ} v2 
+   * @param {ReadonlyVectorXZ} v1
+   * @param {ReadonlyVectorXZ} v2
    * @returns {VectorXZ}
    */
   static sub(v1, v2) {
@@ -106,8 +106,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {ReadonlyVectorXZ} v1 
-   * @param {ReadonlyVectorXZ} v2 
+   * @param {ReadonlyVectorXZ} v1
+   * @param {ReadonlyVectorXZ} v2
    * @returns {number}
    */
   static distanceSquared(v1, v2) {
@@ -115,8 +115,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {ReadonlyVectorXZ} v1 
-   * @param {ReadonlyVectorXZ} v2 
+   * @param {ReadonlyVectorXZ} v1
+   * @param {ReadonlyVectorXZ} v2
    * @returns {number}
    */
   static distance(v1, v2) {
@@ -124,7 +124,7 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {ReadonlyVectorXZ} v1 
+   * @param {ReadonlyVectorXZ} v1
    * @param {ReadonlyVectorXZ} v2
    * @returns {number} radian
    */
@@ -148,8 +148,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {ReadonlyVectorXZ} v1 
-   * @param {ReadonlyVectorXZ} v2 
+   * @param {ReadonlyVectorXZ} v1
+   * @param {ReadonlyVectorXZ} v2
    * @returns {number}
    */
   static dot(v1, v2) {
@@ -217,8 +217,8 @@ const _VectorXZ = class {
   // === scalar ===
 
   /**
-   * @param {ReadonlyVectorXZ} v 
-   * @param {number} s 
+   * @param {ReadonlyVectorXZ} v
+   * @param {number} s
    * @returns {VectorXZ}
    */
   static addScalar(v, s) {
@@ -226,8 +226,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {ReadonlyVectorXZ} v 
-   * @param {number} s 
+   * @param {ReadonlyVectorXZ} v
+   * @param {number} s
    * @returns {VectorXZ}
    */
   static subScalar(v, s) {
@@ -235,8 +235,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {ReadonlyVectorXZ} v 
-   * @param {number} s 
+   * @param {ReadonlyVectorXZ} v
+   * @param {number} s
    * @returns {VectorXZ}
    */
   static multiplyScalar(v, s) {
@@ -244,8 +244,8 @@ const _VectorXZ = class {
   }
 
   /**
-   * @param {ReadonlyVectorXZ} v 
-   * @param {number} s 
+   * @param {ReadonlyVectorXZ} v
+   * @param {number} s
    * @returns {VectorXZ}
    */
   static divideScalar(v, s) {

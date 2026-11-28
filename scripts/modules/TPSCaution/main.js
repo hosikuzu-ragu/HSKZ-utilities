@@ -13,29 +13,29 @@ let isTpsLow = false
 let lastTPSNoticeTimeStamp = 0
 
 const tpsCaution = () => {
-    const currentTPS = getTPS()
-    const now = Date.now()
+  const currentTPS = getTPS()
+  const now = Date.now()
 
-    if (currentTPS > TPS_CAUTION_THRESHOLD) {
-        if (isTpsLow) {
-            isTpsLow = false
-            lastTPSNoticeTimeStamp = 0
-            world.sendMessage(messageBuilder('TPSが回復しました'))
-        }
-        return
+  if (currentTPS > TPS_CAUTION_THRESHOLD) {
+    if (isTpsLow) {
+      isTpsLow = false
+      lastTPSNoticeTimeStamp = 0
+      world.sendMessage(messageBuilder('TPSが回復しました'))
     }
+    return
+  }
 
-    if (!isTpsLow) {
-        isTpsLow = true
-        lastTPSNoticeTimeStamp = now
-        world.sendMessage(messageBuilder(`TPSが低下しています TPS: ${Math.round(currentTPS)}`))
-        return
-    }
+  if (!isTpsLow) {
+    isTpsLow = true
+    lastTPSNoticeTimeStamp = now
+    world.sendMessage(messageBuilder(`TPSが低下しています TPS: ${Math.round(currentTPS)}`))
+    return
+  }
 
-    if (now - lastTPSNoticeTimeStamp >= TPS_NOTICE_INTERVAL_MS) {
-        lastTPSNoticeTimeStamp = now
-        world.sendMessage(messageBuilder(`TPSが低下しています TPS: ${Math.round(currentTPS)}`))
-    }
+  if (now - lastTPSNoticeTimeStamp >= TPS_NOTICE_INTERVAL_MS) {
+    lastTPSNoticeTimeStamp = now
+    world.sendMessage(messageBuilder(`TPSが低下しています TPS: ${Math.round(currentTPS)}`))
+  }
 }
 
 TaskScheduler.register(tpsCaution)

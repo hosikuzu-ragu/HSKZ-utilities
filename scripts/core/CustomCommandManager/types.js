@@ -14,4 +14,4 @@
  * @property {string[]} values
  */
 
-export { }
+export {};

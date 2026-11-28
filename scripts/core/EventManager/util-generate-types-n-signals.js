@@ -7,8 +7,11 @@
 import fs from "fs";
 import path from "path";
 
-const localappdata = process.env.LOCALAPPDATA
-const dtsPath = path.join(localappdata, "Microsoft\\TypeScript\\6.0\\node_modules\\@minecraft\\server\\index.d.ts");
+const localappdata = process.env.LOCALAPPDATA;
+const dtsPath = path.join(
+  localappdata,
+  "Microsoft\\TypeScript\\6.0\\node_modules\\@minecraft\\server\\index.d.ts",
+);
 
 const text = fs.readFileSync(dtsPath, "utf8");
 
@@ -16,32 +19,28 @@ const text = fs.readFileSync(dtsPath, "utf8");
  * @param {string} className
  */
 function extractEvents(className) {
-    const match = text.match(
-        new RegExp(
-            `export class ${className}\\s*{([\\s\\S]*?)^}`,
-            "m"
-        )
-    );
+  const match = text.match(
+    new RegExp(`export class ${className}\\s*{([\\s\\S]*?)^}`, "m"),
+  );
 
-    if (!match) {
-        throw new Error(`${className} not found`);
-    }
+  if (!match) {
+    throw new Error(`${className} not found`);
+  }
 
-    return [...match[1].matchAll(
-        /readonly\s+(\w+)\s*:\s*([^;]+);/g
-    )]
-        .map(([, name, signal]) => ({
-            name,
-            signal,
-            event: signal.replace(/Signal$/, "")
-        }));
+  return [...match[1].matchAll(/readonly\s+(\w+)\s*:\s*([^;]+);/g)].map(
+    ([, name, signal]) => ({
+      name,
+      signal,
+      event: signal.replace(/Signal$/, ""),
+    }),
+  );
 }
 
 const eventGroups = {
-    WorldBeforeEventMap: extractEvents("WorldBeforeEvents"),
-    WorldAfterEventMap: extractEvents("WorldAfterEvents"),
-    SystemBeforeEventMap: extractEvents("SystemBeforeEvents"),
-    SystemAfterEventMap: extractEvents("SystemAfterEvents"),
+  WorldBeforeEventMap: extractEvents("WorldBeforeEvents"),
+  WorldAfterEventMap: extractEvents("WorldAfterEvents"),
+  SystemBeforeEventMap: extractEvents("SystemBeforeEvents"),
+  SystemAfterEventMap: extractEvents("SystemAfterEvents"),
 };
 
 // -------------------------
@@ -49,28 +48,24 @@ const eventGroups = {
 // -------------------------
 
 const allEvents = [
-    ...eventGroups.WorldBeforeEventMap,
-    ...eventGroups.WorldAfterEventMap,
-    ...eventGroups.SystemBeforeEventMap,
-    ...eventGroups.SystemAfterEventMap,
+  ...eventGroups.WorldBeforeEventMap,
+  ...eventGroups.WorldAfterEventMap,
+  ...eventGroups.SystemBeforeEventMap,
+  ...eventGroups.SystemAfterEventMap,
 ];
 
-const imports = [
-    ...new Set(
-        allEvents.map(e => e.event)
-    )
-].map(e => `    ${e},`).join("\n");
+const imports = [...new Set(allEvents.map((e) => e.event))]
+  .map((e) => `    ${e},`)
+  .join("\n");
 
 /**
  * @param {string} name
  * @param {any[]} events
  */
 function createMap(name, events) {
-    return `/**
+  return `/**
  * @typedef {Object} ${name}
-${events.map(e =>
-        ` * @property {${e.event}} ${e.name}`
-    ).join("\n")}
+${events.map((e) => ` * @property {${e.event}} ${e.name}`).join("\n")}
  */`;
 }
 
@@ -80,31 +75,16 @@ import {
 ${imports}
 } from "@minecraft/server";
 
-${createMap(
-    "WorldBeforeEventMap",
-    eventGroups.WorldBeforeEventMap
-)}
+${createMap("WorldBeforeEventMap", eventGroups.WorldBeforeEventMap)}
 
-${createMap(
-    "WorldAfterEventMap",
-    eventGroups.WorldAfterEventMap
-)}
+${createMap("WorldAfterEventMap", eventGroups.WorldAfterEventMap)}
 
-${createMap(
-    "SystemBeforeEventMap",
-    eventGroups.SystemBeforeEventMap
-)}
+${createMap("SystemBeforeEventMap", eventGroups.SystemBeforeEventMap)}
 
-${createMap(
-    "SystemAfterEventMap",
-    eventGroups.SystemAfterEventMap
-)}
+${createMap("SystemAfterEventMap", eventGroups.SystemAfterEventMap)}
 `;
 
-fs.writeFileSync(
-    "types.js",
-    typesJs.trim()
-);
+fs.writeFileSync("types.js", typesJs.trim());
 
 // -------------------------
 // Signal生成
@@ -116,10 +96,8 @@ fs.writeFileSync(
  * @param {any[]} events
  */
 function createSignals(name, path, events) {
-    return `const ${name} = {
-${events.map(e =>
-        `    ${e.name}: ${path}.${e.name},`
-    ).join("\n")}
+  return `const ${name} = {
+${events.map((e) => `    ${e.name}: ${path}.${e.name},`).join("\n")}
 };`;
 }
 
@@ -128,27 +106,27 @@ const signalsJs = `
 import { system, world } from "@minecraft/server";
 
 ${createSignals(
-    "WorldBeforeEventSignals",
-    "world.beforeEvents",
-    eventGroups.WorldBeforeEventMap
+  "WorldBeforeEventSignals",
+  "world.beforeEvents",
+  eventGroups.WorldBeforeEventMap,
 )}
 
 ${createSignals(
-    "WorldAfterEventSignals",
-    "world.afterEvents",
-    eventGroups.WorldAfterEventMap
+  "WorldAfterEventSignals",
+  "world.afterEvents",
+  eventGroups.WorldAfterEventMap,
 )}
 
 ${createSignals(
-    "SystemBeforeEventSignals",
-    "system.beforeEvents",
-    eventGroups.SystemBeforeEventMap
+  "SystemBeforeEventSignals",
+  "system.beforeEvents",
+  eventGroups.SystemBeforeEventMap,
 )}
 
 ${createSignals(
-    "SystemAfterEventSignals",
-    "system.afterEvents",
-    eventGroups.SystemAfterEventMap
+  "SystemAfterEventSignals",
+  "system.afterEvents",
+  eventGroups.SystemAfterEventMap,
 )}
 
 export const EventSignals = {
@@ -159,7 +137,4 @@ export const EventSignals = {
 };
 `;
 
-fs.writeFileSync(
-    "signals.js",
-    signalsJs.trim()
-);
+fs.writeFileSync("signals.js", signalsJs.trim());

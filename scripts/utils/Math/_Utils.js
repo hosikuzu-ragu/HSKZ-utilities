@@ -3,7 +3,7 @@
 const _Utils = class {
 
   /**
-   * @param {number} rad 
+   * @param {number} rad
    * @returns {number}
    */
   static radToDig(rad) {
@@ -11,7 +11,7 @@ const _Utils = class {
   }
 
   /**
-   * @param {number} dig 
+   * @param {number} dig
    * @returns {number}
    */
   static digToRad(dig) {
@@ -19,10 +19,10 @@ const _Utils = class {
   }
 
   /**
-   * @param {number} value 
-   * @param {number} min 
-   * @param {number} max 
-   * @returns {number} 
+   * @param {number} value
+   * @param {number} min
+   * @param {number} max
+   * @returns {number}
    */
   static clamp(value, min, max) {
     if (min > max) throw new Error('clamp: min must be <= max')
@@ -31,10 +31,10 @@ const _Utils = class {
 
   /**
    * 線形補間
-   * @param {number} a 
-   * @param {number} b 
-   * @param {number} t 
-   * @returns {number} 
+   * @param {number} a
+   * @param {number} b
+   * @param {number} t
+   * @returns {number}
    */
   static lerp(a, b, t) {
     return a + (b - a) * t
