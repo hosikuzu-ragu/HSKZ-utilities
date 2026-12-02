@@ -16,12 +16,9 @@ export const showTestActionFormData = async (player) => {
 
   const res = await form.show(player)
 
-  switch (res.cancelationReason) {
-    case FormCancelationReason.UserBusy:
-      showTestActionFormData(player)
-      break
-    case FormCancelationReason.UserClosed:
-      break
-  }
-  return
+  player.sendMessage([
+    `canceletionReason: ${res.cancelationReason}`,
+    `cnceled: ${res.canceled}`,
+    `selection: ${res.selection}`
+  ].join('\n'))
 }
