@@ -65,7 +65,7 @@ const chainDestruction = (
     }
   };
   jobId = system.runJob(
-    (function*() {
+    (function* () {
       world.beforeEvents.itemUse.subscribe(interrupt);
       const blockQueue = [ev.block];
 
@@ -186,7 +186,7 @@ const superPickaxe = new CustomItemBuilder("suprePickaxe", () => {
 superPickaxe.register();
 
 const hyperPickaxe = new CustomItemBuilder("hyperPickaxe", () => {
-  const itemStack = new ItemStack("minecraft:netherte_pickaxe");
+  const itemStack = new ItemStack("minecraft:netherite_pickaxe");
   itemStack.setLore(["右クリックで中断"]);
   return itemStack;
 })

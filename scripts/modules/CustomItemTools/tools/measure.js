@@ -24,7 +24,7 @@ class CacheData {
   lineShape = null;
   /**@type {DebugShape[]} */
   boxes = [];
-  constructor() {}
+  constructor() { }
 }
 /**
  * @type {WeakMap<Player, CacheData>}
@@ -142,9 +142,10 @@ const measureAndRendering = (player) => {
   }
   const apos1 = vec3utils.add(data.pos1, vec3utils.create(0.5, 0.5, 0.5));
   const apos2 = vec3utils.add(data.pos2, vec3utils.create(0.5, 0.5, 0.5));
+  const blocksOnLine = getBlocksOnLine(data.pos1, data.pos2);
   player.sendMessage(
     messageBuilder(
-      `distance: ${vec3utils.distance(data.pos1, data.pos2)}`,
+      `distance: ${vec3utils.distance(data.pos1, data.pos2)} / blocks: ${blocksOnLine.length}`,
       "measure",
     ),
   );
@@ -157,7 +158,7 @@ const measureAndRendering = (player) => {
     shape.remove();
   });
   data.boxes = [];
-  for (const location of getBlocksOnLine(data.pos1, data.pos2)) {
+  for (const location of blocksOnLine) {
     const block = player.dimension.getBlock(location);
     if (!block) continue;
 
