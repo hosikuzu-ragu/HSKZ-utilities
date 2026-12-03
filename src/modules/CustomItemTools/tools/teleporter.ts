@@ -5,6 +5,7 @@ import {
   Player,
   system,
 } from "@minecraft/server";
+import { MinecraftItemTypes } from "@minecraft/vanilla-data"
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
 import { vec3utils } from "../../../utils/Math/vec3utils.ts";
 
@@ -33,7 +34,7 @@ const unstuck = (player: Player): void => {
 };
 const teleporter = new CustomItemBuilder(
   "teleporter",
-  () => new ItemStack("minecraft:compass"),
+  () => new ItemStack(MinecraftItemTypes.Compass),
 ).addEventHandler("itemUseBefore", (ev) => {
   ev.cancel = true;
   const player = ev.source;

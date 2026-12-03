@@ -7,6 +7,7 @@ import {
   system,
   world,
 } from "@minecraft/server";
+import { MinecraftBlockTypes, MinecraftItemTypes } from "@minecraft/vanilla-data"
 import type {
   ItemUseBeforeEvent,
   PlayerBreakBlockAfterEvent,
@@ -74,7 +75,7 @@ const chainDestruction = (
         );
         if (distance >= Number(maxDistance) && maxDistance !== null) continue;
 
-        block.setType("minecraft:air");
+        block.setType(MinecraftBlockTypes.Air);
         targets.add(locationStr);
 
         const nextTargets = [];
@@ -107,36 +108,36 @@ const chainDestruction = (
 };
 
 const superAxe = new CustomItemBuilder("supreAxe", () => {
-  const itemStack = new ItemStack("minecraft:stone_axe");
+  const itemStack = new ItemStack(MinecraftItemTypes.StoneAxe);
   itemStack.setLore(["右クリックで中断"]);
   return itemStack;
 }).addEventHandler("playerBreakBlockAfter", (ev) => {
   const allowedBlockTypeId = [
-    "minecraft:oak_log",
-    "minecraft:spruce_log",
-    "minecraft:birch_log",
-    "minecraft:jungle_log",
-    "minecraft:acacia_log",
-    "minecraft:dark_oak_log",
-    "minecraft:mangrove_log",
-    "minecraft:cherry_log",
-    "minecraft:pale_oak_log",
-    "minecraft:crimson_stem",
-    "minecraft:warped_stem",
-    "minecraft:oak_leaves",
-    "minecraft:spruce_leaves",
-    "minecraft:birch_leaves",
-    "minecraft:jungle_leaves",
-    "minecraft:acacia_leaves",
-    "minecraft:dark_oak_leaves",
-    "minecraft:mangrove_leaves",
-    "minecraft:cherry_leaves",
-    "minecraft:pale_oak_leaves",
-    "minecraft:azalea_leaves",
-    "minecraft:azalea_leaves_flowered",
-    "minecraft:nether_wart_block",
-    "minecraft:warped_wart_block",
-    "minecraft:leaf_litter",
+    MinecraftBlockTypes.OakLog,
+    MinecraftBlockTypes.SpruceLog,
+    MinecraftBlockTypes.BirchLog,
+    MinecraftBlockTypes.JungleLog,
+    MinecraftBlockTypes.AcaciaLog,
+    MinecraftBlockTypes.DarkOakLog,
+    MinecraftBlockTypes.MangroveLog,
+    MinecraftBlockTypes.CherryLog,
+    MinecraftBlockTypes.PaleOakLog,
+    MinecraftBlockTypes.CrimsonStem,
+    MinecraftBlockTypes.WarpedStem,
+    MinecraftBlockTypes.OakLeaves,
+    MinecraftBlockTypes.SpruceLeaves,
+    MinecraftBlockTypes.BirchLeaves,
+    MinecraftBlockTypes.JungleLeaves,
+    MinecraftBlockTypes.AcaciaLeaves,
+    MinecraftBlockTypes.DarkOakLeaves,
+    MinecraftBlockTypes.MangroveLeaves,
+    MinecraftBlockTypes.CherryLeaves,
+    MinecraftBlockTypes.PaleOakLeaves,
+    MinecraftBlockTypes.AzaleaLeaves,
+    MinecraftBlockTypes.AzaleaLeavesFlowered,
+    MinecraftBlockTypes.NetherWartBlock,
+    MinecraftBlockTypes.WarpedWartBlock,
+    MinecraftBlockTypes.LeafLitter,
   ];
 
   chainDestruction(ev, allowedBlockTypeId, superAxe);
@@ -144,36 +145,36 @@ const superAxe = new CustomItemBuilder("supreAxe", () => {
 superAxe.register();
 
 const superPickaxe = new CustomItemBuilder("suprePickaxe", () => {
-  const itemStack = new ItemStack("minecraft:stone_pickaxe");
+  const itemStack = new ItemStack(MinecraftItemTypes.StonePickaxe);
   itemStack.setLore(["右クリックで中断"]);
   return itemStack;
 }).addEventHandler("playerBreakBlockAfter", (ev) => {
   const allowedBlockTypeId = [
-    "minecraft:gravel",
-    "minecraft:coal_ore",
-    "minecraft:deepslate_coal_ore",
-    "minecraft:iron_ore",
-    "minecraft:deepslate_iron_ore",
-    "minecraft:copper_ore",
-    "minecraft:deepslate_copper_ore",
-    "minecraft:gold_ore",
-    "minecraft:deepslate_gold_ore",
-    "minecraft:redstone_ore",
-    "minecraft:deepslate_redstone_ore",
-    "minecraft:emerald_ore",
-    "minecraft:deepslate_emerald_ore",
-    "minecraft:lapis_ore",
-    "minecraft:deepslate_lapis_ore",
-    "minecraft:diamond_ore",
-    "minecraft:deepslate_diamond_ore",
-    "minecraft:nether_gold_ore",
-    "minecraft:quartz_ore",
-    "minecraft:granite",
-    "minecraft:diorite",
-    "minecraft:andesite",
-    "minecraft:tuff",
-    "minecraft:blackstone",
-    "minecraft:basalt",
+    MinecraftBlockTypes.Gravel,
+    MinecraftBlockTypes.CoalOre,
+    MinecraftBlockTypes.DeepslateCoalOre,
+    MinecraftBlockTypes.IronOre,
+    MinecraftBlockTypes.DeepslateIronOre,
+    MinecraftBlockTypes.CopperOre,
+    MinecraftBlockTypes.DeepslateCopperOre,
+    MinecraftBlockTypes.GoldOre,
+    MinecraftBlockTypes.DeepslateGoldOre,
+    MinecraftBlockTypes.RedstoneOre,
+    MinecraftBlockTypes.DeepslateRedstoneOre,
+    MinecraftBlockTypes.EmeraldOre,
+    MinecraftBlockTypes.DeepslateEmeraldOre,
+    MinecraftBlockTypes.LapisOre,
+    MinecraftBlockTypes.DeepslateLapisOre,
+    MinecraftBlockTypes.DiamondOre,
+    MinecraftBlockTypes.DeepslateDiamondOre,
+    MinecraftBlockTypes.NetherGoldOre,
+    MinecraftBlockTypes.QuartzOre,
+    MinecraftBlockTypes.Granite,
+    MinecraftBlockTypes.Diorite,
+    MinecraftBlockTypes.Andesite,
+    MinecraftBlockTypes.Tuff,
+    MinecraftBlockTypes.Blackstone,
+    MinecraftBlockTypes.Basalt,
   ];
 
   chainDestruction(ev, allowedBlockTypeId, superPickaxe);
@@ -181,7 +182,7 @@ const superPickaxe = new CustomItemBuilder("suprePickaxe", () => {
 superPickaxe.register();
 
 const hyperPickaxe = new CustomItemBuilder("hyperPickaxe", () => {
-  const itemStack = new ItemStack("minecraft:netherite_pickaxe");
+  const itemStack = new ItemStack(MinecraftItemTypes.NetheritePickaxe);
   itemStack.setLore(["右クリックで中断"]);
   return itemStack;
 })

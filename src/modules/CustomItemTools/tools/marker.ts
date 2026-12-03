@@ -11,6 +11,7 @@ import {
   ItemStack,
   Player,
 } from "@minecraft/server";
+import { MinecraftItemTypes } from "@minecraft/vanilla-data"
 import type { Vector3 } from "@minecraft/server";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
 import { messageBuilder } from "../../../utils/logger.ts";
@@ -24,7 +25,7 @@ class MarkerData {
   previousLocation: Vector3 | null = null;
   previousBox: DebugShape | null = null;
   lines: DebugShape[] = [];
-  constructor() {}
+  constructor() { }
 
   setPrevious(location: Vector3): void {
     this.previousLocation = location;
@@ -80,7 +81,7 @@ const drawLine = (player: Player, location: Vector3): void => {
 
 const marker = new CustomItemBuilder(
   "marker",
-  () => new ItemStack("minecraft:redstone_torch"),
+  () => new ItemStack(MinecraftItemTypes.RedstoneTorch),
 )
   .addEventHandler("playerInteractWithBlockBefore", (ev) => {
     ev.cancel = true;

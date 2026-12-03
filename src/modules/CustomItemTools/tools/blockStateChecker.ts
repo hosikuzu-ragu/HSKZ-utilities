@@ -1,10 +1,11 @@
 import { ItemStack } from "@minecraft/server";
+import { MinecraftItemTypes } from "@minecraft/vanilla-data"
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
 import { messageBuilder } from "../../../utils/logger.ts";
 
 const blockStateChecker = new CustomItemBuilder(
   "blockStateChecker",
-  () => new ItemStack("minecraft:stick"),
+  () => new ItemStack(MinecraftItemTypes.Stick),
 ).addEventHandler("playerInteractWithBlockBefore", (ev) => {
   ev.cancel = true;
   if (!ev.isFirstEvent) return;

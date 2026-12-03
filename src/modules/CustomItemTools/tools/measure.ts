@@ -5,6 +5,7 @@ import {
   Player,
 } from "@minecraft/server";
 import type { Vector3 } from "@minecraft/server";
+import { MinecraftItemTypes } from "@minecraft/vanilla-data"
 import {
   DebugBox,
   debugDrawer,
@@ -22,7 +23,7 @@ class CacheData {
   pos2Shape: DebugShape | null = null;
   lineShape: DebugShape | null = null;
   boxes: DebugShape[] = [];
-  constructor() {}
+  constructor() { }
 }
 const cache = new WeakMap<Player, CacheData>();
 
@@ -161,7 +162,7 @@ const measureAndRendering = (player: Player): void => {
 
 const measure = new CustomItemBuilder(
   "measure",
-  () => new ItemStack("minecraft:iron_chain"),
+  () => new ItemStack(MinecraftItemTypes.IronChain),
 )
   .addEventHandler("playerBreakBlockBefore", (ev) => {
     ev.cancel = true;
