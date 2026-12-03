@@ -1,0 +1,43 @@
+import { world } from "@minecraft/server";
+import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { Logger, messageBuilder } from "../utils/logger.ts";
+import { getStandardFormatedDate } from "../utils/time.ts";
+
+console.log(messageBuilder("loaded"));
+
+eventManager.systemBeforeEvent.on("startup", () => {
+  Logger.info("startup");
+});
+
+eventManager.worldAfterEvent.on("worldLoad", () => {
+  Logger.info("world load");
+  world.sendMessage(messageBuilder(`World Load §8|§r ${getStandardFormatedDate()}`));
+});
+
+eventManager.worldAfterEvent.on("playerJoin", (ev) => {
+  Logger.info("player join", ev.playerName, ev.playerId);
+  world.sendMessage(
+    messageBuilder(`<${ev.playerName}§r> ${getStandardFormatedDate()}`, "JOIN"),
+  );
+});
+
+eventManager.worldBeforeEvent.on("playerLeave", (ev) => {
+  Logger.info("player leave", ev.player.name, ev.player.id);
+  world.sendMessage(
+    messageBuilder(`<${ev.player.name}§r> §8|§r ${getStandardFormatedDate()}`, "LEFT"),
+  );
+});
+
+eventManager.systemBeforeEvent.on("watchdogTerminate", (ev) => {
+  Logger.info("watchdog terminate", ev.terminateReason);
+  world.sendMessage(
+    messageBuilder(
+      `watchdog terminate reason: ${ev.terminateReason} §8|§r ${getStandardFormatedDate()}`,
+    ),
+  );
+});
+
+eventManager.systemBeforeEvent.on("shutdown", () => {
+  Logger.info("shutdown");
+  world.sendMessage(messageBuilder(`shutdown §8|§r ${getStandardFormatedDate()}`));
+});

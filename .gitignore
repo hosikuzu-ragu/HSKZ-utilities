@@ -1,1 +1,2 @@
-structures
+node_modules/
+*.log
