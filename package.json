@@ -14,6 +14,7 @@
     "name": "hskz-utilities",
     "private": true,
     "scripts": {
+        "prebuild": "tsc --noEmit",
         "build": "node build.mjs",
         "check": "tsc --noEmit",
         "watch": "node build.mjs --watch"
