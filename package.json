@@ -1,27 +1,23 @@
 {
-    "dependencies": {
-        "@hosikuzu/shared": "github:hosikuzu-ragu/minecraft-script-shared#v2.12.0-beta.1.26.66-2"
-    },
-    "devDependencies": {
-        "@minecraft/debug-utilities": "1.0.0-beta.1.26.66-stable",
-        "@minecraft/diagnostics": "1.0.0-beta.1.26.66-stable",
-        "@minecraft/server": "2.12.0-beta.1.26.66-stable",
-        "@minecraft/server-gametest": "1.0.0-beta.1.26.66-stable",
-        "@minecraft/server-ui": "2.4.0-beta.1.26.66-stable",
-        "esbuild": "^0.28.2",
-        "typescript": "^7.0.2"
-    },
-    "name": "hskz-utilities",
-    "private": true,
-    "scripts": {
-        "prebuild": "tsc --noEmit",
-        "build": "node build.mjs",
-        "check": "tsc --noEmit",
-        "watch": "node build.mjs --watch"
-    },
-    "type": "module",
-    "version": "1.0.0",
-    "allowScripts": {
-        "esbuild@0.28.2": true
-    }
+  "dependencies": {
+    "@hosikuzu/shared": "github:hosikuzu-ragu/minecraft-beta-script-shared#v2.12.0-beta.1.26.66-3"
+  },
+  "devDependencies": {
+    "@minecraft/debug-utilities": "1.0.0-beta.1.26.66-stable",
+    "@minecraft/diagnostics": "1.0.0-beta.1.26.66-stable",
+    "@minecraft/server": "2.12.0-beta.1.26.66-stable",
+    "@minecraft/server-gametest": "1.0.0-beta.1.26.66-stable",
+    "@minecraft/server-ui": "2.4.0-beta.1.26.66-stable",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "name": "hskz-utilities",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "watch": "node build.mjs --watch"
+  },
+  "type": "module",
+  "version": "1.0.0"
 }
