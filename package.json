@@ -1,13 +1,13 @@
 {
     "dependencies": {
-        "@hosikuzu/shared": "github:hosikuzu-ragu/minecraft-beta-script-shared#v2.12.0-beta.1.26.66-3"
+        "@hosikuzu/shared": "github:hosikuzu-ragu/minecraft-beta-script-shared#v2.13.0-beta.1.26.70-1"
     },
     "devDependencies": {
-        "@minecraft/debug-utilities": "1.0.0-beta.1.26.66-stable",
-        "@minecraft/diagnostics": "1.0.0-beta.1.26.66-stable",
-        "@minecraft/server": "2.12.0-beta.1.26.66-stable",
-        "@minecraft/server-gametest": "1.0.0-beta.1.26.66-stable",
-        "@minecraft/server-ui": "2.4.0-beta.1.26.66-stable",
+        "@minecraft/debug-utilities": "1.0.0-beta.1.26.70-stable",
+        "@minecraft/diagnostics": "1.0.0-beta.1.26.70-stable",
+        "@minecraft/server": "2.13.0-beta.1.26.70-stable",
+        "@minecraft/server-gametest": "1.0.0-beta.1.26.70-stable",
+        "@minecraft/server-ui": "2.5.0-beta.1.26.70-stable",
         "esbuild": "^0.28.2",
         "typescript": "^7.0.2"
     },

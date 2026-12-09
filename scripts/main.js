@@ -254,8 +254,29 @@ var globalConfig_default = {
   LOG_PREFIX: "\xA7eHKUTIL \xA78|\xA7r"
 };
 
+// src/utils/logger.ts
+var LOG_PREFIX = "HSKZ-LOGGER";
+var Logger = {
+  info: (...args) => {
+    console.log(LOG_PREFIX, ...args);
+  },
+  warn: (...args) => {
+    console.warn(LOG_PREFIX, ...args);
+  },
+  error: (...args) => {
+    console.error(LOG_PREFIX, ...args);
+  }
+};
+var messageBuilder = (content, sender = "SYSTEM") => {
+  return `\xA7e${sender} \xA78| \xA7r${content}`;
+};
+var setLoggerLogPrefix = (logPrefix) => {
+  LOG_PREFIX = logPrefix;
+};
+
 // src/setup.ts
 setCustomCommandNameSpace(globalConfig_default.NAME_SPACE);
+setLoggerLogPrefix(globalConfig_default.LOG_PREFIX);
 
 // node_modules/@hosikuzu/shared/src/core/EventManager/EventRegistry.ts
 var EventRegistry = class {
@@ -349,7 +370,6 @@ var WorldBeforeEventSignals = {
   playerGameModeChange: world.beforeEvents.playerGameModeChange,
   playerInteractWithBlock: world.beforeEvents.playerInteractWithBlock,
   playerInteractWithEntity: world.beforeEvents.playerInteractWithEntity,
-  playerItemAttackEntity: world.beforeEvents.playerItemAttackEntity,
   playerLeave: world.beforeEvents.playerLeave,
   playerPlaceBlock: world.beforeEvents.playerPlaceBlock,
   weatherChange: world.beforeEvents.weatherChange,
@@ -415,6 +435,7 @@ var WorldAfterEventSignals = {
   playerStartBreakingBlock: world.afterEvents.playerStartBreakingBlock,
   playerSwingStart: world.afterEvents.playerSwingStart,
   playerUseNameTag: world.afterEvents.playerUseNameTag,
+  portalActivate: world.afterEvents.portalActivate,
   pressurePlatePop: world.afterEvents.pressurePlatePop,
   pressurePlatePush: world.afterEvents.pressurePlatePush,
   projectileHitBlock: world.afterEvents.projectileHitBlock,
@@ -422,6 +443,8 @@ var WorldAfterEventSignals = {
   soundCompleted: world.afterEvents.soundCompleted,
   targetBlockHit: world.afterEvents.targetBlockHit,
   tripWireTrip: world.afterEvents.tripWireTrip,
+  virtualContainerClose: world.afterEvents.virtualContainerClose,
+  virtualContainerItemChange: world.afterEvents.virtualContainerItemChange,
   weatherChange: world.afterEvents.weatherChange,
   worldClockOnPaused: world.afterEvents.worldClockOnPaused,
   worldClockOnResumed: world.afterEvents.worldClockOnResumed,
@@ -503,23 +526,6 @@ system4.runInterval(() => {
 
 // src/modules/systemNotice.ts
 import { world as world2 } from "@minecraft/server";
-
-// src/utils/logger.ts
-var LOG_PREFIX = globalConfig_default.LOG_PREFIX;
-var Logger = {
-  info: (...args) => {
-    console.log(LOG_PREFIX, ...args);
-  },
-  warn: (...args) => {
-    console.warn(LOG_PREFIX, ...args);
-  },
-  error: (...args) => {
-    console.error(LOG_PREFIX, ...args);
-  }
-};
-var messageBuilder = (content, sender = "SYSTEM") => {
-  return `\xA7e${sender} \xA78| \xA7r${content}`;
-};
 
 // src/utils/time.ts
 var getJST = (date = /* @__PURE__ */ new Date()) => new Date(date.getTime() + 9 * 60 * 60 * 1e3);
@@ -1393,6 +1399,7 @@ var MinecraftBlockTypes = ((MinecraftBlockTypes2) => {
   MinecraftBlockTypes2["BrickSlab"] = "minecraft:brick_slab";
   MinecraftBlockTypes2["BrickStairs"] = "minecraft:brick_stairs";
   MinecraftBlockTypes2["BrickWall"] = "minecraft:brick_wall";
+  MinecraftBlockTypes2["BrittleIce"] = "minecraft:brittle_ice";
   MinecraftBlockTypes2["BrownCandle"] = "minecraft:brown_candle";
   MinecraftBlockTypes2["BrownCandleCake"] = "minecraft:brown_candle_cake";
   MinecraftBlockTypes2["BrownCarpet"] = "minecraft:brown_carpet";
@@ -1423,6 +1430,11 @@ var MinecraftBlockTypes = ((MinecraftBlockTypes2) => {
   MinecraftBlockTypes2["CactusFlower"] = "minecraft:cactus_flower";
   MinecraftBlockTypes2["Cake"] = "minecraft:cake";
   MinecraftBlockTypes2["Calcite"] = "minecraft:calcite";
+  MinecraftBlockTypes2["CalciteDoubleSlab"] = "minecraft:calcite_double_slab";
+  MinecraftBlockTypes2["CalcitePillar"] = "minecraft:calcite_pillar";
+  MinecraftBlockTypes2["CalciteSlab"] = "minecraft:calcite_slab";
+  MinecraftBlockTypes2["CalciteStairs"] = "minecraft:calcite_stairs";
+  MinecraftBlockTypes2["CalciteWall"] = "minecraft:calcite_wall";
   MinecraftBlockTypes2["CalibratedSculkSensor"] = "minecraft:calibrated_sculk_sensor";
   MinecraftBlockTypes2["Camera"] = "minecraft:camera";
   MinecraftBlockTypes2["Campfire"] = "minecraft:campfire";
@@ -1462,11 +1474,13 @@ var MinecraftBlockTypes = ((MinecraftBlockTypes2) => {
   MinecraftBlockTypes2["ChiseledCopper"] = "minecraft:chiseled_copper";
   MinecraftBlockTypes2["ChiseledDeepslate"] = "minecraft:chiseled_deepslate";
   MinecraftBlockTypes2["ChiseledNetherBricks"] = "minecraft:chiseled_nether_bricks";
+  MinecraftBlockTypes2["ChiseledPackedIce"] = "minecraft:chiseled_packed_ice";
   MinecraftBlockTypes2["ChiseledPolishedBlackstone"] = "minecraft:chiseled_polished_blackstone";
   MinecraftBlockTypes2["ChiseledQuartzBlock"] = "minecraft:chiseled_quartz_block";
   MinecraftBlockTypes2["ChiseledRedSandstone"] = "minecraft:chiseled_red_sandstone";
   MinecraftBlockTypes2["ChiseledResinBricks"] = "minecraft:chiseled_resin_bricks";
   MinecraftBlockTypes2["ChiseledSandstone"] = "minecraft:chiseled_sandstone";
+  MinecraftBlockTypes2["ChiseledSoulshale"] = "minecraft:chiseled_soulshale";
   MinecraftBlockTypes2["ChiseledStoneBricks"] = "minecraft:chiseled_stone_bricks";
   MinecraftBlockTypes2["ChiseledSulfur"] = "minecraft:chiseled_sulfur";
   MinecraftBlockTypes2["ChiseledTuff"] = "minecraft:chiseled_tuff";
@@ -1652,7 +1666,6 @@ var MinecraftBlockTypes = ((MinecraftBlockTypes2) => {
   MinecraftBlockTypes2["DioriteWall"] = "minecraft:diorite_wall";
   MinecraftBlockTypes2["Dirt"] = "minecraft:dirt";
   MinecraftBlockTypes2["DirtWithRoots"] = "minecraft:dirt_with_roots";
-  MinecraftBlockTypes2["DiscPress"] = "minecraft:disc_press";
   MinecraftBlockTypes2["Dispenser"] = "minecraft:dispenser";
   MinecraftBlockTypes2["DoubleCutCopperSlab"] = "minecraft:double_cut_copper_slab";
   MinecraftBlockTypes2["DragonEgg"] = "minecraft:dragon_egg";
@@ -2185,6 +2198,11 @@ var MinecraftBlockTypes = ((MinecraftBlockTypes2) => {
   MinecraftBlockTypes2["OxidizedDoubleCutCopperSlab"] = "minecraft:oxidized_double_cut_copper_slab";
   MinecraftBlockTypes2["OxidizedLightningRod"] = "minecraft:oxidized_lightning_rod";
   MinecraftBlockTypes2["PackedIce"] = "minecraft:packed_ice";
+  MinecraftBlockTypes2["PackedIceBrickDoubleSlab"] = "minecraft:packed_ice_brick_double_slab";
+  MinecraftBlockTypes2["PackedIceBrickSlab"] = "minecraft:packed_ice_brick_slab";
+  MinecraftBlockTypes2["PackedIceBrickStairs"] = "minecraft:packed_ice_brick_stairs";
+  MinecraftBlockTypes2["PackedIceBrickWall"] = "minecraft:packed_ice_brick_wall";
+  MinecraftBlockTypes2["PackedIceBricks"] = "minecraft:packed_ice_bricks";
   MinecraftBlockTypes2["PackedMud"] = "minecraft:packed_mud";
   MinecraftBlockTypes2["PaleHangingMoss"] = "minecraft:pale_hanging_moss";
   MinecraftBlockTypes2["PaleMossBlock"] = "minecraft:pale_moss_block";
@@ -2255,6 +2273,16 @@ var MinecraftBlockTypes = ((MinecraftBlockTypes2) => {
   MinecraftBlockTypes2["PolishedBlackstoneSlab"] = "minecraft:polished_blackstone_slab";
   MinecraftBlockTypes2["PolishedBlackstoneStairs"] = "minecraft:polished_blackstone_stairs";
   MinecraftBlockTypes2["PolishedBlackstoneWall"] = "minecraft:polished_blackstone_wall";
+  MinecraftBlockTypes2["PolishedCalcite"] = "minecraft:polished_calcite";
+  MinecraftBlockTypes2["PolishedCalciteBrickDoubleSlab"] = "minecraft:polished_calcite_brick_double_slab";
+  MinecraftBlockTypes2["PolishedCalciteBrickSlab"] = "minecraft:polished_calcite_brick_slab";
+  MinecraftBlockTypes2["PolishedCalciteBrickStairs"] = "minecraft:polished_calcite_brick_stairs";
+  MinecraftBlockTypes2["PolishedCalciteBrickWall"] = "minecraft:polished_calcite_brick_wall";
+  MinecraftBlockTypes2["PolishedCalciteBricks"] = "minecraft:polished_calcite_bricks";
+  MinecraftBlockTypes2["PolishedCalciteDoubleSlab"] = "minecraft:polished_calcite_double_slab";
+  MinecraftBlockTypes2["PolishedCalciteSlab"] = "minecraft:polished_calcite_slab";
+  MinecraftBlockTypes2["PolishedCalciteStairs"] = "minecraft:polished_calcite_stairs";
+  MinecraftBlockTypes2["PolishedCalciteWall"] = "minecraft:polished_calcite_wall";
   MinecraftBlockTypes2["PolishedCinnabar"] = "minecraft:polished_cinnabar";
   MinecraftBlockTypes2["PolishedCinnabarDoubleSlab"] = "minecraft:polished_cinnabar_double_slab";
   MinecraftBlockTypes2["PolishedCinnabarSlab"] = "minecraft:polished_cinnabar_slab";
@@ -2445,6 +2473,11 @@ var MinecraftBlockTypes = ((MinecraftBlockTypes2) => {
   MinecraftBlockTypes2["SmoothStoneSlab"] = "minecraft:smooth_stone_slab";
   MinecraftBlockTypes2["SnifferEgg"] = "minecraft:sniffer_egg";
   MinecraftBlockTypes2["Snow"] = "minecraft:snow";
+  MinecraftBlockTypes2["SnowBrickDoubleSlab"] = "minecraft:snow_brick_double_slab";
+  MinecraftBlockTypes2["SnowBrickSlab"] = "minecraft:snow_brick_slab";
+  MinecraftBlockTypes2["SnowBrickStairs"] = "minecraft:snow_brick_stairs";
+  MinecraftBlockTypes2["SnowBrickWall"] = "minecraft:snow_brick_wall";
+  MinecraftBlockTypes2["SnowBricks"] = "minecraft:snow_bricks";
   MinecraftBlockTypes2["SnowLayer"] = "minecraft:snow_layer";
   MinecraftBlockTypes2["SoulCampfire"] = "minecraft:soul_campfire";
   MinecraftBlockTypes2["SoulFire"] = "minecraft:soul_fire";
@@ -2733,6 +2766,7 @@ var MinecraftCameraPresetsTypes = ((MinecraftCameraPresetsTypes2) => {
 })(MinecraftCameraPresetsTypes || {});
 var MinecraftCooldownCategoryTypes = ((MinecraftCooldownCategoryTypes2) => {
   MinecraftCooldownCategoryTypes2["Chorusfruit"] = "minecraft:chorusfruit";
+  MinecraftCooldownCategoryTypes2["EditorComment"] = "minecraft:editor_comment";
   MinecraftCooldownCategoryTypes2["EnderPearl"] = "minecraft:ender_pearl";
   MinecraftCooldownCategoryTypes2["GoatHorn"] = "minecraft:goat_horn";
   MinecraftCooldownCategoryTypes2["Shield"] = "minecraft:shield";
@@ -3167,6 +3201,7 @@ var MinecraftItemTypes = ((MinecraftItemTypes2) => {
   MinecraftItemTypes2["BrickSlab"] = "minecraft:brick_slab";
   MinecraftItemTypes2["BrickStairs"] = "minecraft:brick_stairs";
   MinecraftItemTypes2["BrickWall"] = "minecraft:brick_wall";
+  MinecraftItemTypes2["BrittleIce"] = "minecraft:brittle_ice";
   MinecraftItemTypes2["BrownBundle"] = "minecraft:brown_bundle";
   MinecraftItemTypes2["BrownCandle"] = "minecraft:brown_candle";
   MinecraftItemTypes2["BrownCarpet"] = "minecraft:brown_carpet";
@@ -3201,6 +3236,10 @@ var MinecraftItemTypes = ((MinecraftItemTypes2) => {
   MinecraftItemTypes2["CactusFlower"] = "minecraft:cactus_flower";
   MinecraftItemTypes2["Cake"] = "minecraft:cake";
   MinecraftItemTypes2["Calcite"] = "minecraft:calcite";
+  MinecraftItemTypes2["CalcitePillar"] = "minecraft:calcite_pillar";
+  MinecraftItemTypes2["CalciteSlab"] = "minecraft:calcite_slab";
+  MinecraftItemTypes2["CalciteStairs"] = "minecraft:calcite_stairs";
+  MinecraftItemTypes2["CalciteWall"] = "minecraft:calcite_wall";
   MinecraftItemTypes2["CalibratedSculkSensor"] = "minecraft:calibrated_sculk_sensor";
   MinecraftItemTypes2["CamelHuskSpawnEgg"] = "minecraft:camel_husk_spawn_egg";
   MinecraftItemTypes2["CamelSpawnEgg"] = "minecraft:camel_spawn_egg";
@@ -3247,11 +3286,13 @@ var MinecraftItemTypes = ((MinecraftItemTypes2) => {
   MinecraftItemTypes2["ChiseledCopper"] = "minecraft:chiseled_copper";
   MinecraftItemTypes2["ChiseledDeepslate"] = "minecraft:chiseled_deepslate";
   MinecraftItemTypes2["ChiseledNetherBricks"] = "minecraft:chiseled_nether_bricks";
+  MinecraftItemTypes2["ChiseledPackedIce"] = "minecraft:chiseled_packed_ice";
   MinecraftItemTypes2["ChiseledPolishedBlackstone"] = "minecraft:chiseled_polished_blackstone";
   MinecraftItemTypes2["ChiseledQuartzBlock"] = "minecraft:chiseled_quartz_block";
   MinecraftItemTypes2["ChiseledRedSandstone"] = "minecraft:chiseled_red_sandstone";
   MinecraftItemTypes2["ChiseledResinBricks"] = "minecraft:chiseled_resin_bricks";
   MinecraftItemTypes2["ChiseledSandstone"] = "minecraft:chiseled_sandstone";
+  MinecraftItemTypes2["ChiseledSoulshale"] = "minecraft:chiseled_soulshale";
   MinecraftItemTypes2["ChiseledStoneBricks"] = "minecraft:chiseled_stone_bricks";
   MinecraftItemTypes2["ChiseledSulfur"] = "minecraft:chiseled_sulfur";
   MinecraftItemTypes2["ChiseledTuff"] = "minecraft:chiseled_tuff";
@@ -3898,6 +3939,7 @@ var MinecraftItemTypes = ((MinecraftItemTypes2) => {
   MinecraftItemTypes2["MusicDiscCreator"] = "minecraft:music_disc_creator";
   MinecraftItemTypes2["MusicDiscCreatorMusicBox"] = "minecraft:music_disc_creator_music_box";
   MinecraftItemTypes2["MusicDiscFar"] = "minecraft:music_disc_far";
+  MinecraftItemTypes2["MusicDiscFlurry"] = "minecraft:music_disc_flurry";
   MinecraftItemTypes2["MusicDiscLavaChicken"] = "minecraft:music_disc_lava_chicken";
   MinecraftItemTypes2["MusicDiscMall"] = "minecraft:music_disc_mall";
   MinecraftItemTypes2["MusicDiscMellohi"] = "minecraft:music_disc_mellohi";
@@ -4003,6 +4045,10 @@ var MinecraftItemTypes = ((MinecraftItemTypes2) => {
   MinecraftItemTypes2["OxidizedCutCopperStairs"] = "minecraft:oxidized_cut_copper_stairs";
   MinecraftItemTypes2["OxidizedLightningRod"] = "minecraft:oxidized_lightning_rod";
   MinecraftItemTypes2["PackedIce"] = "minecraft:packed_ice";
+  MinecraftItemTypes2["PackedIceBrickSlab"] = "minecraft:packed_ice_brick_slab";
+  MinecraftItemTypes2["PackedIceBrickStairs"] = "minecraft:packed_ice_brick_stairs";
+  MinecraftItemTypes2["PackedIceBrickWall"] = "minecraft:packed_ice_brick_wall";
+  MinecraftItemTypes2["PackedIceBricks"] = "minecraft:packed_ice_bricks";
   MinecraftItemTypes2["PackedMud"] = "minecraft:packed_mud";
   MinecraftItemTypes2["Painting"] = "minecraft:painting";
   MinecraftItemTypes2["PaleHangingMoss"] = "minecraft:pale_hanging_moss";
@@ -4084,6 +4130,14 @@ var MinecraftItemTypes = ((MinecraftItemTypes2) => {
   MinecraftItemTypes2["PolishedBlackstoneSlab"] = "minecraft:polished_blackstone_slab";
   MinecraftItemTypes2["PolishedBlackstoneStairs"] = "minecraft:polished_blackstone_stairs";
   MinecraftItemTypes2["PolishedBlackstoneWall"] = "minecraft:polished_blackstone_wall";
+  MinecraftItemTypes2["PolishedCalcite"] = "minecraft:polished_calcite";
+  MinecraftItemTypes2["PolishedCalciteBrickSlab"] = "minecraft:polished_calcite_brick_slab";
+  MinecraftItemTypes2["PolishedCalciteBrickStairs"] = "minecraft:polished_calcite_brick_stairs";
+  MinecraftItemTypes2["PolishedCalciteBrickWall"] = "minecraft:polished_calcite_brick_wall";
+  MinecraftItemTypes2["PolishedCalciteBricks"] = "minecraft:polished_calcite_bricks";
+  MinecraftItemTypes2["PolishedCalciteSlab"] = "minecraft:polished_calcite_slab";
+  MinecraftItemTypes2["PolishedCalciteStairs"] = "minecraft:polished_calcite_stairs";
+  MinecraftItemTypes2["PolishedCalciteWall"] = "minecraft:polished_calcite_wall";
   MinecraftItemTypes2["PolishedCinnabar"] = "minecraft:polished_cinnabar";
   MinecraftItemTypes2["PolishedCinnabarSlab"] = "minecraft:polished_cinnabar_slab";
   MinecraftItemTypes2["PolishedCinnabarStairs"] = "minecraft:polished_cinnabar_stairs";
@@ -4305,6 +4359,10 @@ var MinecraftItemTypes = ((MinecraftItemTypes2) => {
   MinecraftItemTypes2["SnortPotterySherd"] = "minecraft:snort_pottery_sherd";
   MinecraftItemTypes2["SnoutArmorTrimSmithingTemplate"] = "minecraft:snout_armor_trim_smithing_template";
   MinecraftItemTypes2["Snow"] = "minecraft:snow";
+  MinecraftItemTypes2["SnowBrickSlab"] = "minecraft:snow_brick_slab";
+  MinecraftItemTypes2["SnowBrickStairs"] = "minecraft:snow_brick_stairs";
+  MinecraftItemTypes2["SnowBrickWall"] = "minecraft:snow_brick_wall";
+  MinecraftItemTypes2["SnowBricks"] = "minecraft:snow_bricks";
   MinecraftItemTypes2["SnowGolemSpawnEgg"] = "minecraft:snow_golem_spawn_egg";
   MinecraftItemTypes2["SnowLayer"] = "minecraft:snow_layer";
   MinecraftItemTypes2["Snowball"] = "minecraft:snowball";
