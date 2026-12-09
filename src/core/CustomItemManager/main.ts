@@ -44,8 +44,7 @@ const eventDefinitions = {
     (event) => event.player,
   ),
   playerInteractWithBlockBefore: defineEvent<PlayerInteractWithBlockBeforeEvent>(
-    (callback) =>
-      eventManager.worldBeforeEvent.on("playerInteractWithBlock", callback),
+    (callback) => eventManager.worldBeforeEvent.on("playerInteractWithBlock", callback),
     (event) => event.itemStack,
     (event) => event.player,
   ),

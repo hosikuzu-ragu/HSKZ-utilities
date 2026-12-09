@@ -1,6 +1,4 @@
-import globalConfig from "../globalConfig/globalConfig.ts";
-
-const LOG_PREFIX = globalConfig.LOG_PREFIX;
+let LOG_PREFIX = "HSKZ-LOGGER"
 
 export const Logger = {
   info: (...args: unknown[]) => {
@@ -20,3 +18,7 @@ export const Logger = {
 export const messageBuilder = (content: string, sender = "SYSTEM"): string => {
   return `§e${sender} §8| §r${content}`;
 };
+
+export const setLoggerLogPrefix = (logPrefix: string) => {
+  LOG_PREFIX = logPrefix
+}

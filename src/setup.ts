@@ -9,5 +9,7 @@
 // （main.ts の本体に書くと、import 済みモジュールの評価が先に終わってしまう）。
 import { setCustomCommandNameSpace } from "@hosikuzu/shared/core/CustomCommandManager";
 import globalConfig from "./globalConfig/globalConfig.ts";
+import { setLoggerLogPrefix } from "./utils/logger.ts";
 
 setCustomCommandNameSpace(globalConfig.NAME_SPACE);
+setLoggerLogPrefix(globalConfig.LOG_PREFIX)
