@@ -11,15 +11,15 @@ import "@hosikuzu/shared/core/Scheduler";
 // コマンドを利用するモジュールが import する
 
 // Modules (自己登録型: import するだけで機能が有効になる)
-import "./modules/systemNotice.ts";
-import "./modules/systemUtils.ts";
+import "./modules/SystemNotice/main.ts";
+import "./modules/SystemUtils/main.ts";
 import "./modules/TPSCaution/main.ts";
 import "./modules/Restriction/main.ts";
 import "./modules/FormTests/main.ts";
 import "./modules/FlySpeedChanger/main.ts";
-import "./modules/spectating/main.ts";
+import "./modules/Spectating/main.ts";
 import "./modules/CustomItemTools/main.ts";
-import "./modules/timeSignal.ts";
+import "./modules/TimeSignal/main.ts";
 import "./modules/EffectManager/main.ts";
 import "./modules/test.ts";
 //import './modules/InfoBar/main.ts'

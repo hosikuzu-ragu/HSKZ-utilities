@@ -1,0 +1,43 @@
+import { world } from "@minecraft/server";
+import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { getTPS } from "../../utils/getTPS.ts";
+import { messageBuilder } from "../../utils/logger.ts";
+import { TPSCautionConfig } from "./config.ts";
+
+const TPS_CAUTION_THRESHOLD = TPSCautionConfig.TPS_CAUTION_THRESHOLD ?? 15;
+const TPS_NOTICE_INTERVAL_MS = TPSCautionConfig.TPS_NOTICE_INTERVAL_MS ?? 60000;
+
+let isTpsLow = false;
+let lastTPSNoticeTimeStamp = 0;
+
+const tpsCaution = () => {
+  const currentTPS = getTPS();
+  const now = Date.now();
+
+  if (currentTPS > TPS_CAUTION_THRESHOLD) {
+    if (isTpsLow) {
+      isTpsLow = false;
+      lastTPSNoticeTimeStamp = 0;
+      world.sendMessage(messageBuilder("TPSが回復しました"));
+    }
+    return;
+  }
+
+  if (!isTpsLow) {
+    isTpsLow = true;
+    lastTPSNoticeTimeStamp = now;
+    world.sendMessage(
+      messageBuilder(`TPSが低下しています TPS: ${Math.round(currentTPS)}`),
+    );
+    return;
+  }
+
+  if (now - lastTPSNoticeTimeStamp >= TPS_NOTICE_INTERVAL_MS) {
+    lastTPSNoticeTimeStamp = now;
+    world.sendMessage(
+      messageBuilder(`TPSが低下しています TPS: ${Math.round(currentTPS)}`),
+    );
+  }
+};
+
+TaskScheduler.register(tpsCaution);

@@ -7,7 +7,7 @@ import {
   system,
   world,
 } from "@minecraft/server";
-import { MinecraftBlockTypes, MinecraftItemTypes } from "@minecraft/vanilla-data"
+import { MinecraftBlockTypes, MinecraftItemTypes } from "@minecraft/vanilla-data";
 import type {
   ItemUseBeforeEvent,
   PlayerBreakBlockAfterEvent,
@@ -20,7 +20,7 @@ import { vec3utils } from "../../../utils/Math/vec3utils.ts";
  * @param ev - プレイヤーがブロックを破壊した後のイベントオブジェクト。
  * @param allowedBlockTypeIds - 連鎖破壊の対象となるブロックIDの配列。 nullを指定すると無制限
  * @param customItem - この機能を発動させるために使用されるべき特定のItemUtilityインスタンス。
- * @param maxDistance - 連鎖して破壊するブロックの最大数。最初のブロックは含みません。nullを指定すると無制限
+ * @param maxDistance - 連鎖して破壊するブロックの最大距離。nullを指定すると無制限
  */
 const chainDestruction = (
   ev: PlayerBreakBlockAfterEvent,
@@ -39,75 +39,83 @@ const chainDestruction = (
       allowedBlockTypeIds !== null)
   )
     return;
-  const dimension = ev.block.dimension;
-  let jobId: number;
 
+  const dimension = ev.block.dimension;
   const targets = new Set<string>();
   const firstLocation = ev.block.location;
+  let jobId: number;
+  let interrupted = false;
+  let finished = false;
+
   const interrupt = (interruptEv: ItemUseBeforeEvent) => {
-    if (interruptEv.source instanceof Player) {
-      const tempInterrupter = interruptEv.source;
-      if (tempInterrupter.id === ev.player.id) {
-        if (jobId !== undefined) {
-          system.clearJob(jobId);
-          system.run(() => {
-            tempInterrupter.sendMessage(
-              messageBuilder("interrupted", customItem.name),
-            );
-            world.beforeEvents.itemUse.unsubscribe(interrupt);
-          });
-        }
+    if (interrupted || finished) return;
+    if (!(interruptEv.source instanceof Player)) return;
+    const tempInterrupter = interruptEv.source;
+    if (tempInterrupter.id !== ev.player.id) return;
+    if (jobId === undefined) return;
+
+    interrupted = true;
+    system.clearJob(jobId);
+    system.run(() => {
+      world.beforeEvents.itemUse.unsubscribe(interrupt);
+      if (tempInterrupter.isValid) {
+        tempInterrupter.sendMessage(
+          messageBuilder("interrupted", customItem.name),
+        );
       }
-    }
+    });
   };
+
   jobId = system.runJob(
     (function* () {
       world.beforeEvents.itemUse.subscribe(interrupt);
-      const blockQueue = [ev.block];
+      try {
+        const blockQueue = [ev.block];
+        let queueIndex = 0;
 
-      while (blockQueue.length > 0) {
-        const block = blockQueue.shift();
-        if (block === undefined) continue;
-        const locationStr = vec3utils.toString(block.location);
-        if (targets.has(locationStr)) continue;
-        const distance = vec3utils.length(
-          vec3utils.sub(block.location, firstLocation),
-        );
-        if (distance >= Number(maxDistance) && maxDistance !== null) continue;
+        while (queueIndex < blockQueue.length) {
+          const block = blockQueue[queueIndex++];
+          if (!block || !block.isValid) continue;
+          const locationStr = vec3utils.toString(block.location);
+          if (targets.has(locationStr)) continue;
+          const distance = vec3utils.length(
+            vec3utils.sub(block.location, firstLocation),
+          );
+          if (maxDistance !== null && distance >= maxDistance) continue;
 
-        block.setType(MinecraftBlockTypes.Air);
-        targets.add(locationStr);
+          block.setType(MinecraftBlockTypes.Air);
+          targets.add(locationStr);
 
-        const nextTargets = [];
-        for (let i = -1; i <= 1; i++) {
-          for (let j = -1; j <= 1; j++) {
-            for (let k = -1; k <= 1; k++) {
-              nextTargets.push(
-                dimension.getBlock(
+          for (let i = -1; i <= 1; i++) {
+            for (let j = -1; j <= 1; j++) {
+              for (let k = -1; k <= 1; k++) {
+                if (i === 0 && j === 0 && k === 0) continue;
+                const nextBlock = dimension.getBlock(
                   vec3utils.add(block.location, { x: i, y: j, z: k }),
-                ),
-              );
+                );
+                if (nextBlock?.typeId === blockTypeId) {
+                  const nextLocationStr = vec3utils.toString(nextBlock.location);
+                  if (!targets.has(nextLocationStr)) {
+                    blockQueue.push(nextBlock);
+                  }
+                }
+              }
             }
           }
+          yield;
         }
-
-        for (const nextblock of nextTargets) {
-          if (nextblock?.typeId === blockTypeId) {
-            const nextLocationStr = vec3utils.toString(nextblock.location);
-            if (!targets.has(nextLocationStr)) {
-              blockQueue.push(nextblock);
-            }
-          }
+        if (ev.player.isValid) {
+          ev.player.sendMessage(messageBuilder("finished", customItem.name));
         }
-        yield;
+      } finally {
+        finished = true;
+        world.beforeEvents.itemUse.unsubscribe(interrupt);
       }
-      ev.player.sendMessage(messageBuilder("finished", customItem.name));
-      world.beforeEvents.itemUse.unsubscribe(interrupt);
     })(),
   );
 };
 
-const superAxe = new CustomItemBuilder("supreAxe", () => {
+const superAxe = new CustomItemBuilder("superAxe", () => {
   const itemStack = new ItemStack(MinecraftItemTypes.StoneAxe);
   itemStack.setLore(["右クリックで中断"]);
   return itemStack;
@@ -144,7 +152,7 @@ const superAxe = new CustomItemBuilder("supreAxe", () => {
 });
 superAxe.register();
 
-const superPickaxe = new CustomItemBuilder("suprePickaxe", () => {
+const superPickaxe = new CustomItemBuilder("superPickaxe", () => {
   const itemStack = new ItemStack(MinecraftItemTypes.StonePickaxe);
   itemStack.setLore(["右クリックで中断"]);
   return itemStack;

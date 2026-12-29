@@ -1,15 +1,16 @@
 import {
-  EntityComponentTypes,
-  EquipmentSlot,
   ItemStack,
   Player,
   system,
 } from "@minecraft/server";
-import { MinecraftItemTypes } from "@minecraft/vanilla-data"
+import { MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
 import { vec3utils } from "../../../utils/Math/vec3utils.ts";
 
+const MAX_DISTANCE = 200;
+
 const unstuck = (player: Player): void => {
+  if (!player.isValid) return;
   try {
     const topBlock = player.dimension.getBlockAbove(player.location, {
       maxDistance: 1,
@@ -28,10 +29,11 @@ const unstuck = (player: Player): void => {
       player.teleport(vec3utils.add(player.location, vec3utils.UP));
       return;
     }
-  } catch (e) {
+  } catch {
     return;
   }
 };
+
 const teleporter = new CustomItemBuilder(
   "teleporter",
   () => new ItemStack(MinecraftItemTypes.Compass),
@@ -39,49 +41,42 @@ const teleporter = new CustomItemBuilder(
   ev.cancel = true;
   const player = ev.source;
 
-  let step = 0;
-  const maxSteps = 200;
+  system.run(() => {
+    if (!player.isValid) return;
 
-  const move = (): boolean => {
-    if (
-      step >= maxSteps ||
-      !teleporter.is(
-        player
-          .getComponent(EntityComponentTypes.Equippable)
-          ?.getEquipment(EquipmentSlot.Mainhand),
-      )
-    ) {
-      return false;
+    const headLocation = player.getHeadLocation();
+    const viewDirection = player.getViewDirection();
+    let destination = vec3utils.add(
+      headLocation,
+      vec3utils.multiplyScalar(viewDirection, MAX_DISTANCE),
+    );
+
+    try {
+      const hit = player.getBlockFromViewDirection({
+        maxDistance: MAX_DISTANCE,
+      });
+      if (hit?.block) {
+        const hitLocation = vec3utils.add(hit.block.location, hit.faceLocation);
+        const distance = vec3utils.distance(headLocation, hitLocation);
+        const travelDistance = Math.max(0, distance - 1.0);
+        destination = vec3utils.add(
+          headLocation,
+          vec3utils.multiplyScalar(viewDirection, travelDistance),
+        );
+      }
+    } catch {
+      return;
     }
 
     try {
-      const blockRaycastHit = player.getBlockFromViewDirection({
-        maxDistance: 3,
+      player.teleport(destination, {
+        dimension: player.dimension,
+        checkForBlocks: true,
       });
-      if (blockRaycastHit?.block) {
-        return false;
-      }
-    } catch (e) {
-      return false;
+    } catch {
+      return;
     }
 
-    const pL = player.location;
-    const rL = player.getViewDirection();
-    const toLocation = vec3utils.add(pL, rL);
-
-    player.teleport(toLocation, {
-      dimension: player.dimension,
-      checkForBlocks: true,
-    });
-    step++;
-    return true;
-  };
-
-  system.run(() => {
-    let flag = true;
-    while (flag) {
-      flag = move();
-    }
     system.run(() => {
       unstuck(player);
     });

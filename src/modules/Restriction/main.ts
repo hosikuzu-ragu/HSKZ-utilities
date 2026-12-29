@@ -1,1 +1,1 @@
-import "./preventExplosion/main.ts";
+import "./events.ts";

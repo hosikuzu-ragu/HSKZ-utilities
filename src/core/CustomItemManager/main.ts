@@ -1,10 +1,3 @@
-/**
- * HSKZCustomItemManager v1.0.0
- * this is CustomItemManager For minecraft bedrock scriptAPI
- * v 1.0.0
- * last modified20261115
- */
-
 import {
   CommandPermissionLevel,
   EntityComponentTypes,
@@ -70,7 +63,6 @@ class CustomItemBuilder {
   itemStackGetter: () => ItemStack;
   permissionLevel: CustomItemPermissionLevel = CommandPermissionLevel.Any;
   #registered = false;
-  #hasHandler = false;
 
   constructor(name: string, itemStackGetter: () => ItemStack) {
     this.name = name;
@@ -82,26 +74,30 @@ class CustomItemBuilder {
       itemStack.setLore(lores);
       return itemStack;
     };
-    // 元の JS には constructor の `return this` があったが、意味のない
-    // 書き方（返しても同じインスタンス）なので TS 化にあたって落とした。
   }
 
   setPermissionLevel(permissionLevel: CustomItemPermissionLevel): this {
     this.permissionLevel = permissionLevel;
     return this;
   }
+
   register(): void {
+    if (this.#registered) return;
+
     new CustomCommandBuilder()
       .setName(`customitem.${this.name}`)
       .setDescription(`give ${this.name}`)
       .setPermissionLevel(this.permissionLevel)
       .handler((origin) => {
-        if (origin.sourceEntity instanceof Player) {
-          const player = origin.sourceEntity;
-          system.run(() => {
-            this.give(player);
-          });
+        if (!(origin.sourceEntity instanceof Player)) {
+          return CustomCommandBuilder.failure("This command can only be executed by a player.");
         }
+        const player = origin.sourceEntity;
+        system.run(() => {
+          if (!player.isValid) return;
+          this.give(player);
+        });
+        return CustomCommandBuilder.success();
       })
       .register();
 
@@ -115,12 +111,13 @@ class CustomItemBuilder {
       return itemStack.getLore()[0] === `${this.name}`;
     }
   }
+
   give(player: Player): void {
-    if (this.itemStackGetter() !== null) {
-      player
-        .getComponent(EntityComponentTypes.Inventory)
-        ?.container.addItem(this.itemStackGetter().clone());
-    }
+    if (!player.isValid) return;
+    const item = this.itemStackGetter();
+    player
+      .getComponent(EntityComponentTypes.Inventory)
+      ?.container.addItem(item);
   }
 
   // === handler ===
@@ -129,11 +126,7 @@ class CustomItemBuilder {
     eventName: K,
     handler: Parameters<(typeof eventDefinitions)[K]["subscribe"]>[0],
   ): this {
-    if (!this.#hasHandler) this.#hasHandler = true;
-
     this.eventLoaders.push(() => {
-      // 元の JS ではこの3箇所に @ts-ignore が付いていた（イベント型の
-      // 対応付けを緩く扱う元の設計）。TS でも同じ継ぎ目だけ any に緩める。
       const definition = eventDefinitions[eventName] as EventDefinition<any>;
       definition.subscribe((event) => {
         const item = definition.getItem(event);

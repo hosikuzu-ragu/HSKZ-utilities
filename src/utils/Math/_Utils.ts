@@ -1,10 +1,10 @@
 const _Utils = class {
-  static radToDig(rad: number): number {
+  static radToDeg(rad: number): number {
     return (rad * 180) / Math.PI;
   }
 
-  static digToRad(dig: number): number {
-    return (dig * Math.PI) / 180;
+  static degToRad(deg: number): number {
+    return (deg * Math.PI) / 180;
   }
 
   static clamp(value: number, min: number, max: number): number {

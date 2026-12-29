@@ -5,7 +5,7 @@ import {
   Player,
 } from "@minecraft/server";
 import type { Vector3 } from "@minecraft/server";
-import { MinecraftItemTypes } from "@minecraft/vanilla-data"
+import { MinecraftItemTypes } from "@minecraft/vanilla-data";
 import {
   DebugBox,
   debugDrawer,
@@ -16,15 +16,18 @@ import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
 import { messageBuilder } from "../../../utils/logger.ts";
 import { vec3utils } from "../../../utils/Math/vec3utils.ts";
 
+const MAX_HIGHLIGHT_BLOCKS = 256;
+
 class CacheData {
+  dimensionId: string | null = null;
   pos1: Vector3 | null = null;
   pos2: Vector3 | null = null;
   pos1Shape: DebugShape | null = null;
   pos2Shape: DebugShape | null = null;
   lineShape: DebugShape | null = null;
   boxes: DebugShape[] = [];
-  constructor() { }
 }
+
 const cache = new WeakMap<Player, CacheData>();
 
 const getData = (player: Player): CacheData => {
@@ -34,6 +37,32 @@ const getData = (player: Player): CacheData => {
     cache.set(player, data);
   }
   return data;
+};
+
+const clearHighlights = (data: CacheData): void => {
+  if (data.lineShape) {
+    debugDrawer.removeShape(data.lineShape);
+    data.lineShape = null;
+  }
+  data.boxes.forEach((shape) => {
+    shape.remove();
+  });
+  data.boxes = [];
+};
+
+const resetIfDimensionChanged = (data: CacheData, dimensionId: string): void => {
+  if (data.dimensionId === null || data.dimensionId === dimensionId) {
+    data.dimensionId = dimensionId;
+    return;
+  }
+  if (data.pos1Shape) data.pos1Shape.remove();
+  if (data.pos2Shape) data.pos2Shape.remove();
+  clearHighlights(data);
+  data.pos1 = null;
+  data.pos2 = null;
+  data.pos1Shape = null;
+  data.pos2Shape = null;
+  data.dimensionId = dimensionId;
 };
 
 const getBlocksOnLine = (pos1: Vector3, pos2: Vector3): Vector3[] => {
@@ -84,7 +113,7 @@ const getBlocksOnLine = (pos1: Vector3, pos2: Vector3): Vector3[] => {
   };
 
   const found = new Map<string, Vector3>();
-  const add = (p: Vector3) => found.set(`${p.x},${p.y},${p.z}`, p);
+  const add = (p: Vector3) => found.set(`${p.x},${p.y},${p.z}`, { ...p });
   add(cell);
 
   while (cell.x !== endCell.x || cell.y !== endCell.y || cell.z !== endCell.z) {
@@ -131,16 +160,23 @@ const measureAndRendering = (player: Player): void => {
       "measure",
     ),
   );
-  // 元の JS でも @ts-ignore 付き（DebugLine の引数の型が合わない箇所）
-  // @ts-ignore
-  const line = new DebugLine({ dimension: player.dimension, ...apos1 }, apos2);
-  if (data.lineShape) debugDrawer.removeShape(data.lineShape);
-  debugDrawer.addShape(line, player.dimension);
 
-  data.boxes.forEach((shape) => {
-    shape.remove();
-  });
-  data.boxes = [];
+  clearHighlights(data);
+
+  const line = new DebugLine({ dimension: player.dimension, ...apos1 }, apos2);
+  debugDrawer.addShape(line, player.dimension);
+  data.lineShape = line;
+
+  if (blocksOnLine.length > MAX_HIGHLIGHT_BLOCKS) {
+    player.sendMessage(
+      messageBuilder(
+        `block highlights omitted (>${MAX_HIGHLIGHT_BLOCKS} blocks)`,
+        "measure",
+      ),
+    );
+    return;
+  }
+
   for (const location of blocksOnLine) {
     const block = player.dimension.getBlock(location);
     if (!block) continue;
@@ -156,8 +192,6 @@ const measureAndRendering = (player: Player): void => {
     debugDrawer.addShape(outlineBox, player.dimension);
     data.boxes.push(outlineBox);
   }
-
-  data.lineShape = line;
 };
 
 const measure = new CustomItemBuilder(
@@ -168,6 +202,7 @@ const measure = new CustomItemBuilder(
     ev.cancel = true;
     const player = ev.player;
     const data = getData(player);
+    resetIfDimensionChanged(data, player.dimension.id);
     const pos1loc = ev.block.location;
     const box = new DebugBox({
       dimension: player.dimension,
@@ -186,6 +221,7 @@ const measure = new CustomItemBuilder(
     if (!ev.isFirstEvent) return;
     const player = ev.player;
     const data = getData(player);
+    resetIfDimensionChanged(data, player.dimension.id);
     const pos2loc = ev.block.location;
     const box = new DebugBox({
       dimension: player.dimension,

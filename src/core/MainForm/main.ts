@@ -1,12 +1,13 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomForm } from "@minecraft/server-ui";
+import { CustomForm, DataDrivenScreenClosedReason } from "@minecraft/server-ui";
 import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
+import { Logger } from "../../utils/logger.ts";
 import type { MainFormFormData } from "./types.ts";
 
 class MainFormManager {
   forms: Set<MainFormFormData> = new Set();
 
-  constructor() { }
+  constructor() {}
 
   register(mainFormFormData: MainFormFormData): {
     unregister: () => void;
@@ -27,35 +28,67 @@ class MainFormManager {
     };
   }
 
-  async showMainFrom(player: Player): Promise<void> {
+  async showMainForm(player: Player): Promise<void> {
+    if (!player.isValid) return;
+
     const form = new CustomForm(player, "main form");
+    const state: { callback?: (player: Player) => Promise<void> } = {};
+
     this.forms.forEach((formData) => {
       if (player.commandPermissionLevel >= formData.requiredPermissionLevel) {
         form.button(
           formData.title,
           () => {
-            form.close()
-            formData.callback(player);
+            state.callback = formData.callback;
+            form.close();
           },
           { disabled: !formData.active },
         );
       }
     });
-    form.show();
+
+    let closedReason: DataDrivenScreenClosedReason;
+    try {
+      closedReason = await form.show();
+    } catch (err) {
+      Logger.warn("[MainForm] Failed to show main form:", err);
+      return;
+    }
+
+    if (
+      closedReason === DataDrivenScreenClosedReason.UserBusy ||
+      !player.isValid ||
+      !state.callback
+    ) {
+      return;
+    }
+
+    await system.waitTicks(1);
+    if (!player.isValid) return;
+
+    try {
+      await state.callback(player);
+    } catch (err) {
+      Logger.warn("[MainForm] Failed to execute form callback:", err);
+    }
   }
 }
-export const mainFormManger = new MainFormManager();
+
+export const mainFormManager = new MainFormManager();
 
 new CustomCommandBuilder()
   .setName("mainform")
   .setDescription("show mainform")
   .setPermissionLevel(CommandPermissionLevel.Any)
   .handler((origin) => {
-    if (origin.sourceEntity instanceof Player) {
-      const player = origin.sourceEntity;
-      system.run(() => {
-        mainFormManger.showMainFrom(player);
-      });
+    if (!(origin.sourceEntity instanceof Player)) {
+      return CustomCommandBuilder.failure("This command can only be executed by a player.");
     }
+    const player = origin.sourceEntity;
+    system.run(() => {
+      if (!player.isValid) return;
+      void mainFormManager.showMainForm(player);
+    });
+    return CustomCommandBuilder.success();
   })
-  .register()
+  .register();

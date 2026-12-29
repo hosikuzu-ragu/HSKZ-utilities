@@ -22,7 +22,7 @@ const formatDate = (formatStr: string, date = new Date()): string => {
   const pattern = /YYYY|YY|MM|M|DD|D|HH|H|mm|m|ss|s|SSS/g;
   return formatStr.replace(pattern, (match) => tokens[match]);
 };
-const getStandardFormatedDate = formatDate.bind(null, "YYYY/MM/DD HH:mm:ss.SSS");
-const getStandardFormatedTime = formatDate.bind(null, "HH:mm:ss");
+const getStandardFormattedDate = formatDate.bind(null, "YYYY/MM/DD HH:mm:ss.SSS");
+const getStandardFormattedTime = formatDate.bind(null, "HH:mm:ss");
 
-export { getJST, formatDate, getStandardFormatedDate, getStandardFormatedTime };
+export { getJST, formatDate, getStandardFormattedDate, getStandardFormattedTime };

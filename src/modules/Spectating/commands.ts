@@ -15,20 +15,23 @@ new CustomCommandBuilder()
     const player = origin.sourceEntity;
     if (selectedPlayers === undefined) {
       system.run(() => {
+        if (!player.isValid) return;
         SpectatingManager.setSpectatingState(player);
       });
       return CustomCommandBuilder.success();
     }
-    if (selectedPlayers && selectedPlayers[0] instanceof Player) {
+    if (Array.isArray(selectedPlayers) && selectedPlayers[0] instanceof Player) {
       const targetPlayer = selectedPlayers[0];
       if (player === targetPlayer) {
         return CustomCommandBuilder.failure("the target is oneself");
       }
       system.run(() => {
+        if (!player.isValid || !targetPlayer.isValid) return;
         SpectatingManager.setSpectatingState(player, targetPlayer);
       });
       return CustomCommandBuilder.success();
     }
+    return CustomCommandBuilder.failure("target player not found");
   })
   .register();
 
@@ -42,7 +45,9 @@ new CustomCommandBuilder()
     }
     const player = origin.sourceEntity;
     system.run(() => {
-      spectatingForm(player);
+      if (!player.isValid) return;
+      void spectatingForm(player);
     });
+    return CustomCommandBuilder.success();
   })
   .register();

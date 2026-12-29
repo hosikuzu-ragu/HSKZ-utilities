@@ -1,6 +1,5 @@
 import { ItemStack, system } from "@minecraft/server";
-import type { Block } from "@minecraft/server";
-import { MinecraftBlockTypes, MinecraftItemTypes } from "@minecraft/vanilla-data"
+import { MinecraftBlockTypes, MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
 import { vec3utils } from "../../../utils/Math/vec3utils.ts";
 
@@ -11,21 +10,23 @@ const ironDoorUnlocker = new CustomItemBuilder(
   if (!ev.isFirstEvent) return;
   let { block } = ev;
   if (
-    [MinecraftBlockTypes.IronDoor.toString(), MinecraftBlockTypes.IronTrapdoor.toString()].includes(block.typeId)
+    block.typeId === MinecraftBlockTypes.IronDoor ||
+    block.typeId === MinecraftBlockTypes.IronTrapdoor
   ) {
+    ev.cancel = true;
     if (block.permutation.getState("upper_block_bit")) {
-      // 元の JS ではこの代入に @ts-ignore が付いていた（getBlock は
-      // Block | undefined を返す）。TS では型だけ Block に寄せ、実行時の
-      // 値は元のままにする。
-      block = block.dimension.getBlock(
+      const lowerBlock = block.dimension.getBlock(
         vec3utils.add(block.location, vec3utils.DOWN),
-      ) as Block;
+      );
+      if (!lowerBlock) return;
+      block = lowerBlock;
     }
     const updated = block.permutation.withState(
       "open_bit",
       !block.permutation.getState("open_bit"),
     );
     system.run(() => {
+      if (!block.isValid) return;
       block.setPermutation(updated);
     });
   }

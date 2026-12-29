@@ -524,7 +524,7 @@ system4.runInterval(() => {
   }
 });
 
-// src/modules/systemNotice.ts
+// src/modules/SystemNotice/events.ts
 import { world as world2 } from "@minecraft/server";
 
 // src/utils/time.ts
@@ -550,86 +550,93 @@ var formatDate = (formatStr, date = /* @__PURE__ */ new Date()) => {
   const pattern = /YYYY|YY|MM|M|DD|D|HH|H|mm|m|ss|s|SSS/g;
   return formatStr.replace(pattern, (match) => tokens[match]);
 };
-var getStandardFormatedDate = formatDate.bind(null, "YYYY/MM/DD HH:mm:ss.SSS");
-var getStandardFormatedTime = formatDate.bind(null, "HH:mm:ss");
+var getStandardFormattedDate = formatDate.bind(null, "YYYY/MM/DD HH:mm:ss.SSS");
+var getStandardFormattedTime = formatDate.bind(null, "HH:mm:ss");
 
-// src/modules/systemNotice.ts
+// src/modules/SystemNotice/events.ts
 console.log(messageBuilder("loaded"));
 eventManager.systemBeforeEvent.on("startup", () => {
   Logger.info("startup");
 });
 eventManager.worldAfterEvent.on("worldLoad", () => {
   Logger.info("world load");
-  world2.sendMessage(messageBuilder(`World Load \xA78|\xA7r ${getStandardFormatedDate()}`));
+  world2.sendMessage(messageBuilder(`World Load \xA78|\xA7r ${getStandardFormattedDate()}`));
 });
 eventManager.worldAfterEvent.on("playerJoin", (ev) => {
   Logger.info("player join", ev.playerName, ev.playerId);
   world2.sendMessage(
-    messageBuilder(`<${ev.playerName}\xA7r> ${getStandardFormatedDate()}`, "JOIN")
+    messageBuilder(`<${ev.playerName}\xA7r> \xA78|\xA7r ${getStandardFormattedDate()}`, "JOIN")
   );
 });
 eventManager.worldBeforeEvent.on("playerLeave", (ev) => {
   Logger.info("player leave", ev.player.name, ev.player.id);
   world2.sendMessage(
-    messageBuilder(`<${ev.player.name}\xA7r> \xA78|\xA7r ${getStandardFormatedDate()}`, "LEFT")
+    messageBuilder(`<${ev.player.name}\xA7r> \xA78|\xA7r ${getStandardFormattedDate()}`, "LEFT")
   );
 });
 eventManager.systemBeforeEvent.on("watchdogTerminate", (ev) => {
   Logger.info("watchdog terminate", ev.terminateReason);
   world2.sendMessage(
     messageBuilder(
-      `watchdog terminate reason: ${ev.terminateReason} \xA78|\xA7r ${getStandardFormatedDate()}`
+      `watchdog terminate reason: ${ev.terminateReason} \xA78|\xA7r ${getStandardFormattedDate()}`
     )
   );
 });
 eventManager.systemBeforeEvent.on("shutdown", () => {
   Logger.info("shutdown");
-  world2.sendMessage(messageBuilder(`shutdown \xA78|\xA7r ${getStandardFormatedDate()}`));
+  world2.sendMessage(messageBuilder(`shutdown \xA78|\xA7r ${getStandardFormattedDate()}`));
 });
 
-// src/modules/systemUtils.ts
+// src/modules/SystemUtils/commands.ts
 import { CommandPermissionLevel, Player, system as system6 } from "@minecraft/server";
 
 // src/utils/getTPS.ts
 import { system as system5 } from "@minecraft/server";
+var MAX_SAMPLES = 20;
 var deltaTimes = [];
 var lastTickAt;
 system5.runInterval(() => {
-  if (!lastTickAt) {
-    lastTickAt = Date.now();
+  const now = Date.now();
+  if (lastTickAt === void 0) {
+    lastTickAt = now;
     return;
   }
-  const now = Date.now();
   const delta = now - lastTickAt;
-  if (deltaTimes.length > 20) deltaTimes.shift();
+  if (deltaTimes.length >= MAX_SAMPLES) deltaTimes.shift();
   deltaTimes.push(delta);
   lastTickAt = now;
 });
 function getTPS() {
   if (deltaTimes.length === 0) return 20;
-  const ticks = deltaTimes.map((d) => 1e3 / d);
-  const tps = ticks.reduce((a, b) => a + b, 0) / ticks.length;
-  return Math.min(tps, 20);
+  const totalMs = deltaTimes.reduce((a, b) => a + b, 0);
+  if (totalMs <= 0) return 20;
+  return Math.min(deltaTimes.length * 1e3 / totalMs, 20);
 }
 
-// src/modules/systemUtils.ts
+// src/modules/SystemUtils/commands.ts
 new CustomCommandBuilder().setName("currentTick").setDescription("show currentTick").setPermissionLevel(CommandPermissionLevel.Admin).handler((origin) => {
-  if (origin.sourceEntity instanceof Player) {
-    origin.sourceEntity.sendMessage(`currentTick : ${system6.currentTick}`);
+  if (!(origin.sourceEntity instanceof Player)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
+  origin.sourceEntity.sendMessage(`currentTick : ${system6.currentTick}`);
+  return CustomCommandBuilder.success();
 }).register();
 new CustomCommandBuilder().setName("tps").setDescription("show current tps").setPermissionLevel(CommandPermissionLevel.Admin).handler((origin) => {
-  if (origin.sourceEntity instanceof Player) {
-    origin.sourceEntity.sendMessage(`tps: ${getTPS()}`);
+  if (!(origin.sourceEntity instanceof Player)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
+  origin.sourceEntity.sendMessage(`tps: ${getTPS().toFixed(2)}`);
+  return CustomCommandBuilder.success();
 }).register();
 new CustomCommandBuilder().setName("now").setDescription("show current JST").setPermissionLevel(CommandPermissionLevel.Any).handler((origin) => {
-  if (origin.sourceEntity instanceof Player) {
-    origin.sourceEntity.sendMessage(`current JST: ${getStandardFormatedDate()}`);
+  if (!(origin.sourceEntity instanceof Player)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
+  origin.sourceEntity.sendMessage(`current JST: ${getStandardFormattedDate()}`);
+  return CustomCommandBuilder.success();
 }).register();
 
-// src/modules/TPSCaution/main.ts
+// src/modules/TPSCaution/loop.ts
 import { world as world3 } from "@minecraft/server";
 
 // src/modules/TPSCaution/config.ts
@@ -640,7 +647,7 @@ var TPSCautionConfig = {
   TPS_NOTICE_INTERVAL_MS: 6e4
 };
 
-// src/modules/TPSCaution/main.ts
+// src/modules/TPSCaution/loop.ts
 var TPS_CAUTION_THRESHOLD = TPSCautionConfig.TPS_CAUTION_THRESHOLD ?? 15;
 var TPS_NOTICE_INTERVAL_MS = TPSCautionConfig.TPS_NOTICE_INTERVAL_MS ?? 6e4;
 var isTpsLow = false;
@@ -673,7 +680,7 @@ var tpsCaution = () => {
 };
 TaskScheduler.register(tpsCaution);
 
-// src/modules/Restriction/preventExplosion/main.ts
+// src/modules/Restriction/events.ts
 import { world as world4 } from "@minecraft/server";
 eventManager.worldBeforeEvent.on("explosion", (ev) => {
   ev.setImpactedBlocks([]);
@@ -780,16 +787,53 @@ new CustomCommandBuilder().setName("test").setDescription("none").setPermissionL
   }
 }).register();
 
-// src/modules/FlySpeedChanger/main.ts
+// src/modules/FlySpeedChanger/commands.ts
+import { CommandPermissionLevel as CommandPermissionLevel3, Player as Player3, system as system8 } from "@minecraft/server";
+
+// src/modules/FlySpeedChanger/storage.ts
+var DPKEY = "flyspeed";
+var clampFlySpeed = (value) => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.min(Math.max(value, 0), 16);
+  }
+  return void 0;
+};
+var getFlySpeed = (player) => {
+  if (!player.isValid) return 0;
+  const raw = player.getDynamicProperty(DPKEY);
+  return typeof raw === "number" && Number.isFinite(raw) ? raw : 0;
+};
+var setFlySpeed = (player, number = void 0) => {
+  if (!player.isValid) return void 0;
+  const fixed = clampFlySpeed(number);
+  player.setDynamicProperty(DPKEY, fixed && fixed > 0 ? fixed : void 0);
+  return fixed;
+};
+
+// src/modules/FlySpeedChanger/commands.ts
+new CustomCommandBuilder().setName("flyspeed").setDescription("change fly speed").setPermissionLevel(CommandPermissionLevel3.Any).integer("speed").handler((origin, flyspeed) => {
+  if (!(origin.sourceEntity instanceof Player3)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+  }
+  const player = origin.sourceEntity;
+  const clamped = clampFlySpeed(typeof flyspeed === "number" ? flyspeed : void 0);
+  system8.run(() => {
+    if (!player.isValid) return;
+    setFlySpeed(player, clamped);
+  });
+  return CustomCommandBuilder.success(`set flyspeed to ${clamped || "default"}`);
+}).register();
+
+// src/modules/FlySpeedChanger/loop.ts
 import { ButtonState, InputButton, world as world5 } from "@minecraft/server";
 
 // src/utils/Math/_Utils.ts
 var _Utils = class {
-  static radToDig(rad) {
+  static radToDeg(rad) {
     return rad * 180 / Math.PI;
   }
-  static digToRad(dig) {
-    return dig * Math.PI / 180;
+  static degToRad(deg) {
+    return deg * Math.PI / 180;
   }
   static clamp(value, min, max) {
     if (min > max) throw new Error("clamp: min must be <= max");
@@ -812,8 +856,8 @@ var _Vector3 = class {
   static ONE = Object.freeze({ x: 1, y: 1, z: 1 });
   static WEST = Object.freeze({ x: -1, y: 0, z: 0 });
   static EAST = Object.freeze({ x: 1, y: 0, z: 0 });
-  static NORTH = Object.freeze({ x: 0, y: 0, z: 1 });
-  static SOUTH = Object.freeze({ x: 0, y: 0, z: -1 });
+  static NORTH = Object.freeze({ x: 0, y: 0, z: -1 });
+  static SOUTH = Object.freeze({ x: 0, y: 0, z: 1 });
   static UP = Object.freeze({ x: 0, y: 1, z: 0 });
   static DOWN = Object.freeze({ x: 0, y: -1, z: 0 });
   static LEFT = Object.freeze({ x: -1, y: 0, z: 0 });
@@ -959,64 +1003,32 @@ var _Vector3 = class {
 };
 var vec3utils = _Vector3;
 
-// src/modules/FlySpeedChanger/command.ts
-import { CommandPermissionLevel as CommandPermissionLevel3, Player as Player3 } from "@minecraft/server";
-
-// src/modules/FlySpeedChanger/dp.ts
-var DPKEY = "flyspeed";
-var getFlySpeed = (player) => {
-  return Number(player.getDynamicProperty(DPKEY)) ?? 0;
-};
-var setFlySpeed = (player, number = void 0) => {
-  let fixed = void 0;
-  if (typeof number === "number" && isFinite(number)) {
-    fixed = Math.min(Math.max(number, 0), 16);
-  }
-  player.setDynamicProperty(DPKEY, fixed || void 0);
-  return fixed;
-};
-
-// src/modules/FlySpeedChanger/command.ts
-new CustomCommandBuilder().setName("flyspeed").setDescription("change fly speed").setPermissionLevel(CommandPermissionLevel3.Any).integer("speed").handler((origin, flyspeed) => {
-  if (origin.sourceEntity instanceof Player3) {
-    const player = origin.sourceEntity;
-    setFlySpeed(player, flyspeed);
-    return CustomCommandBuilder.success(`set flyspeed to ${flyspeed || "default"}`);
-  }
-}).register();
-
-// src/modules/FlySpeedChanger/main.ts
+// src/modules/FlySpeedChanger/loop.ts
 var loop = () => {
   for (const player of world5.getPlayers()) {
-    if (!player.isFlying) return;
+    if (!player.isValid || !player.isFlying) continue;
     let speed = getFlySpeed(player) / 32;
-    if (!speed) return;
+    if (speed <= 0) continue;
     const inputVector = player.inputInfo.getMovementVector();
     const verticalInput = player.inputInfo.getButtonState(InputButton.Jump) === ButtonState.Pressed ? 1 : player.inputInfo.getButtonState(InputButton.Sneak) === ButtonState.Pressed ? -1 : 0;
-    if (inputVector.x === 0 && inputVector.y === 0 && verticalInput === 0) return;
+    if (inputVector.x === 0 && inputVector.y === 0 && verticalInput === 0) continue;
     if (player.isSprinting) speed *= 1.25;
     const viewDirection = player.getViewDirection();
-    viewDirection.y = 0;
-    const oppositeViewDirection = vec3utils.multiplyScalar(viewDirection, -1);
-    const rightDirection = vec3utils.normalize(
-      vec3utils.cross(viewDirection, vec3utils.UP)
-    );
-    const leftDirection = vec3utils.multiplyScalar(rightDirection, -1);
+    const horizontalView = { x: viewDirection.x, y: 0, z: viewDirection.z };
     let moveDirection = vec3utils.ZERO;
-    if (inputVector.x !== 0 && inputVector.y !== 0) {
-      speed *= 0.5;
-    }
-    if (inputVector.y > 0) {
-      moveDirection = vec3utils.normalize(viewDirection);
-    }
-    if (inputVector.y < 0) {
-      moveDirection = vec3utils.normalize(oppositeViewDirection);
-    }
-    if (inputVector.x < 0) {
-      moveDirection = moveDirection === void 0 ? rightDirection : vec3utils.add(moveDirection, vec3utils.multiplyScalar(rightDirection, 0.5));
-    }
-    if (inputVector.x > 0) {
-      moveDirection = moveDirection === void 0 ? leftDirection : vec3utils.add(moveDirection, vec3utils.multiplyScalar(leftDirection, 0.5));
+    if (vec3utils.lengthSquared(horizontalView) > 1e-6) {
+      const forward = vec3utils.normalize(horizontalView);
+      const rightDirection = vec3utils.normalize(
+        vec3utils.cross(forward, vec3utils.UP)
+      );
+      const leftDirection = vec3utils.multiplyScalar(rightDirection, -1);
+      const rawMove = vec3utils.add(
+        vec3utils.multiplyScalar(forward, inputVector.y),
+        vec3utils.multiplyScalar(leftDirection, inputVector.x)
+      );
+      if (vec3utils.lengthSquared(rawMove) > 1e-6) {
+        moveDirection = vec3utils.normalize(rawMove);
+      }
     }
     const impulse = vec3utils.multiplyScalar(moveDirection, speed);
     impulse.y = verticalInput * speed;
@@ -1025,19 +1037,21 @@ var loop = () => {
 };
 TaskScheduler.register(loop);
 
-// src/modules/spectating/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel4, Player as Player6, system as system9 } from "@minecraft/server";
+// src/modules/Spectating/commands.ts
+import { CommandPermissionLevel as CommandPermissionLevel4, Player as Player6, system as system10 } from "@minecraft/server";
 
-// src/modules/spectating/form.ts
+// src/modules/Spectating/form.ts
 import { GameMode as GameMode2, world as world6 } from "@minecraft/server";
 import { ActionFormData as ActionFormData2 } from "@minecraft/server-ui";
 
-// src/modules/spectating/manager.ts
-import { GameMode, InputPermissionCategory, system as system8 } from "@minecraft/server";
+// src/modules/Spectating/manager.ts
+import { GameMode, InputPermissionCategory, system as system9 } from "@minecraft/server";
 var spectatingMap = /* @__PURE__ */ new WeakMap();
 var SpectatingManager = class {
   static setSpectatingState(player, target, options = {}) {
+    if (!player.isValid) return;
     if (target) {
+      if (!target.isValid) return;
       const prevState = spectatingMap.get(player);
       spectatingMap.set(player, {
         target,
@@ -1053,7 +1067,8 @@ var SpectatingManager = class {
     } else {
       const state = spectatingMap.get(player);
       spectatingMap.delete(player);
-      system8.run(() => {
+      system9.run(() => {
+        if (!player.isValid) return;
         player.camera.clear();
       });
       player.inputPermissions.setPermissionCategory(
@@ -1062,16 +1077,42 @@ var SpectatingManager = class {
       );
       if (state) player.setGameMode(state.previousGameMode);
       if (!state) return;
-      player.sendMessage(`\xA77\u8996\u70B9\u306E\u56FA\u5B9A\u3092\u89E3\u9664\u3057\u307E\u3057\u305F`);
+      player.sendMessage("\xA77\u8996\u70B9\u306E\u56FA\u5B9A\u3092\u89E3\u9664\u3057\u307E\u3057\u305F");
     }
+  }
+  static clearOnLeave(player) {
+    const state = spectatingMap.get(player);
+    if (!state) return;
+    spectatingMap.delete(player);
+    try {
+      player.inputPermissions.setPermissionCategory(
+        InputPermissionCategory.Movement,
+        true
+      );
+      player.setGameMode(state.previousGameMode);
+    } catch {
+    }
+    system9.run(() => {
+      if (!player.isValid) return;
+      try {
+        player.camera.clear();
+        player.inputPermissions.setPermissionCategory(
+          InputPermissionCategory.Movement,
+          true
+        );
+        player.setGameMode(state.previousGameMode);
+      } catch {
+      }
+    });
   }
   static getSpectatingState(player) {
     return spectatingMap.get(player);
   }
 };
 
-// src/modules/spectating/form.ts
+// src/modules/Spectating/form.ts
 var spectatingForm = async (player) => {
+  if (!player.isValid) return;
   const form = new ActionFormData2().title("spectating").button("unbind");
   const playersButton = [];
   const setPlayersToButton = (p) => {
@@ -1081,49 +1122,62 @@ var spectatingForm = async (player) => {
   };
   world6.getPlayers({ excludeGameModes: [GameMode2.Spectator] }).forEach(setPlayersToButton);
   const res = await form.show(player);
+  if (!player.isValid) return;
   if (res.selection !== void 0) {
     if (res.selection === 0) {
       SpectatingManager.setSpectatingState(player);
       return;
     }
-    SpectatingManager.setSpectatingState(player, playersButton[res.selection - 1]);
+    const target = playersButton[res.selection - 1];
+    if (!target || !target.isValid) return;
+    SpectatingManager.setSpectatingState(player, target);
   }
 };
 
-// src/modules/spectating/commands.ts
+// src/modules/Spectating/commands.ts
 new CustomCommandBuilder().setName("setspectating").setDescription("setspectating").setPermissionLevel(CommandPermissionLevel4.Admin).playerSelector("player", true).handler((origin, selectedPlayers) => {
   if (!(origin.sourceEntity instanceof Player6)) {
     return CustomCommandBuilder.failure("this can only be called by the player");
   }
   const player = origin.sourceEntity;
   if (selectedPlayers === void 0) {
-    system9.run(() => {
+    system10.run(() => {
+      if (!player.isValid) return;
       SpectatingManager.setSpectatingState(player);
     });
     return CustomCommandBuilder.success();
   }
-  if (selectedPlayers && selectedPlayers[0] instanceof Player6) {
+  if (Array.isArray(selectedPlayers) && selectedPlayers[0] instanceof Player6) {
     const targetPlayer = selectedPlayers[0];
     if (player === targetPlayer) {
       return CustomCommandBuilder.failure("the target is oneself");
     }
-    system9.run(() => {
+    system10.run(() => {
+      if (!player.isValid || !targetPlayer.isValid) return;
       SpectatingManager.setSpectatingState(player, targetPlayer);
     });
     return CustomCommandBuilder.success();
   }
+  return CustomCommandBuilder.failure("target player not found");
 }).register();
 new CustomCommandBuilder().setName("spectating").setDescription("spectating").setPermissionLevel(CommandPermissionLevel4.Admin).handler((origin) => {
   if (!(origin.sourceEntity instanceof Player6)) {
     return CustomCommandBuilder.failure("this can only be called by the player");
   }
   const player = origin.sourceEntity;
-  system9.run(() => {
-    spectatingForm(player);
+  system10.run(() => {
+    if (!player.isValid) return;
+    void spectatingForm(player);
   });
+  return CustomCommandBuilder.success();
 }).register();
 
-// src/modules/spectating/loop.ts
+// src/modules/Spectating/events.ts
+eventManager.worldBeforeEvent.on("playerLeave", (ev) => {
+  SpectatingManager.clearOnLeave(ev.player);
+});
+
+// src/modules/Spectating/loop.ts
 import {
   ButtonState as ButtonState2,
   EasingType,
@@ -1131,13 +1185,21 @@ import {
   InputButton as InputButton2,
   world as world7
 } from "@minecraft/server";
+var MIN_ZOOM = 1;
+var MAX_ZOOM = 20;
 TaskScheduler.register(() => {
   world7.getPlayers({ gameMode: GameMode3.Spectator }).forEach((p) => {
+    if (!p.isValid) return;
     const state = SpectatingManager.getSpectatingState(p);
     if (!state) return;
     if (!state.target.isValid) {
       SpectatingManager.setSpectatingState(p);
       p.sendMessage("\xA7e\u30D7\u30EC\u30A4\u30E4\u30FC\u304C\u9000\u51FA\u3057\u305F\u305F\u3081\u8996\u70B9\u306E\u56FA\u5B9A\u3092\u89E3\u9664\u3057\u307E\u3057\u305F");
+      return;
+    }
+    if (state.target.dimension.id !== p.dimension.id) {
+      SpectatingManager.setSpectatingState(p);
+      p.sendMessage("\xA7e\u5BFE\u8C61\u304C\u5225\u30C7\u30A3\u30E1\u30F3\u30B7\u30E7\u30F3\u3078\u79FB\u52D5\u3057\u305F\u305F\u3081\u8996\u70B9\u306E\u56FA\u5B9A\u3092\u89E3\u9664\u3057\u307E\u3057\u305F");
       return;
     }
     const target = state.target;
@@ -1158,6 +1220,7 @@ TaskScheduler.register(() => {
     if (p.inputInfo.getButtonState(InputButton2.Jump) === ButtonState2.Pressed) {
       state.zoom -= 0.1;
     }
+    state.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.zoom));
   });
 });
 
@@ -4746,7 +4809,7 @@ import {
   CommandPermissionLevel as CommandPermissionLevel5,
   EntityComponentTypes,
   Player as Player7,
-  system as system10
+  system as system11
 } from "@minecraft/server";
 var defineEvent = (subscribe, getItem, getPlayer) => {
   return { subscribe, getItem, getPlayer };
@@ -4783,7 +4846,6 @@ var CustomItemBuilder = class {
   itemStackGetter;
   permissionLevel = CommandPermissionLevel5.Any;
   #registered = false;
-  #hasHandler = false;
   constructor(name, itemStackGetter) {
     this.name = name;
     this.itemStackGetter = () => {
@@ -4800,13 +4862,17 @@ var CustomItemBuilder = class {
     return this;
   }
   register() {
+    if (this.#registered) return;
     new CustomCommandBuilder().setName(`customitem.${this.name}`).setDescription(`give ${this.name}`).setPermissionLevel(this.permissionLevel).handler((origin) => {
-      if (origin.sourceEntity instanceof Player7) {
-        const player = origin.sourceEntity;
-        system10.run(() => {
-          this.give(player);
-        });
+      if (!(origin.sourceEntity instanceof Player7)) {
+        return CustomCommandBuilder.failure("This command can only be executed by a player.");
       }
+      const player = origin.sourceEntity;
+      system11.run(() => {
+        if (!player.isValid) return;
+        this.give(player);
+      });
+      return CustomCommandBuilder.success();
     }).register();
     this.eventLoaders.forEach((l) => l());
     this.#registered = true;
@@ -4818,14 +4884,13 @@ var CustomItemBuilder = class {
     }
   }
   give(player) {
-    if (this.itemStackGetter() !== null) {
-      player.getComponent(EntityComponentTypes.Inventory)?.container.addItem(this.itemStackGetter().clone());
-    }
+    if (!player.isValid) return;
+    const item = this.itemStackGetter();
+    player.getComponent(EntityComponentTypes.Inventory)?.container.addItem(item);
   }
   // === handler ===
   eventLoaders = [];
   addEventHandler(eventName, handler) {
-    if (!this.#hasHandler) this.#hasHandler = true;
     this.eventLoaders.push(() => {
       const definition = eventDefinitions[eventName];
       definition.subscribe((event) => {
@@ -4864,35 +4929,38 @@ import {
   ItemStack as ItemStack3,
   PlayerPermissionLevel,
   SignSide,
-  system as system11
+  system as system12
 } from "@minecraft/server";
 import { ModalFormData as ModalFormData2 } from "@minecraft/server-ui";
 var signEditor = new CustomItemBuilder(
   "signEditor",
-  () => new ItemStack3("stick")
+  () => new ItemStack3(MinecraftItemTypes.Stick)
 ).addEventHandler("playerInteractWithBlockBefore", (ev) => {
-  ev.cancel = true;
+  if (!ev.isFirstEvent) return;
   const component = ev.block.getComponent(BlockComponentTypes.Sign);
-  if (component?.isWaxed && ev.player.playerPermissionLevel !== PlayerPermissionLevel.Operator) {
+  if (!component) return;
+  ev.cancel = true;
+  if (component.isWaxed && ev.player.playerPermissionLevel !== PlayerPermissionLevel.Operator) {
     ev.player.sendMessage(
       messageBuilder("\xA7c\u6A29\u9650\u304C\u4E0D\u8DB3\u3057\u3066\u3044\u308B\u305F\u3081\u7DE8\u96C6\u3067\u304D\u307E\u305B\u3093")
     );
     return;
   }
-  const sign_editor = async (player) => {
+  const openSignEditor = async (player) => {
+    if (!player.isValid || !component.isValid) return;
     const dyeColorArray = ["none", ...Object.keys(DyeColor)];
-    const frontText = component?.getText(SignSide.Front)?.replace(/\r?\n/g, "\\n") ?? "";
-    const frontColor = component?.getTextDyeColor(SignSide.Front) ?? "none";
-    const backText = component?.getText(SignSide.Back)?.replace(/\r?\n/g, "\\n") ?? "";
-    const backColor = component?.getTextDyeColor(SignSide.Back) ?? "none";
-    const form = new ModalFormData2().title("sign editor").toggle("waxed", { defaultValue: component?.isWaxed ?? false }).label(SignSide.Front).textField("Text", "input text", { defaultValue: frontText }).dropdown("dyeColor", dyeColorArray, {
-      defaultValueIndex: dyeColorArray.indexOf(frontColor)
+    const frontText = component.getText(SignSide.Front)?.replace(/\r?\n/g, "\\n") ?? "";
+    const frontColor = component.getTextDyeColor(SignSide.Front) ?? "none";
+    const backText = component.getText(SignSide.Back)?.replace(/\r?\n/g, "\\n") ?? "";
+    const backColor = component.getTextDyeColor(SignSide.Back) ?? "none";
+    const form = new ModalFormData2().title("sign editor").toggle("waxed", { defaultValue: component.isWaxed }).label(SignSide.Front).textField("Text", "input text", { defaultValue: frontText }).dropdown("dyeColor", dyeColorArray, {
+      defaultValueIndex: Math.max(0, dyeColorArray.indexOf(frontColor))
     }).divider().label(SignSide.Back).textField("Text", "input text", { defaultValue: backText }).dropdown("dyeColor", dyeColorArray, {
-      defaultValueIndex: dyeColorArray.indexOf(backColor)
+      defaultValueIndex: Math.max(0, dyeColorArray.indexOf(backColor))
     });
     const res = await form.show(player);
-    if (res.canceled) return;
-    if (!res.formValues) return;
+    if (res.canceled || !res.formValues) return;
+    if (!player.isValid || !component.isValid) return;
     const [
       isWaxed,
       ,
@@ -4903,40 +4971,42 @@ var signEditor = new CustomItemBuilder(
       backTextValue,
       backColorIndex
     ] = res.formValues;
-    component?.setWaxed(isWaxed === true);
-    component?.setText(
+    component.setWaxed(isWaxed === true);
+    component.setText(
       String(frontTextValue).replaceAll("\\n", "\n"),
       SignSide.Front
     );
-    if (frontColorIndex != void 0)
-      component?.setTextDyeColor(
+    if (frontColorIndex !== void 0) {
+      component.setTextDyeColor(
         DyeColor[dyeColorArray[Number(frontColorIndex)]] ?? void 0,
         SignSide.Front
       );
-    component?.setText(
+    }
+    component.setText(
       String(backTextValue).replaceAll("\\n", "\n"),
       SignSide.Back
     );
-    if (backColorIndex != void 0)
-      component?.setTextDyeColor(
+    if (backColorIndex !== void 0) {
+      component.setTextDyeColor(
         DyeColor[dyeColorArray[Number(backColorIndex)]] ?? void 0,
         SignSide.Back
       );
+    }
   };
-  system11.run(() => {
-    sign_editor(ev.player);
+  system12.run(() => {
+    void openSignEditor(ev.player);
   });
 });
 signEditor.register();
 
 // src/modules/CustomItemTools/tools/teleporter.ts
 import {
-  EntityComponentTypes as EntityComponentTypes2,
-  EquipmentSlot,
   ItemStack as ItemStack4,
-  system as system12
+  system as system13
 } from "@minecraft/server";
+var MAX_DISTANCE = 200;
 var unstuck = (player) => {
+  if (!player.isValid) return;
   try {
     const topBlock = player.dimension.getBlockAbove(player.location, {
       maxDistance: 1
@@ -4954,7 +5024,7 @@ var unstuck = (player) => {
       player.teleport(vec3utils.add(player.location, vec3utils.UP));
       return;
     }
-  } catch (e) {
+  } catch {
     return;
   }
 };
@@ -4964,124 +5034,129 @@ var teleporter = new CustomItemBuilder(
 ).addEventHandler("itemUseBefore", (ev) => {
   ev.cancel = true;
   const player = ev.source;
-  let step = 0;
-  const maxSteps = 200;
-  const move = () => {
-    if (step >= maxSteps || !teleporter.is(
-      player.getComponent(EntityComponentTypes2.Equippable)?.getEquipment(EquipmentSlot.Mainhand)
-    )) {
-      return false;
+  system13.run(() => {
+    if (!player.isValid) return;
+    const headLocation = player.getHeadLocation();
+    const viewDirection = player.getViewDirection();
+    let destination = vec3utils.add(
+      headLocation,
+      vec3utils.multiplyScalar(viewDirection, MAX_DISTANCE)
+    );
+    try {
+      const hit = player.getBlockFromViewDirection({
+        maxDistance: MAX_DISTANCE
+      });
+      if (hit?.block) {
+        const hitLocation = vec3utils.add(hit.block.location, hit.faceLocation);
+        const distance = vec3utils.distance(headLocation, hitLocation);
+        const travelDistance = Math.max(0, distance - 1);
+        destination = vec3utils.add(
+          headLocation,
+          vec3utils.multiplyScalar(viewDirection, travelDistance)
+        );
+      }
+    } catch {
+      return;
     }
     try {
-      const blockRaycastHit = player.getBlockFromViewDirection({
-        maxDistance: 3
+      player.teleport(destination, {
+        dimension: player.dimension,
+        checkForBlocks: true
       });
-      if (blockRaycastHit?.block) {
-        return false;
-      }
-    } catch (e) {
-      return false;
+    } catch {
+      return;
     }
-    const pL = player.location;
-    const rL = player.getViewDirection();
-    const toLocation = vec3utils.add(pL, rL);
-    player.teleport(toLocation, {
-      dimension: player.dimension,
-      checkForBlocks: true
-    });
-    step++;
-    return true;
-  };
-  system12.run(() => {
-    let flag = true;
-    while (flag) {
-      flag = move();
-    }
-    system12.run(() => {
+    system13.run(() => {
       unstuck(player);
     });
   });
 });
 teleporter.register();
 
-// src/modules/CustomItemTools/tools/chainDestructionTools.ts
+// src/modules/CustomItemTools/tools/chainDestruction.ts
 import {
   CommandPermissionLevel as CommandPermissionLevel6,
-  EntityComponentTypes as EntityComponentTypes3,
-  EquipmentSlot as EquipmentSlot2,
+  EntityComponentTypes as EntityComponentTypes2,
+  EquipmentSlot,
   ItemStack as ItemStack5,
   Player as Player10,
-  system as system13,
+  system as system14,
   world as world8
 } from "@minecraft/server";
 var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) => {
   const blockTypeId = ev.brokenBlockPermutation.type.id;
-  const playerItem = ev.player.getComponent(EntityComponentTypes3.Equippable)?.getEquipment(EquipmentSlot2.Mainhand);
+  const playerItem = ev.player.getComponent(EntityComponentTypes2.Equippable)?.getEquipment(EquipmentSlot.Mainhand);
   if (!playerItem || !customItem.is(playerItem) || !allowedBlockTypeIds?.includes(blockTypeId) && allowedBlockTypeIds !== null)
     return;
   const dimension = ev.block.dimension;
-  let jobId;
   const targets = /* @__PURE__ */ new Set();
   const firstLocation = ev.block.location;
+  let jobId;
+  let interrupted = false;
+  let finished = false;
   const interrupt = (interruptEv) => {
-    if (interruptEv.source instanceof Player10) {
-      const tempInterrupter = interruptEv.source;
-      if (tempInterrupter.id === ev.player.id) {
-        if (jobId !== void 0) {
-          system13.clearJob(jobId);
-          system13.run(() => {
-            tempInterrupter.sendMessage(
-              messageBuilder("interrupted", customItem.name)
-            );
-            world8.beforeEvents.itemUse.unsubscribe(interrupt);
-          });
-        }
+    if (interrupted || finished) return;
+    if (!(interruptEv.source instanceof Player10)) return;
+    const tempInterrupter = interruptEv.source;
+    if (tempInterrupter.id !== ev.player.id) return;
+    if (jobId === void 0) return;
+    interrupted = true;
+    system14.clearJob(jobId);
+    system14.run(() => {
+      world8.beforeEvents.itemUse.unsubscribe(interrupt);
+      if (tempInterrupter.isValid) {
+        tempInterrupter.sendMessage(
+          messageBuilder("interrupted", customItem.name)
+        );
       }
-    }
+    });
   };
-  jobId = system13.runJob(
+  jobId = system14.runJob(
     (function* () {
       world8.beforeEvents.itemUse.subscribe(interrupt);
-      const blockQueue = [ev.block];
-      while (blockQueue.length > 0) {
-        const block = blockQueue.shift();
-        if (block === void 0) continue;
-        const locationStr = vec3utils.toString(block.location);
-        if (targets.has(locationStr)) continue;
-        const distance = vec3utils.length(
-          vec3utils.sub(block.location, firstLocation)
-        );
-        if (distance >= Number(maxDistance) && maxDistance !== null) continue;
-        block.setType(MinecraftBlockTypes.Air);
-        targets.add(locationStr);
-        const nextTargets = [];
-        for (let i = -1; i <= 1; i++) {
-          for (let j = -1; j <= 1; j++) {
-            for (let k = -1; k <= 1; k++) {
-              nextTargets.push(
-                dimension.getBlock(
+      try {
+        const blockQueue = [ev.block];
+        let queueIndex = 0;
+        while (queueIndex < blockQueue.length) {
+          const block = blockQueue[queueIndex++];
+          if (!block || !block.isValid) continue;
+          const locationStr = vec3utils.toString(block.location);
+          if (targets.has(locationStr)) continue;
+          const distance = vec3utils.length(
+            vec3utils.sub(block.location, firstLocation)
+          );
+          if (maxDistance !== null && distance >= maxDistance) continue;
+          block.setType(MinecraftBlockTypes.Air);
+          targets.add(locationStr);
+          for (let i = -1; i <= 1; i++) {
+            for (let j = -1; j <= 1; j++) {
+              for (let k = -1; k <= 1; k++) {
+                if (i === 0 && j === 0 && k === 0) continue;
+                const nextBlock = dimension.getBlock(
                   vec3utils.add(block.location, { x: i, y: j, z: k })
-                )
-              );
+                );
+                if (nextBlock?.typeId === blockTypeId) {
+                  const nextLocationStr = vec3utils.toString(nextBlock.location);
+                  if (!targets.has(nextLocationStr)) {
+                    blockQueue.push(nextBlock);
+                  }
+                }
+              }
             }
           }
+          yield;
         }
-        for (const nextblock of nextTargets) {
-          if (nextblock?.typeId === blockTypeId) {
-            const nextLocationStr = vec3utils.toString(nextblock.location);
-            if (!targets.has(nextLocationStr)) {
-              blockQueue.push(nextblock);
-            }
-          }
+        if (ev.player.isValid) {
+          ev.player.sendMessage(messageBuilder("finished", customItem.name));
         }
-        yield;
+      } finally {
+        finished = true;
+        world8.beforeEvents.itemUse.unsubscribe(interrupt);
       }
-      ev.player.sendMessage(messageBuilder("finished", customItem.name));
-      world8.beforeEvents.itemUse.unsubscribe(interrupt);
     })()
   );
 };
-var superAxe = new CustomItemBuilder("supreAxe", () => {
+var superAxe = new CustomItemBuilder("superAxe", () => {
   const itemStack = new ItemStack5(MinecraftItemTypes.StoneAxe);
   itemStack.setLore(["\u53F3\u30AF\u30EA\u30C3\u30AF\u3067\u4E2D\u65AD"]);
   return itemStack;
@@ -5116,7 +5191,7 @@ var superAxe = new CustomItemBuilder("supreAxe", () => {
   chainDestruction(ev, allowedBlockTypeId, superAxe);
 });
 superAxe.register();
-var superPickaxe = new CustomItemBuilder("suprePickaxe", () => {
+var superPickaxe = new CustomItemBuilder("superPickaxe", () => {
   const itemStack = new ItemStack5(MinecraftItemTypes.StonePickaxe);
   itemStack.setLore(["\u53F3\u30AF\u30EA\u30C3\u30AF\u3067\u4E2D\u65AD"]);
   return itemStack;
@@ -5161,24 +5236,28 @@ var hyperPickaxe = new CustomItemBuilder("hyperPickaxe", () => {
 hyperPickaxe.register();
 
 // src/modules/CustomItemTools/tools/ironDoorUnlocker.ts
-import { ItemStack as ItemStack6, system as system14 } from "@minecraft/server";
+import { ItemStack as ItemStack6, system as system15 } from "@minecraft/server";
 var ironDoorUnlocker = new CustomItemBuilder(
   "ironDoorUnlocker",
   () => new ItemStack6(MinecraftItemTypes.TripwireHook)
 ).addEventHandler("playerInteractWithBlockBefore", (ev) => {
   if (!ev.isFirstEvent) return;
   let { block } = ev;
-  if ([MinecraftBlockTypes.IronDoor.toString(), MinecraftBlockTypes.IronTrapdoor.toString()].includes(block.typeId)) {
+  if (block.typeId === MinecraftBlockTypes.IronDoor || block.typeId === MinecraftBlockTypes.IronTrapdoor) {
+    ev.cancel = true;
     if (block.permutation.getState("upper_block_bit")) {
-      block = block.dimension.getBlock(
+      const lowerBlock = block.dimension.getBlock(
         vec3utils.add(block.location, vec3utils.DOWN)
       );
+      if (!lowerBlock) return;
+      block = lowerBlock;
     }
     const updated = block.permutation.withState(
       "open_bit",
       !block.permutation.getState("open_bit")
     );
-    system14.run(() => {
+    system15.run(() => {
+      if (!block.isValid) return;
       block.setPermutation(updated);
     });
   }
@@ -5196,15 +5275,15 @@ import {
   debugDrawer,
   DebugLine
 } from "@minecraft/debug-utilities";
+var MAX_HIGHLIGHT_BLOCKS = 256;
 var CacheData = class {
+  dimensionId = null;
   pos1 = null;
   pos2 = null;
   pos1Shape = null;
   pos2Shape = null;
   lineShape = null;
   boxes = [];
-  constructor() {
-  }
 };
 var cache = /* @__PURE__ */ new WeakMap();
 var getData = (player) => {
@@ -5214,6 +5293,30 @@ var getData = (player) => {
     cache.set(player, data);
   }
   return data;
+};
+var clearHighlights = (data) => {
+  if (data.lineShape) {
+    debugDrawer.removeShape(data.lineShape);
+    data.lineShape = null;
+  }
+  data.boxes.forEach((shape) => {
+    shape.remove();
+  });
+  data.boxes = [];
+};
+var resetIfDimensionChanged = (data, dimensionId) => {
+  if (data.dimensionId === null || data.dimensionId === dimensionId) {
+    data.dimensionId = dimensionId;
+    return;
+  }
+  if (data.pos1Shape) data.pos1Shape.remove();
+  if (data.pos2Shape) data.pos2Shape.remove();
+  clearHighlights(data);
+  data.pos1 = null;
+  data.pos2 = null;
+  data.pos1Shape = null;
+  data.pos2Shape = null;
+  data.dimensionId = dimensionId;
 };
 var getBlocksOnLine = (pos1, pos2) => {
   const start = { x: pos1.x + 0.5, y: pos1.y + 0.5, z: pos1.z + 0.5 };
@@ -5249,7 +5352,7 @@ var getBlocksOnLine = (pos1, pos2) => {
     z: d.z === 0 ? Infinity : deltaT.z * (step.z > 0 ? 1 - (start.z - cell.z) : start.z - cell.z)
   };
   const found = /* @__PURE__ */ new Map();
-  const add = (p) => found.set(`${p.x},${p.y},${p.z}`, p);
+  const add = (p) => found.set(`${p.x},${p.y},${p.z}`, { ...p });
   add(cell);
   while (cell.x !== endCell.x || cell.y !== endCell.y || cell.z !== endCell.z) {
     const nextT = Math.min(maxT.x, maxT.y, maxT.z);
@@ -5288,13 +5391,19 @@ var measureAndRendering = (player) => {
       "measure"
     )
   );
+  clearHighlights(data);
   const line = new DebugLine({ dimension: player.dimension, ...apos1 }, apos2);
-  if (data.lineShape) debugDrawer.removeShape(data.lineShape);
   debugDrawer.addShape(line, player.dimension);
-  data.boxes.forEach((shape) => {
-    shape.remove();
-  });
-  data.boxes = [];
+  data.lineShape = line;
+  if (blocksOnLine.length > MAX_HIGHLIGHT_BLOCKS) {
+    player.sendMessage(
+      messageBuilder(
+        `block highlights omitted (>${MAX_HIGHLIGHT_BLOCKS} blocks)`,
+        "measure"
+      )
+    );
+    return;
+  }
   for (const location of blocksOnLine) {
     const block = player.dimension.getBlock(location);
     if (!block) continue;
@@ -5309,7 +5418,6 @@ var measureAndRendering = (player) => {
     debugDrawer.addShape(outlineBox, player.dimension);
     data.boxes.push(outlineBox);
   }
-  data.lineShape = line;
 };
 var measure = new CustomItemBuilder(
   "measure",
@@ -5318,6 +5426,7 @@ var measure = new CustomItemBuilder(
   ev.cancel = true;
   const player = ev.player;
   const data = getData(player);
+  resetIfDimensionChanged(data, player.dimension.id);
   const pos1loc = ev.block.location;
   const box = new DebugBox({
     dimension: player.dimension,
@@ -5335,6 +5444,7 @@ var measure = new CustomItemBuilder(
   if (!ev.isFirstEvent) return;
   const player = ev.player;
   const data = getData(player);
+  resetIfDimensionChanged(data, player.dimension.id);
   const pos2loc = ev.block.location;
   const box = new DebugBox({
     dimension: player.dimension,
@@ -5381,15 +5491,15 @@ import {
 } from "@minecraft/server";
 var MarkerData = class {
   mode = "both";
+  dimensionId = null;
   boxes = [];
   previousLocation = null;
   previousBox = null;
   lines = [];
-  constructor() {
-  }
-  setPrevious(location) {
+  setPrevious(dimension, location) {
+    this.dimensionId = dimension.id;
     this.previousLocation = location;
-    const previousBox = new DebugBox2(location);
+    const previousBox = new DebugBox2({ dimension, ...location });
     previousBox.color = { red: 1, green: 0, blue: 1, alpha: 1 };
     previousBox.scale = 1.01;
     debugDrawer2.addShape(previousBox);
@@ -5422,8 +5532,8 @@ var drawBox = (player, location) => {
 };
 var drawLine = (player, location) => {
   const data = getData2(player);
-  if (!data.previousLocation) {
-    data.previousLocation = location;
+  if (!data.previousLocation || data.dimensionId !== player.dimension.id) {
+    data.setPrevious(player.dimension, location);
     return;
   }
   const line = new DebugLine2(
@@ -5433,13 +5543,14 @@ var drawLine = (player, location) => {
   line.color = { red: 1, green: 1, blue: 1, alpha: 1 };
   debugDrawer2.addShape(line);
   data.lines.push(line);
-  data.setPrevious(location);
+  data.setPrevious(player.dimension, location);
 };
 var marker = new CustomItemBuilder(
   "marker",
   () => new ItemStack8(MinecraftItemTypes.RedstoneTorch)
 ).addEventHandler("playerInteractWithBlockBefore", (ev) => {
   ev.cancel = true;
+  if (!ev.isFirstEvent) return;
   const player = ev.player;
   const data = getData2(player);
   const location = vec3utils.addScalar(ev.block.location, 0.5);
@@ -5456,7 +5567,7 @@ var marker = new CustomItemBuilder(
   const player = ev.player;
   const data = getData2(player);
   const location = vec3utils.addScalar(ev.block.location, 0.5);
-  data.setPrevious(location);
+  data.setPrevious(player.dimension, location);
   if (data.mode === "both" || data.mode === "box") {
     drawBox(player, location);
   }
@@ -5469,6 +5580,9 @@ var marker = new CustomItemBuilder(
     shapes.forEach((s) => {
       s.remove();
     });
+    if (data.previousBox) {
+      data.previousBox.remove();
+    }
     cache2.delete(player);
     player.sendMessage(messageBuilder("deleted", "marker"));
   }
@@ -5497,105 +5611,35 @@ var marker = new CustomItemBuilder(
 });
 marker.register();
 
-// src/modules/timeSignal.ts
-import { system as system15, world as world9 } from "@minecraft/server";
-var intervalMinutes = 15;
+// src/modules/TimeSignal/loop.ts
+import { world as world9 } from "@minecraft/server";
+
+// src/modules/TimeSignal/config.ts
+var TimeSignalConfig = {
+  INTERVAL_MINUTES: 15
+};
+
+// src/modules/TimeSignal/loop.ts
+var lastNotifiedKey;
 var loop2 = () => {
   const now = /* @__PURE__ */ new Date();
-  if (now.getMinutes() % intervalMinutes === 0 && now.getSeconds() === 0 && system15.currentTick % 20 === 0) {
-    world9.sendMessage(messageBuilder(getStandardFormatedTime(), "\u6642\u5831"));
+  const jst = getJST(now);
+  const minutes = jst.getUTCMinutes();
+  const seconds = jst.getUTCSeconds();
+  if (minutes % TimeSignalConfig.INTERVAL_MINUTES === 0 && seconds <= 2) {
+    const key = `${jst.getUTCFullYear()}-${jst.getUTCMonth()}-${jst.getUTCDate()}-${jst.getUTCHours()}:${minutes}`;
+    if (lastNotifiedKey === key) return;
+    lastNotifiedKey = key;
+    world9.sendMessage(messageBuilder(getStandardFormattedTime(now), "\u6642\u5831"));
   }
 };
 TaskScheduler.register(loop2);
 
-// src/modules/EffectManager/main.ts
-import { CommandPermissionLevel as CommandPermissionLevel8, EffectTypes, Player as Player15, system as system17 } from "@minecraft/server";
+// src/modules/EffectManager/commands.ts
+import { CommandPermissionLevel as CommandPermissionLevel9, Player as Player15, system as system18 } from "@minecraft/server";
 
-// src/utils/DynamicPropertyBuilder/main.ts
-import { Player as Player13, World } from "@minecraft/server";
-
-// src/utils/DynamicPropertyBuilder/DynamicPropertyBuilder.ts
-var DynamicPropertyBuilder = class {
-  targetType;
-  identifier;
-  valueType;
-  constructor(targetType, identifier, valueType) {
-    this.targetType = targetType;
-    this.identifier = identifier;
-    this.valueType = valueType;
-  }
-  get(target) {
-    return target.getDynamicProperty(this.identifier);
-  }
-  set(target, value) {
-    target.setDynamicProperty(this.identifier, value);
-  }
-};
-
-// src/utils/DynamicPropertyBuilder/main.ts
-var PlayerDynamicProperty = class extends DynamicPropertyBuilder {
-  constructor(identifier, valueType) {
-    super(Player13, identifier, valueType);
-  }
-};
-
-// src/modules/EffectManager/main.ts
-import {
-  CustomForm as CustomForm3,
-  DataDrivenScreenClosedReason,
-  ObservableBoolean as ObservableBoolean2,
-  ObservableNumber as ObservableNumber2
-} from "@minecraft/server-ui";
-
-// src/core/MainForm/main.ts
-import { CommandPermissionLevel as CommandPermissionLevel7, Player as Player14, system as system16 } from "@minecraft/server";
-import { CustomForm as CustomForm2 } from "@minecraft/server-ui";
-var MainFormManager = class {
-  forms = /* @__PURE__ */ new Set();
-  constructor() {
-  }
-  register(mainFormFormData) {
-    this.forms.add(mainFormFormData);
-    return {
-      unregister: () => {
-        this.forms.delete(mainFormFormData);
-      },
-      disable: () => {
-        mainFormFormData.active = false;
-      },
-      enable: () => {
-        mainFormFormData.active = true;
-      }
-    };
-  }
-  async showMainFrom(player) {
-    const form = new CustomForm2(player, "main form");
-    this.forms.forEach((formData) => {
-      if (player.commandPermissionLevel >= formData.requiredPermissionLevel) {
-        form.button(
-          formData.title,
-          () => {
-            form.close();
-            formData.callback(player);
-          },
-          { disabled: !formData.active }
-        );
-      }
-    });
-    form.show();
-  }
-};
-var mainFormManger = new MainFormManager();
-new CustomCommandBuilder().setName("mainform").setDescription("show mainform").setPermissionLevel(CommandPermissionLevel7.Any).handler((origin) => {
-  if (origin.sourceEntity instanceof Player14) {
-    const player = origin.sourceEntity;
-    system16.run(() => {
-      mainFormManger.showMainFrom(player);
-    });
-  }
-}).register();
-
-// src/modules/EffectManager/main.ts
+// src/modules/EffectManager/config.ts
+import { EffectTypes } from "@minecraft/server";
 var EFFECT_CONFIG_KEY = "EFFECT_CONFIG";
 var MIN_AMPLIFIER = 0;
 var MAX_AMPLIFIER = 255;
@@ -5604,12 +5648,10 @@ var EFFECT_DURATION_TICKS = 2e7;
 function toEffectId(fullId) {
   return fullId.startsWith("minecraft:") ? fullId.slice("minecraft:".length) : fullId;
 }
-var EFFECT_ENTRIES = Object.values(MinecraftEffectTypes).map(
-  (fullId) => ({
-    id: toEffectId(fullId),
-    fullId
-  })
-);
+var EFFECT_ENTRIES = Object.values(MinecraftEffectTypes).map((fullId) => ({
+  id: toEffectId(fullId),
+  fullId
+}));
 var EFFECT_FULL_ID_MAP = new Map(
   EFFECT_ENTRIES.map((entry) => [entry.id, entry.fullId])
 );
@@ -5639,8 +5681,120 @@ function clampAmplifier(value) {
   if (!Number.isFinite(value)) return DEFAULT_AMPLIFIER;
   return Math.min(MAX_AMPLIFIER, Math.max(MIN_AMPLIFIER, Math.trunc(value)));
 }
+function getAvailableEffectEntries() {
+  const availableEntries = EFFECT_ENTRIES.filter((entry) => EffectTypes.get(entry.fullId) !== void 0);
+  return availableEntries.length > 0 ? availableEntries : EFFECT_ENTRIES;
+}
+
+// src/modules/EffectManager/form.ts
+import { CommandPermissionLevel as CommandPermissionLevel8, system as system17 } from "@minecraft/server";
+import {
+  CustomForm as CustomForm3,
+  DataDrivenScreenClosedReason as DataDrivenScreenClosedReason2,
+  ObservableBoolean as ObservableBoolean2,
+  ObservableNumber as ObservableNumber2
+} from "@minecraft/server-ui";
+
+// src/core/MainForm/main.ts
+import { CommandPermissionLevel as CommandPermissionLevel7, Player as Player13, system as system16 } from "@minecraft/server";
+import { CustomForm as CustomForm2, DataDrivenScreenClosedReason } from "@minecraft/server-ui";
+var MainFormManager = class {
+  forms = /* @__PURE__ */ new Set();
+  constructor() {
+  }
+  register(mainFormFormData) {
+    this.forms.add(mainFormFormData);
+    return {
+      unregister: () => {
+        this.forms.delete(mainFormFormData);
+      },
+      disable: () => {
+        mainFormFormData.active = false;
+      },
+      enable: () => {
+        mainFormFormData.active = true;
+      }
+    };
+  }
+  async showMainForm(player) {
+    if (!player.isValid) return;
+    const form = new CustomForm2(player, "main form");
+    const state = {};
+    this.forms.forEach((formData) => {
+      if (player.commandPermissionLevel >= formData.requiredPermissionLevel) {
+        form.button(
+          formData.title,
+          () => {
+            state.callback = formData.callback;
+            form.close();
+          },
+          { disabled: !formData.active }
+        );
+      }
+    });
+    let closedReason;
+    try {
+      closedReason = await form.show();
+    } catch (err) {
+      Logger.warn("[MainForm] Failed to show main form:", err);
+      return;
+    }
+    if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid || !state.callback) {
+      return;
+    }
+    await system16.waitTicks(1);
+    if (!player.isValid) return;
+    try {
+      await state.callback(player);
+    } catch (err) {
+      Logger.warn("[MainForm] Failed to execute form callback:", err);
+    }
+  }
+};
+var mainFormManager = new MainFormManager();
+new CustomCommandBuilder().setName("mainform").setDescription("show mainform").setPermissionLevel(CommandPermissionLevel7.Any).handler((origin) => {
+  if (!(origin.sourceEntity instanceof Player13)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+  }
+  const player = origin.sourceEntity;
+  system16.run(() => {
+    if (!player.isValid) return;
+    void mainFormManager.showMainForm(player);
+  });
+  return CustomCommandBuilder.success();
+}).register();
+
+// src/utils/DynamicPropertyBuilder/main.ts
+import { Player as Player14, World } from "@minecraft/server";
+
+// src/utils/DynamicPropertyBuilder/DynamicPropertyBuilder.ts
+var DynamicPropertyBuilder = class {
+  targetType;
+  identifier;
+  valueType;
+  constructor(targetType, identifier, valueType) {
+    this.targetType = targetType;
+    this.identifier = identifier;
+    this.valueType = valueType;
+  }
+  get(target) {
+    return target.getDynamicProperty(this.identifier);
+  }
+  set(target, value) {
+    target.setDynamicProperty(this.identifier, value);
+  }
+};
+
+// src/utils/DynamicPropertyBuilder/main.ts
+var PlayerDynamicProperty = class extends DynamicPropertyBuilder {
+  constructor(identifier, valueType) {
+    super(Player14, identifier, valueType);
+  }
+};
+
+// src/modules/EffectManager/storage.ts
 var effectConfigProp = new PlayerDynamicProperty(EFFECT_CONFIG_KEY, "string");
-var EConfig = {
+var EffectStorage = {
   getAll(player) {
     if (!player.isValid) return void 0;
     const rawJson = effectConfigProp.get(player);
@@ -5671,7 +5825,7 @@ var EConfig = {
     return Object.keys(result).length > 0 ? result : void 0;
   },
   get(player, effectId) {
-    return EConfig.getAll(player)?.[effectId];
+    return EffectStorage.getAll(player)?.[effectId];
   },
   setAll(player, config2) {
     if (!player.isValid) return;
@@ -5690,13 +5844,17 @@ var EConfig = {
     effectConfigProp.set(player, JSON.stringify(compacted));
   },
   set(player, effectId, setting) {
-    const config2 = EConfig.getAll(player) ?? {};
+    const config2 = EffectStorage.getAll(player) ?? {};
     config2[effectId] = {
       enable: setting.enable,
       amplifier: clampAmplifier(setting.amplifier)
     };
-    EConfig.setAll(player, config2);
-  },
+    EffectStorage.setAll(player, config2);
+  }
+};
+
+// src/modules/EffectManager/manager.ts
+var EffectManager = {
   applySingle(player, effectId, setting, removeWhenDisabled = true) {
     if (!player.isValid) return;
     const fullId = EFFECT_FULL_ID_MAP.get(effectId);
@@ -5717,17 +5875,17 @@ var EConfig = {
   },
   applyAll(player) {
     if (!player.isValid) return;
-    const config2 = EConfig.getAll(player);
+    const config2 = EffectStorage.getAll(player);
     if (!config2) return;
     for (const [id, setting] of Object.entries(config2)) {
       if (setting?.enable) {
-        EConfig.applySingle(player, id, setting, false);
+        EffectManager.applySingle(player, id, setting, false);
       }
     }
   },
   disableAll(player) {
     if (!player.isValid) return;
-    const config2 = EConfig.getAll(player);
+    const config2 = EffectStorage.getAll(player);
     if (!config2) return;
     const nextConfig = {};
     const disabledIds = [];
@@ -5741,19 +5899,17 @@ var EConfig = {
       }
     }
     if (disabledIds.length === 0) return;
-    EConfig.setAll(player, nextConfig);
+    EffectStorage.setAll(player, nextConfig);
     for (const id of disabledIds) {
-      EConfig.applySingle(player, id, { enable: false, amplifier: DEFAULT_AMPLIFIER }, true);
+      EffectManager.applySingle(player, id, { enable: false, amplifier: DEFAULT_AMPLIFIER }, true);
     }
   }
 };
-function getAvailableEffectEntries() {
-  const availableEntries = EFFECT_ENTRIES.filter((entry) => EffectTypes.get(entry.fullId) !== void 0);
-  return availableEntries.length > 0 ? availableEntries : EFFECT_ENTRIES;
-}
+
+// src/modules/EffectManager/form.ts
 var showEffectListForm = async (player) => {
   if (!player.isValid) return void 0;
-  const config2 = EConfig.getAll(player) ?? {};
+  const config2 = EffectStorage.getAll(player) ?? {};
   const entries = getAvailableEffectEntries();
   const activeEntries = [];
   const inactiveEntries = [];
@@ -5800,12 +5956,12 @@ var showEffectListForm = async (player) => {
     Logger.warn("[EffectManager] Failed to show list form:", err);
     return void 0;
   }
-  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) return void 0;
+  if (closedReason === DataDrivenScreenClosedReason2.UserBusy || !player.isValid) return void 0;
   return state.action;
 };
 var showEditEffectForm = async (player, effectId) => {
   if (!player.isValid) return false;
-  const before = EConfig.get(player, effectId) ?? { enable: false, amplifier: DEFAULT_AMPLIFIER };
+  const before = EffectStorage.get(player, effectId) ?? { enable: false, amplifier: DEFAULT_AMPLIFIER };
   const enableObservable = new ObservableBoolean2(before.enable, { clientWritable: true });
   const amplifierObservable = new ObservableNumber2(before.amplifier, { clientWritable: true });
   const form = new CustomForm3(player, effectId);
@@ -5837,18 +5993,18 @@ var showEditEffectForm = async (player, effectId) => {
     Logger.warn(`[EffectManager] Failed to show edit form for "${effectId}":`, err);
     return false;
   }
-  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) return false;
+  if (closedReason === DataDrivenScreenClosedReason2.UserBusy || !player.isValid) return false;
   if (state.action === "save") {
     const nextSetting = {
       enable: enableObservable.getData(),
       amplifier: clampAmplifier(amplifierObservable.getData())
     };
-    const prevEnabled = EConfig.get(player, effectId)?.enable ?? before.enable;
-    EConfig.set(player, effectId, nextSetting);
+    const prevEnabled = EffectStorage.get(player, effectId)?.enable ?? before.enable;
+    EffectStorage.set(player, effectId, nextSetting);
     if (nextSetting.enable) {
-      EConfig.applySingle(player, effectId, nextSetting, false);
+      EffectManager.applySingle(player, effectId, nextSetting, false);
     } else if (prevEnabled) {
-      EConfig.applySingle(player, effectId, nextSetting, true);
+      EffectManager.applySingle(player, effectId, nextSetting, true);
     }
     return true;
   }
@@ -5859,7 +6015,7 @@ var effectManagerForm = async (player) => {
     const action = await showEffectListForm(player);
     if (!action || !player.isValid) return;
     if (action.type === "disableAll") {
-      EConfig.disableAll(player);
+      EffectManager.disableAll(player);
       await system17.waitTicks(1);
       continue;
     }
@@ -5872,19 +6028,21 @@ var effectManagerForm = async (player) => {
     }
   }
 };
-mainFormManger.register({
+mainFormManager.register({
   title: "EffectManager",
   requiredPermissionLevel: CommandPermissionLevel8.Any,
   callback: effectManagerForm,
   active: true
 });
-new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persistent player effects").setPermissionLevel(CommandPermissionLevel8.Any).enum("effectid", EFFECT_IDS, true).boolean("enable", true).integer("amplifier", true).handler((origin, rawEffectId, rawEnable, rawAmplifier) => {
+
+// src/modules/EffectManager/commands.ts
+new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persistent player effects").setPermissionLevel(CommandPermissionLevel9.Any).enum("effectid", EFFECT_IDS, true).boolean("enable", true).integer("amplifier", true).handler((origin, rawEffectId, rawEnable, rawAmplifier) => {
   if (!(origin.sourceEntity instanceof Player15)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
   const player = origin.sourceEntity;
   if (rawEffectId === void 0) {
-    system17.run(() => {
+    system18.run(() => {
       if (!player.isValid) return;
       void effectManagerForm(player);
     });
@@ -5895,7 +6053,7 @@ new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persi
     return CustomCommandBuilder.failure(`Unknown effect id: ${String(rawEffectId)}`);
   }
   if (rawEnable === void 0 && rawAmplifier === void 0) {
-    const current = EConfig.get(player, effectId);
+    const current = EffectStorage.get(player, effectId);
     const enabled = current?.enable ?? false;
     const amp = current?.amplifier ?? DEFAULT_AMPLIFIER;
     return CustomCommandBuilder.success(`${effectId}: enable=${enabled}, amplifier=${amp}`);
@@ -5905,21 +6063,23 @@ new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persi
       `amplifier must be an integer between ${MIN_AMPLIFIER} and ${MAX_AMPLIFIER}.`
     );
   }
-  const prev = EConfig.get(player, effectId);
+  const prev = EffectStorage.get(player, effectId);
   const nextSetting = {
     enable: typeof rawEnable === "boolean" ? rawEnable : prev?.enable ?? true,
     amplifier: rawAmplifier !== void 0 ? rawAmplifier : prev?.amplifier ?? DEFAULT_AMPLIFIER
   };
-  system17.run(() => {
+  system18.run(() => {
     if (!player.isValid) return;
-    EConfig.set(player, effectId, nextSetting);
-    EConfig.applySingle(player, effectId, nextSetting, true);
+    EffectStorage.set(player, effectId, nextSetting);
+    EffectManager.applySingle(player, effectId, nextSetting, true);
   });
   return CustomCommandBuilder.success(
     `${effectId}: enable=${nextSetting.enable}, amplifier=${nextSetting.amplifier}`
   );
 }).register();
+
+// src/modules/EffectManager/events.ts
 eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
   if (!ev.player.isValid) return;
-  EConfig.applyAll(ev.player);
+  EffectManager.applyAll(ev.player);
 });

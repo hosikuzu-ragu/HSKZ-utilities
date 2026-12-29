@@ -11,8 +11,8 @@ import {
   ItemStack,
   Player,
 } from "@minecraft/server";
-import { MinecraftItemTypes } from "@minecraft/vanilla-data"
-import type { Vector3 } from "@minecraft/server";
+import type { Dimension, Vector3 } from "@minecraft/server";
+import { MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
 import { messageBuilder } from "../../../utils/logger.ts";
 import { vec3utils } from "../../../utils/Math/vec3utils.ts";
@@ -21,15 +21,16 @@ type MarkerMode = "box" | "line" | "both";
 
 class MarkerData {
   mode: MarkerMode = "both";
+  dimensionId: string | null = null;
   boxes: DebugShape[] = [];
   previousLocation: Vector3 | null = null;
   previousBox: DebugShape | null = null;
   lines: DebugShape[] = [];
-  constructor() { }
 
-  setPrevious(location: Vector3): void {
+  setPrevious(dimension: Dimension, location: Vector3): void {
+    this.dimensionId = dimension.id;
     this.previousLocation = location;
-    const previousBox = new DebugBox(location);
+    const previousBox = new DebugBox({ dimension, ...location });
     previousBox.color = { red: 1, green: 0, blue: 1, alpha: 1 };
     previousBox.scale = 1.01;
     debugDrawer.addShape(previousBox);
@@ -38,6 +39,7 @@ class MarkerData {
     this.previousBox = previousBox;
   }
 }
+
 const cache = new WeakMap<Player, MarkerData>();
 
 const getData = (player: Player): MarkerData => {
@@ -65,8 +67,8 @@ const drawBox = (player: Player, location: Vector3): void => {
 
 const drawLine = (player: Player, location: Vector3): void => {
   const data = getData(player);
-  if (!data.previousLocation) {
-    data.previousLocation = location;
+  if (!data.previousLocation || data.dimensionId !== player.dimension.id) {
+    data.setPrevious(player.dimension, location);
     return;
   }
   const line = new DebugLine(
@@ -76,7 +78,7 @@ const drawLine = (player: Player, location: Vector3): void => {
   line.color = { red: 1, green: 1, blue: 1, alpha: 1 };
   debugDrawer.addShape(line);
   data.lines.push(line);
-  data.setPrevious(location);
+  data.setPrevious(player.dimension, location);
 };
 
 const marker = new CustomItemBuilder(
@@ -85,6 +87,7 @@ const marker = new CustomItemBuilder(
 )
   .addEventHandler("playerInteractWithBlockBefore", (ev) => {
     ev.cancel = true;
+    if (!ev.isFirstEvent) return;
     const player = ev.player;
     const data = getData(player);
     const location = vec3utils.addScalar(ev.block.location, 0.5);
@@ -102,7 +105,7 @@ const marker = new CustomItemBuilder(
     const player = ev.player;
     const data = getData(player);
     const location = vec3utils.addScalar(ev.block.location, 0.5);
-    data.setPrevious(location);
+    data.setPrevious(player.dimension, location);
     if (data.mode === "both" || data.mode === "box") {
       drawBox(player, location);
     }
@@ -118,6 +121,9 @@ const marker = new CustomItemBuilder(
       shapes.forEach((s) => {
         s.remove();
       });
+      if (data.previousBox) {
+        data.previousBox.remove();
+      }
       cache.delete(player);
       player.sendMessage(messageBuilder("deleted", "marker"));
     }
