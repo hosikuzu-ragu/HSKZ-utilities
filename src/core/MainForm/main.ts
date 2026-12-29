@@ -34,6 +34,7 @@ class MainFormManager {
         form.button(
           formData.title,
           () => {
+            form.close()
             formData.callback(player);
           },
           { disabled: !formData.active },

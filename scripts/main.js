@@ -5507,3 +5507,419 @@ var loop2 = () => {
   }
 };
 TaskScheduler.register(loop2);
+
+// src/modules/EffectManager/main.ts
+import { CommandPermissionLevel as CommandPermissionLevel8, EffectTypes, Player as Player15, system as system17 } from "@minecraft/server";
+
+// src/utils/DynamicPropertyBuilder/main.ts
+import { Player as Player13, World } from "@minecraft/server";
+
+// src/utils/DynamicPropertyBuilder/DynamicPropertyBuilder.ts
+var DynamicPropertyBuilder = class {
+  targetType;
+  identifier;
+  valueType;
+  constructor(targetType, identifier, valueType) {
+    this.targetType = targetType;
+    this.identifier = identifier;
+    this.valueType = valueType;
+  }
+  get(target) {
+    return target.getDynamicProperty(this.identifier);
+  }
+  set(target, value) {
+    target.setDynamicProperty(this.identifier, value);
+  }
+};
+
+// src/utils/DynamicPropertyBuilder/main.ts
+var PlayerDynamicProperty = class extends DynamicPropertyBuilder {
+  constructor(identifier, valueType) {
+    super(Player13, identifier, valueType);
+  }
+};
+
+// src/modules/EffectManager/main.ts
+import {
+  CustomForm as CustomForm3,
+  DataDrivenScreenClosedReason,
+  ObservableBoolean as ObservableBoolean2,
+  ObservableNumber as ObservableNumber2
+} from "@minecraft/server-ui";
+
+// src/core/MainForm/main.ts
+import { CommandPermissionLevel as CommandPermissionLevel7, Player as Player14, system as system16 } from "@minecraft/server";
+import { CustomForm as CustomForm2 } from "@minecraft/server-ui";
+var MainFormManager = class {
+  forms = /* @__PURE__ */ new Set();
+  constructor() {
+  }
+  register(mainFormFormData) {
+    this.forms.add(mainFormFormData);
+    return {
+      unregister: () => {
+        this.forms.delete(mainFormFormData);
+      },
+      disable: () => {
+        mainFormFormData.active = false;
+      },
+      enable: () => {
+        mainFormFormData.active = true;
+      }
+    };
+  }
+  async showMainFrom(player) {
+    const form = new CustomForm2(player, "main form");
+    this.forms.forEach((formData) => {
+      if (player.commandPermissionLevel >= formData.requiredPermissionLevel) {
+        form.button(
+          formData.title,
+          () => {
+            form.close();
+            formData.callback(player);
+          },
+          { disabled: !formData.active }
+        );
+      }
+    });
+    form.show();
+  }
+};
+var mainFormManger = new MainFormManager();
+new CustomCommandBuilder().setName("mainform").setDescription("show mainform").setPermissionLevel(CommandPermissionLevel7.Any).handler((origin) => {
+  if (origin.sourceEntity instanceof Player14) {
+    const player = origin.sourceEntity;
+    system16.run(() => {
+      mainFormManger.showMainFrom(player);
+    });
+  }
+}).register();
+
+// src/modules/EffectManager/main.ts
+var EFFECT_CONFIG_KEY = "EFFECT_CONFIG";
+var MIN_AMPLIFIER = 0;
+var MAX_AMPLIFIER = 255;
+var DEFAULT_AMPLIFIER = 0;
+var EFFECT_DURATION_TICKS = 2e7;
+function toEffectId(fullId) {
+  return fullId.startsWith("minecraft:") ? fullId.slice("minecraft:".length) : fullId;
+}
+var EFFECT_ENTRIES = Object.values(MinecraftEffectTypes).map(
+  (fullId) => ({
+    id: toEffectId(fullId),
+    fullId
+  })
+);
+var EFFECT_FULL_ID_MAP = new Map(
+  EFFECT_ENTRIES.map((entry) => [entry.id, entry.fullId])
+);
+var EFFECT_IDS = EFFECT_ENTRIES.map((entry) => entry.id);
+var LEGACY_KEY_TO_EFFECT_ID = new Map(
+  Object.entries(MinecraftEffectTypes).map(([legacyKey, fullId]) => [
+    legacyKey,
+    toEffectId(fullId)
+  ])
+);
+function normalizeEffectId(raw) {
+  if (EFFECT_FULL_ID_MAP.has(raw)) {
+    return raw;
+  }
+  if (raw.startsWith("minecraft:")) {
+    const stripped = raw.slice("minecraft:".length);
+    if (EFFECT_FULL_ID_MAP.has(stripped)) {
+      return stripped;
+    }
+  }
+  return LEGACY_KEY_TO_EFFECT_ID.get(raw);
+}
+function isValidAmplifier(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= MIN_AMPLIFIER && value <= MAX_AMPLIFIER;
+}
+function clampAmplifier(value) {
+  if (!Number.isFinite(value)) return DEFAULT_AMPLIFIER;
+  return Math.min(MAX_AMPLIFIER, Math.max(MIN_AMPLIFIER, Math.trunc(value)));
+}
+var effectConfigProp = new PlayerDynamicProperty(EFFECT_CONFIG_KEY, "string");
+var EConfig = {
+  getAll(player) {
+    if (!player.isValid) return void 0;
+    const rawJson = effectConfigProp.get(player);
+    if (!rawJson) return void 0;
+    let parsed;
+    try {
+      parsed = JSON.parse(rawJson);
+    } catch {
+      return void 0;
+    }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return void 0;
+    }
+    const result = {};
+    for (const [rawKey, rawValue] of Object.entries(parsed)) {
+      const effectId = normalizeEffectId(rawKey);
+      if (!effectId) continue;
+      if (typeof rawValue !== "object" || rawValue === null || Array.isArray(rawValue)) {
+        continue;
+      }
+      const entry = rawValue;
+      if (typeof entry.enable !== "boolean") continue;
+      const amplifier = typeof entry.amplifier === "number" && Number.isFinite(entry.amplifier) ? clampAmplifier(entry.amplifier) : DEFAULT_AMPLIFIER;
+      if (rawKey === effectId || !(effectId in result)) {
+        result[effectId] = { enable: entry.enable, amplifier };
+      }
+    }
+    return Object.keys(result).length > 0 ? result : void 0;
+  },
+  get(player, effectId) {
+    return EConfig.getAll(player)?.[effectId];
+  },
+  setAll(player, config2) {
+    if (!player.isValid) return;
+    const compacted = {};
+    for (const [id, setting] of Object.entries(config2)) {
+      if (!setting) continue;
+      const normalized = {
+        enable: setting.enable,
+        amplifier: clampAmplifier(setting.amplifier)
+      };
+      if (!normalized.enable && normalized.amplifier === DEFAULT_AMPLIFIER) {
+        continue;
+      }
+      compacted[id] = normalized;
+    }
+    effectConfigProp.set(player, JSON.stringify(compacted));
+  },
+  set(player, effectId, setting) {
+    const config2 = EConfig.getAll(player) ?? {};
+    config2[effectId] = {
+      enable: setting.enable,
+      amplifier: clampAmplifier(setting.amplifier)
+    };
+    EConfig.setAll(player, config2);
+  },
+  applySingle(player, effectId, setting, removeWhenDisabled = true) {
+    if (!player.isValid) return;
+    const fullId = EFFECT_FULL_ID_MAP.get(effectId);
+    if (!fullId) return;
+    try {
+      if (setting.enable) {
+        player.removeEffect(fullId);
+        player.addEffect(fullId, EFFECT_DURATION_TICKS, {
+          amplifier: clampAmplifier(setting.amplifier),
+          showParticles: false
+        });
+      } else if (removeWhenDisabled) {
+        player.removeEffect(fullId);
+      }
+    } catch (err) {
+      Logger.warn(`[EffectManager] Failed to apply effect "${fullId}":`, err);
+    }
+  },
+  applyAll(player) {
+    if (!player.isValid) return;
+    const config2 = EConfig.getAll(player);
+    if (!config2) return;
+    for (const [id, setting] of Object.entries(config2)) {
+      if (setting?.enable) {
+        EConfig.applySingle(player, id, setting, false);
+      }
+    }
+  },
+  disableAll(player) {
+    if (!player.isValid) return;
+    const config2 = EConfig.getAll(player);
+    if (!config2) return;
+    const nextConfig = {};
+    const disabledIds = [];
+    for (const [id, setting] of Object.entries(config2)) {
+      if (!setting) continue;
+      if (setting.enable) {
+        disabledIds.push(id);
+        nextConfig[id] = { enable: false, amplifier: setting.amplifier };
+      } else {
+        nextConfig[id] = setting;
+      }
+    }
+    if (disabledIds.length === 0) return;
+    EConfig.setAll(player, nextConfig);
+    for (const id of disabledIds) {
+      EConfig.applySingle(player, id, { enable: false, amplifier: DEFAULT_AMPLIFIER }, true);
+    }
+  }
+};
+function getAvailableEffectEntries() {
+  const availableEntries = EFFECT_ENTRIES.filter((entry) => EffectTypes.get(entry.fullId) !== void 0);
+  return availableEntries.length > 0 ? availableEntries : EFFECT_ENTRIES;
+}
+var showEffectListForm = async (player) => {
+  if (!player.isValid) return void 0;
+  const config2 = EConfig.getAll(player) ?? {};
+  const entries = getAvailableEffectEntries();
+  const activeEntries = [];
+  const inactiveEntries = [];
+  for (const entry of entries) {
+    if (config2[entry.id]?.enable === true) {
+      activeEntries.push(entry);
+    } else {
+      inactiveEntries.push(entry);
+    }
+  }
+  const form = new CustomForm3(player, "Effect Manager");
+  const state = { action: void 0 };
+  if (activeEntries.length > 0) {
+    form.header("Active Effects");
+    for (const entry of activeEntries) {
+      const amp = config2[entry.id]?.amplifier ?? DEFAULT_AMPLIFIER;
+      form.button(`[ON] ${entry.id} (amp: ${amp})`, () => {
+        state.action = { type: "edit", id: entry.id };
+        form.close();
+      });
+    }
+    form.button("Disable All", () => {
+      state.action = { type: "disableAll" };
+      form.close();
+    });
+    form.divider();
+    form.header("Other Effects");
+  } else {
+    form.header("All Effects");
+  }
+  for (const entry of inactiveEntries) {
+    const amp = config2[entry.id]?.amplifier ?? DEFAULT_AMPLIFIER;
+    const ampSuffix = amp !== DEFAULT_AMPLIFIER ? ` (amp: ${amp})` : "";
+    form.button(`[OFF] ${entry.id}${ampSuffix}`, () => {
+      state.action = { type: "edit", id: entry.id };
+      form.close();
+    });
+  }
+  form.closeButton();
+  let closedReason;
+  try {
+    closedReason = await form.show();
+  } catch (err) {
+    Logger.warn("[EffectManager] Failed to show list form:", err);
+    return void 0;
+  }
+  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) return void 0;
+  return state.action;
+};
+var showEditEffectForm = async (player, effectId) => {
+  if (!player.isValid) return false;
+  const before = EConfig.get(player, effectId) ?? { enable: false, amplifier: DEFAULT_AMPLIFIER };
+  const enableObservable = new ObservableBoolean2(before.enable, { clientWritable: true });
+  const amplifierObservable = new ObservableNumber2(before.amplifier, { clientWritable: true });
+  const form = new CustomForm3(player, effectId);
+  const state = { action: void 0 };
+  form.toggle("Enable", enableObservable);
+  form.slider("Amplifier (0-255)", amplifierObservable, MIN_AMPLIFIER, MAX_AMPLIFIER, {
+    step: 1
+  });
+  form.multiButtonRow([
+    {
+      label: "Save",
+      onClick: () => {
+        state.action = "save";
+        form.close();
+      }
+    },
+    {
+      label: "Back",
+      onClick: () => {
+        state.action = "back";
+        form.close();
+      }
+    }
+  ]);
+  let closedReason;
+  try {
+    closedReason = await form.show();
+  } catch (err) {
+    Logger.warn(`[EffectManager] Failed to show edit form for "${effectId}":`, err);
+    return false;
+  }
+  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) return false;
+  if (state.action === "save") {
+    const nextSetting = {
+      enable: enableObservable.getData(),
+      amplifier: clampAmplifier(amplifierObservable.getData())
+    };
+    const prevEnabled = EConfig.get(player, effectId)?.enable ?? before.enable;
+    EConfig.set(player, effectId, nextSetting);
+    if (nextSetting.enable) {
+      EConfig.applySingle(player, effectId, nextSetting, false);
+    } else if (prevEnabled) {
+      EConfig.applySingle(player, effectId, nextSetting, true);
+    }
+    return true;
+  }
+  return state.action === "back";
+};
+var effectManagerForm = async (player) => {
+  while (player.isValid) {
+    const action = await showEffectListForm(player);
+    if (!action || !player.isValid) return;
+    if (action.type === "disableAll") {
+      EConfig.disableAll(player);
+      await system17.waitTicks(1);
+      continue;
+    }
+    if (action.type === "edit") {
+      await system17.waitTicks(1);
+      if (!player.isValid) return;
+      const backToList = await showEditEffectForm(player, action.id);
+      if (!backToList || !player.isValid) return;
+      await system17.waitTicks(1);
+    }
+  }
+};
+mainFormManger.register({
+  title: "EffectManager",
+  requiredPermissionLevel: CommandPermissionLevel8.Any,
+  callback: effectManagerForm,
+  active: true
+});
+new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persistent player effects").setPermissionLevel(CommandPermissionLevel8.Any).enum("effectid", EFFECT_IDS, true).boolean("enable", true).integer("amplifier", true).handler((origin, rawEffectId, rawEnable, rawAmplifier) => {
+  if (!(origin.sourceEntity instanceof Player15)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+  }
+  const player = origin.sourceEntity;
+  if (rawEffectId === void 0) {
+    system17.run(() => {
+      if (!player.isValid) return;
+      void effectManagerForm(player);
+    });
+    return CustomCommandBuilder.success();
+  }
+  const effectId = typeof rawEffectId === "string" ? normalizeEffectId(rawEffectId) : void 0;
+  if (!effectId) {
+    return CustomCommandBuilder.failure(`Unknown effect id: ${String(rawEffectId)}`);
+  }
+  if (rawEnable === void 0 && rawAmplifier === void 0) {
+    const current = EConfig.get(player, effectId);
+    const enabled = current?.enable ?? false;
+    const amp = current?.amplifier ?? DEFAULT_AMPLIFIER;
+    return CustomCommandBuilder.success(`${effectId}: enable=${enabled}, amplifier=${amp}`);
+  }
+  if (rawAmplifier !== void 0 && !isValidAmplifier(rawAmplifier)) {
+    return CustomCommandBuilder.failure(
+      `amplifier must be an integer between ${MIN_AMPLIFIER} and ${MAX_AMPLIFIER}.`
+    );
+  }
+  const prev = EConfig.get(player, effectId);
+  const nextSetting = {
+    enable: typeof rawEnable === "boolean" ? rawEnable : prev?.enable ?? true,
+    amplifier: rawAmplifier !== void 0 ? rawAmplifier : prev?.amplifier ?? DEFAULT_AMPLIFIER
+  };
+  system17.run(() => {
+    if (!player.isValid) return;
+    EConfig.set(player, effectId, nextSetting);
+    EConfig.applySingle(player, effectId, nextSetting, true);
+  });
+  return CustomCommandBuilder.success(
+    `${effectId}: enable=${nextSetting.enable}, amplifier=${nextSetting.amplifier}`
+  );
+}).register();
+eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
+  if (!ev.player.isValid) return;
+  EConfig.applyAll(ev.player);
+});

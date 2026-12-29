@@ -20,5 +20,6 @@ import "./modules/FlySpeedChanger/main.ts";
 import "./modules/spectating/main.ts";
 import "./modules/CustomItemTools/main.ts";
 import "./modules/timeSignal.ts";
+import "./modules/EffectManager/main.ts";
 import "./modules/test.ts";
 //import './modules/InfoBar/main.ts'
