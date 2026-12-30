@@ -183,6 +183,15 @@ const showStructureDetailForm = async (
     ? `${detail.size.x} x ${detail.size.y} x ${detail.size.z}`
     : "N/A (pack)";
 
+  const xObs = new ObservableString(String(Math.floor(player.location.x)), {
+    clientWritable: true,
+  });
+  const yObs = new ObservableString(String(Math.floor(player.location.y)), {
+    clientWritable: true,
+  });
+  const zObs = new ObservableString(String(Math.floor(player.location.z)), {
+    clientWritable: true,
+  });
   const rotationObs = new ObservableNumber(0, { clientWritable: true });
   const mirrorObs = new ObservableNumber(0, { clientWritable: true });
   const includeBlocksObs = new ObservableBoolean(true, { clientWritable: true });
@@ -196,14 +205,23 @@ const showStructureDetailForm = async (
   form.label(`Source: ${detail.source}`);
   form.label(`Size: ${sizeLabel}`);
   form.divider();
-  form.header("Place Options (at your location)");
+  form.header("Place Options");
+  form.textField("X", xObs);
+  form.textField("Y", yObs);
+  form.textField("Z", zObs);
+  form.button("Use Current Pos", () => {
+    if (!player.isValid) return;
+    xObs.setData(String(Math.floor(player.location.x)));
+    yObs.setData(String(Math.floor(player.location.y)));
+    zObs.setData(String(Math.floor(player.location.z)));
+  });
   form.dropdown("Rotation", rotationObs, ROTATION_ITEMS);
   form.dropdown("Mirror", mirrorObs, MIRROR_ITEMS);
   form.toggle("Include Blocks", includeBlocksObs);
   form.toggle("Include Entities", includeEntitiesObs);
   form.slider("Integrity (%)", integrityObs, 1, 100, { step: 1 });
 
-  form.button("Place Here", () => {
+  form.button("Place", () => {
     state.action = "place";
     form.close();
   });
@@ -246,6 +264,23 @@ const showStructureDetailForm = async (
   }
 
   if (state.action === "place") {
+    const parseCoord = (raw: string): number | undefined => {
+      const trimmed = raw.trim();
+      if (trimmed.length === 0) return undefined;
+      const num = Number(trimmed);
+      return Number.isFinite(num) ? num : undefined;
+    };
+
+    const x = parseCoord(xObs.getData());
+    const y = parseCoord(yObs.getData());
+    const z = parseCoord(zObs.getData());
+    if (x === undefined || y === undefined || z === undefined) {
+      player.sendMessage(
+        messageBuilder("Coordinates X, Y, Z must be valid numbers.", "StructureList"),
+      );
+      return "back";
+    }
+
     const rotation = ROTATION_VALUES[rotationObs.getData()] ?? StructureRotation.None;
     const mirror = MIRROR_VALUES[mirrorObs.getData()] ?? StructureMirrorAxis.None;
     const integrity = Math.min(1, Math.max(0.01, integrityObs.getData() / 100));
@@ -257,7 +292,7 @@ const showStructureDetailForm = async (
       integrity,
     };
 
-    const result = StructureService.placeAtPlayer(player, entry.id, options);
+    const result = StructureService.placeAtLocation(player, entry.id, { x, y, z }, options);
     if (result.ok) {
       const { x, y, z } = result.location;
       player.sendMessage(

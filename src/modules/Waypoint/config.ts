@@ -54,3 +54,14 @@ export function roundCoord(value: number): number {
 export function roundRot(value: number): number {
   return Math.round(value * 10) / 10;
 }
+
+export function clampPitch(pitch: number): number {
+  return roundRot(Math.min(90, Math.max(-90, pitch)));
+}
+
+export function parseFiniteNumber(raw: string): number | undefined {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return undefined;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}

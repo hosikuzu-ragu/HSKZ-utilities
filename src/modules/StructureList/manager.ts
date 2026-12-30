@@ -64,6 +64,29 @@ export const StructureService = {
     }
   },
 
+  placeAtLocation(
+    player: Player,
+    id: string,
+    location: Vector3,
+    options: StructurePlaceOptions,
+  ): { ok: true; location: Vector3 } | { ok: false; error: string } {
+    if (!player.isValid) {
+      return { ok: false, error: "Player is no longer valid." };
+    }
+    const floored: Vector3 = {
+      x: Math.floor(location.x),
+      y: Math.floor(location.y),
+      z: Math.floor(location.z),
+    };
+    try {
+      world.structureManager.place(id, player.dimension, floored, options);
+      return { ok: true, location: floored };
+    } catch (err) {
+      Logger.warn(`[StructureList] Failed to place structure "${id}":`, err);
+      return { ok: false, error: String(err) };
+    }
+  },
+
   placeAtPlayer(
     player: Player,
     id: string,
@@ -72,18 +95,7 @@ export const StructureService = {
     if (!player.isValid) {
       return { ok: false, error: "Player is no longer valid." };
     }
-    const location: Vector3 = {
-      x: Math.floor(player.location.x),
-      y: Math.floor(player.location.y),
-      z: Math.floor(player.location.z),
-    };
-    try {
-      world.structureManager.place(id, player.dimension, location, options);
-      return { ok: true, location };
-    } catch (err) {
-      Logger.warn(`[StructureList] Failed to place structure "${id}":`, err);
-      return { ok: false, error: String(err) };
-    }
+    return StructureService.placeAtLocation(player, id, player.location, options);
   },
 
   deleteWorldStructure(id: string): { ok: true } | { ok: false; error: string } {

@@ -6266,22 +6266,28 @@ var StructureService = {
       return { ...entry };
     }
   },
-  placeAtPlayer(player, id, options) {
+  placeAtLocation(player, id, location, options) {
     if (!player.isValid) {
       return { ok: false, error: "Player is no longer valid." };
     }
-    const location = {
-      x: Math.floor(player.location.x),
-      y: Math.floor(player.location.y),
-      z: Math.floor(player.location.z)
+    const floored = {
+      x: Math.floor(location.x),
+      y: Math.floor(location.y),
+      z: Math.floor(location.z)
     };
     try {
-      world10.structureManager.place(id, player.dimension, location, options);
-      return { ok: true, location };
+      world10.structureManager.place(id, player.dimension, floored, options);
+      return { ok: true, location: floored };
     } catch (err) {
       Logger.warn(`[StructureList] Failed to place structure "${id}":`, err);
       return { ok: false, error: String(err) };
     }
+  },
+  placeAtPlayer(player, id, options) {
+    if (!player.isValid) {
+      return { ok: false, error: "Player is no longer valid." };
+    }
+    return StructureService.placeAtLocation(player, id, player.location, options);
   },
   deleteWorldStructure(id) {
     try {
@@ -6418,6 +6424,15 @@ var showStructureDetailForm = async (player, entry) => {
   if (!player.isValid) return "exit";
   const detail = StructureService.getDetail(entry);
   const sizeLabel = detail.size ? `${detail.size.x} x ${detail.size.y} x ${detail.size.z}` : "N/A (pack)";
+  const xObs = new ObservableString2(String(Math.floor(player.location.x)), {
+    clientWritable: true
+  });
+  const yObs = new ObservableString2(String(Math.floor(player.location.y)), {
+    clientWritable: true
+  });
+  const zObs = new ObservableString2(String(Math.floor(player.location.z)), {
+    clientWritable: true
+  });
   const rotationObs = new ObservableNumber3(0, { clientWritable: true });
   const mirrorObs = new ObservableNumber3(0, { clientWritable: true });
   const includeBlocksObs = new ObservableBoolean3(true, { clientWritable: true });
@@ -6429,13 +6444,22 @@ var showStructureDetailForm = async (player, entry) => {
   form.label(`Source: ${detail.source}`);
   form.label(`Size: ${sizeLabel}`);
   form.divider();
-  form.header("Place Options (at your location)");
+  form.header("Place Options");
+  form.textField("X", xObs);
+  form.textField("Y", yObs);
+  form.textField("Z", zObs);
+  form.button("Use Current Pos", () => {
+    if (!player.isValid) return;
+    xObs.setData(String(Math.floor(player.location.x)));
+    yObs.setData(String(Math.floor(player.location.y)));
+    zObs.setData(String(Math.floor(player.location.z)));
+  });
   form.dropdown("Rotation", rotationObs, ROTATION_ITEMS);
   form.dropdown("Mirror", mirrorObs, MIRROR_ITEMS);
   form.toggle("Include Blocks", includeBlocksObs);
   form.toggle("Include Entities", includeEntitiesObs);
   form.slider("Integrity (%)", integrityObs, 1, 100, { step: 1 });
-  form.button("Place Here", () => {
+  form.button("Place", () => {
     state.action = "place";
     form.close();
   });
@@ -6474,6 +6498,21 @@ var showStructureDetailForm = async (player, entry) => {
     return "exit";
   }
   if (state.action === "place") {
+    const parseCoord = (raw) => {
+      const trimmed = raw.trim();
+      if (trimmed.length === 0) return void 0;
+      const num = Number(trimmed);
+      return Number.isFinite(num) ? num : void 0;
+    };
+    const x = parseCoord(xObs.getData());
+    const y = parseCoord(yObs.getData());
+    const z = parseCoord(zObs.getData());
+    if (x === void 0 || y === void 0 || z === void 0) {
+      player.sendMessage(
+        messageBuilder("Coordinates X, Y, Z must be valid numbers.", "StructureList")
+      );
+      return "back";
+    }
     const rotation = ROTATION_VALUES[rotationObs.getData()] ?? StructureRotation.None;
     const mirror = MIRROR_VALUES[mirrorObs.getData()] ?? StructureMirrorAxis.None;
     const integrity = Math.min(1, Math.max(0.01, integrityObs.getData() / 100));
@@ -6484,11 +6523,11 @@ var showStructureDetailForm = async (player, entry) => {
       includeEntities: includeEntitiesObs.getData(),
       integrity
     };
-    const result = StructureService.placeAtPlayer(player, entry.id, options);
+    const result = StructureService.placeAtLocation(player, entry.id, { x, y, z }, options);
     if (result.ok) {
-      const { x, y, z } = result.location;
+      const { x: x2, y: y2, z: z2 } = result.location;
       player.sendMessage(
-        messageBuilder(`Placed "${entry.id}" at (${x}, ${y}, ${z}).`, "StructureList")
+        messageBuilder(`Placed "${entry.id}" at (${x2}, ${y2}, ${z2}).`, "StructureList")
       );
     } else {
       player.sendMessage(
@@ -6659,6 +6698,15 @@ function roundCoord(value) {
 }
 function roundRot(value) {
   return Math.round(value * 10) / 10;
+}
+function clampPitch(pitch) {
+  return roundRot(Math.min(90, Math.max(-90, pitch)));
+}
+function parseFiniteNumber(raw) {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return void 0;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : void 0;
 }
 
 // src/modules/Waypoint/form.ts
@@ -7279,6 +7327,12 @@ var WaypointManager = {
 
 // src/modules/Waypoint/form.ts
 var PERMISSION_VALUES = ["any", "admin"];
+var LABEL_INDENT = "\xA0\xA0";
+var DIMENSION_VALUES = [
+  "minecraft:overworld",
+  "minecraft:nether",
+  "minecraft:the_end"
+];
 var FOLDER_PERMISSION_ITEMS = [
   { label: "Any (Everyone)", value: 0 },
   { label: "Admin Only (locks subtree)", value: 1 }
@@ -7287,19 +7341,20 @@ var WAYPOINT_PERMISSION_ITEMS = [
   { label: "Any (Everyone)", value: 0 },
   { label: "Admin Only", value: 1 }
 ];
-function formatWaypointLabel(wp, includePath) {
+function formatWaypointMeta(wp, includePath) {
   const dim = formatDimensionShort(wp.dimensionId);
   const coords = `${Math.round(wp.location.x)}, ${Math.round(wp.location.y)}, ${Math.round(wp.location.z)}`;
   const adminTag = wp.permission === "admin" ? " [ADMIN]" : "";
-  const title = includePath ? WaypointManager.getPath(wp.id) : wp.name;
-  return `[WP] ${title}
-${dim} (${coords})${adminTag}`;
+  const base = `${dim} (${coords})${adminTag}`;
+  const text = includePath ? `${WaypointManager.getPath(wp.id)} | ${base}` : base;
+  return `${LABEL_INDENT}${text}`;
 }
-function formatFolderLabel(folder, playerIsAdmin, includePath) {
+function formatFolderMeta(folder, playerIsAdmin, includePath) {
   const count = WaypointManager.countVisibleChildren(folder.id, playerIsAdmin);
   const adminTag = folder.permission === "admin" ? " [ADMIN]" : "";
-  const title = includePath ? WaypointManager.getPath(folder.id) : folder.name;
-  return `[DIR] ${title} (${count})${adminTag}`;
+  const base = `${count} item(s)${adminTag}`;
+  const text = includePath ? `${WaypointManager.getPath(folder.id)} | ${base}` : base;
+  return `${LABEL_INDENT}${text}`;
 }
 var showExplorerForm = async (player, uiState, playerIsAdmin) => {
   if (!player.isValid) return void 0;
@@ -7325,12 +7380,13 @@ var showExplorerForm = async (player, uiState, playerIsAdmin) => {
   const form = new CustomForm5(player, "Waypoints");
   const state = { action: void 0 };
   const quickTpObs = new ObservableBoolean4(quickTp, { clientWritable: true });
-  const wpActionLabel = new ObservableString3(quickTp ? "Teleport" : "Open");
   const quickTpListener = quickTpObs.subscribe((enabled) => {
     WaypointStorage.setQuickTp(player, enabled);
-    wpActionLabel.setData(enabled ? "Teleport" : "Open");
   });
-  form.label(isSearching ? `Search: "${uiState.searchQuery}"` : `Path: ${currentPath}`);
+  form.label(
+    `${LABEL_INDENT}${isSearching ? `Search: "${uiState.searchQuery}"` : `Path: ${currentPath}`}`
+  );
+  form.spacer();
   form.toggle("Quick TP", quickTpObs);
   const searchObs = new ObservableString3(uiState.searchQuery, { clientWritable: true });
   form.textField("Search (all folders)", searchObs);
@@ -7398,17 +7454,17 @@ var showExplorerForm = async (player, uiState, playerIsAdmin) => {
       }
       const item = pageItems[i];
       if (item.type === "folder") {
-        form.label(formatFolderLabel(item, playerIsAdmin, isSearching));
-        form.button("Open", () => {
+        form.button(`[DIR] ${item.name}`, () => {
           state.action = { type: "openFolder", folderId: item.id };
           form.close();
         });
+        form.label(formatFolderMeta(item, playerIsAdmin, isSearching));
       } else {
-        form.label(formatWaypointLabel(item, isSearching));
-        form.button(wpActionLabel, () => {
+        form.button(`[WP] ${item.name}`, () => {
           state.action = { type: "openWaypoint", waypointId: item.id };
           form.close();
         });
+        form.label(formatWaypointMeta(item, isSearching));
       }
     }
   }
@@ -7459,15 +7515,15 @@ var showWaypointDetailForm = async (player, waypointId, playerIsAdmin) => {
   const permText = effectivePerm === "admin" && node.permission === "any" ? "any (inherited: admin)" : node.permission;
   const form = new CustomForm5(player, node.name);
   const state = { action: "exit" };
-  form.label(`Path: ${fullPath}`);
-  form.label(`Dimension: ${formatDimensionShort(node.dimensionId)}`);
-  form.label(`Pos: ${node.location.x}, ${node.location.y}, ${node.location.z}`);
-  form.label(`Rot: pitch ${node.rotation.x}, yaw ${node.rotation.y}`);
-  form.label(`Permission: ${permText}`);
+  form.label(`${LABEL_INDENT}Path: ${fullPath}`);
+  form.label(`${LABEL_INDENT}Dimension: ${formatDimensionShort(node.dimensionId)}`);
+  form.label(`${LABEL_INDENT}Pos: ${node.location.x}, ${node.location.y}, ${node.location.z}`);
+  form.label(`${LABEL_INDENT}Rot: pitch ${node.rotation.x}, yaw ${node.rotation.y}`);
+  form.label(`${LABEL_INDENT}Permission: ${permText}`);
   if (node.description.length > 0) {
-    form.label(`Note: ${node.description}`);
+    form.label(`${LABEL_INDENT}Note: ${node.description}`);
   }
-  form.label(`Created by: ${node.createdBy}`);
+  form.label(`${LABEL_INDENT}Created by: ${node.createdBy}`);
   form.divider();
   form.button("Teleport", () => {
     state.action = "teleport";
@@ -7535,20 +7591,56 @@ var showWaypointEditorForm = async (player, parentId, existing) => {
     existing?.permission === "admin" ? 1 : 0,
     { clientWritable: true }
   );
-  const updatePosObs = new ObservableBoolean4(false, { clientWritable: true });
+  const initDimId = isEdit ? existing.dimensionId : player.dimension.id;
+  const initLoc = isEdit ? existing.location : {
+    x: roundCoord(player.location.x),
+    y: roundCoord(player.location.y),
+    z: roundCoord(player.location.z)
+  };
+  const initRot = isEdit ? existing.rotation : {
+    x: roundRot(player.getRotation().x),
+    y: roundRot(player.getRotation().y)
+  };
+  const dimValues = DIMENSION_VALUES.includes(initDimId) ? [...DIMENSION_VALUES] : [...DIMENSION_VALUES, initDimId];
+  const dimItems = dimValues.map((dimId, index) => ({
+    label: formatDimensionShort(dimId),
+    value: index
+  }));
+  const dimObs = new ObservableNumber4(Math.max(0, dimValues.indexOf(initDimId)), {
+    clientWritable: true
+  });
+  const xObs = new ObservableString3(String(initLoc.x), { clientWritable: true });
+  const yObs = new ObservableString3(String(initLoc.y), { clientWritable: true });
+  const zObs = new ObservableString3(String(initLoc.z), { clientWritable: true });
+  const pitchObs = new ObservableString3(String(initRot.x), { clientWritable: true });
+  const yawObs = new ObservableString3(String(initRot.y), { clientWritable: true });
   form.label(
     isEdit ? `Path: ${WaypointManager.getPath(existing.id)}` : `Folder: ${WaypointManager.getPath(parentId)}`
   );
   form.textField("Name", nameObs);
   form.textField("Note (optional)", descObs);
   form.dropdown("Permission", permObs, WAYPOINT_PERMISSION_ITEMS);
-  if (isEdit) {
-    form.toggle("Update Pos & Rot to Current", updatePosObs);
-  } else {
-    form.label(
-      `Pos: ${formatDimensionShort(player.dimension.id)} (${Math.round(player.location.x)}, ${Math.round(player.location.y)}, ${Math.round(player.location.z)})`
-    );
-  }
+  form.divider();
+  form.header("Position & Rotation");
+  form.dropdown("Dimension", dimObs, dimItems);
+  form.textField("X", xObs);
+  form.textField("Y", yObs);
+  form.textField("Z", zObs);
+  form.textField("Pitch (-90 to 90)", pitchObs);
+  form.textField("Yaw", yawObs);
+  form.button("Use Current Pos", () => {
+    if (!player.isValid) return;
+    const currentDimIdx = dimValues.indexOf(player.dimension.id);
+    if (currentDimIdx >= 0) {
+      dimObs.setData(currentDimIdx);
+    }
+    xObs.setData(String(roundCoord(player.location.x)));
+    yObs.setData(String(roundCoord(player.location.y)));
+    zObs.setData(String(roundCoord(player.location.z)));
+    const rot = player.getRotation();
+    pitchObs.setData(String(roundRot(rot.x)));
+    yawObs.setData(String(roundRot(rot.y)));
+  });
   form.multiButtonRow([
     {
       label: "Save",
@@ -7576,22 +7668,34 @@ var showWaypointEditorForm = async (player, parentId, existing) => {
     return "exit";
   }
   if (state.action === "save") {
+    const x = parseFiniteNumber(xObs.getData());
+    const y = parseFiniteNumber(yObs.getData());
+    const z = parseFiniteNumber(zObs.getData());
+    const pitch = parseFiniteNumber(pitchObs.getData());
+    const yaw = parseFiniteNumber(yawObs.getData());
+    if (x === void 0 || y === void 0 || z === void 0 || pitch === void 0 || yaw === void 0) {
+      player.sendMessage(
+        messageBuilder("Coordinates and rotation must be valid numbers.", "Waypoint")
+      );
+      return "cancel";
+    }
+    const dimensionId = dimValues[dimObs.getData()] ?? initDimId;
+    const location = { x, y, z };
+    const rotation = { x: clampPitch(pitch), y: roundRot(yaw) };
     const permission = PERMISSION_VALUES[permObs.getData()] ?? "any";
     const result = isEdit ? WaypointManager.updateWaypoint(existing.id, {
       name: nameObs.getData(),
       description: descObs.getData(),
       permission,
-      ...updatePosObs.getData() ? {
-        dimensionId: player.dimension.id,
-        location: player.location,
-        rotation: player.getRotation()
-      } : {}
+      dimensionId,
+      location,
+      rotation
     }) : WaypointManager.createWaypoint(
       parentId,
       nameObs.getData(),
-      player.dimension.id,
-      player.location,
-      player.getRotation(),
+      dimensionId,
+      location,
+      rotation,
       descObs.getData(),
       permission,
       player.name
@@ -7680,9 +7784,11 @@ var showFolderManageForm = async (player, folderId) => {
   const permText = effectivePerm === "admin" && node.permission === "any" ? "any (inherited: admin)" : node.permission;
   const form = new CustomForm5(player, `Folder: ${node.name}`);
   const state = { action: "exit" };
-  form.label(`Path: ${WaypointManager.getPath(folderId)}`);
-  form.label(`Permission: ${permText}`);
-  form.label(`Contains: ${descendants.folders} folder(s), ${descendants.waypoints} waypoint(s)`);
+  form.label(`${LABEL_INDENT}Path: ${WaypointManager.getPath(folderId)}`);
+  form.label(`${LABEL_INDENT}Permission: ${permText}`);
+  form.label(
+    `${LABEL_INDENT}Contains: ${descendants.folders} folder(s), ${descendants.waypoints} waypoint(s)`
+  );
   form.divider();
   form.button("Edit", () => {
     state.action = "edit";
