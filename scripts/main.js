@@ -6083,3 +6083,419 @@ eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
   if (!ev.player.isValid) return;
   EffectManager.applyAll(ev.player);
 });
+
+// src/modules/StructureList/commands.ts
+import { CommandPermissionLevel as CommandPermissionLevel11, Player as Player16, system as system20 } from "@minecraft/server";
+
+// src/modules/StructureList/form.ts
+import {
+  CommandPermissionLevel as CommandPermissionLevel10,
+  StructureMirrorAxis,
+  StructureRotation,
+  system as system19
+} from "@minecraft/server";
+import {
+  CustomForm as CustomForm4,
+  DataDrivenScreenClosedReason as DataDrivenScreenClosedReason3,
+  MessageBox as MessageBox2,
+  ObservableBoolean as ObservableBoolean3,
+  ObservableNumber as ObservableNumber3,
+  ObservableString as ObservableString2
+} from "@minecraft/server-ui";
+
+// src/modules/StructureList/manager.ts
+import { world as world10 } from "@minecraft/server";
+function getIdsSafe(getter, label) {
+  try {
+    return [...getter()].sort((a, b) => a.localeCompare(b));
+  } catch (err) {
+    Logger.warn(`[StructureList] Failed to list ${label} structures:`, err);
+    return [];
+  }
+}
+var StructureService = {
+  getCounts() {
+    const worldIds = getIdsSafe(() => world10.structureManager.getWorldStructureIds(), "world");
+    const packIds = getIdsSafe(() => world10.structureManager.getPackStructureIds(), "pack");
+    const unique = /* @__PURE__ */ new Set([...worldIds, ...packIds]);
+    return {
+      world: worldIds.length,
+      pack: packIds.length,
+      all: unique.size
+    };
+  },
+  list(source, keyword) {
+    let entries;
+    if (source === "world") {
+      entries = getIdsSafe(() => world10.structureManager.getWorldStructureIds(), "world").map(
+        (id) => ({ id, source: "world" })
+      );
+    } else if (source === "pack") {
+      entries = getIdsSafe(() => world10.structureManager.getPackStructureIds(), "pack").map(
+        (id) => ({ id, source: "pack" })
+      );
+    } else {
+      const worldIds = getIdsSafe(() => world10.structureManager.getWorldStructureIds(), "world");
+      const worldIdSet = new Set(worldIds);
+      const packIds = getIdsSafe(() => world10.structureManager.getPackStructureIds(), "pack");
+      entries = [
+        ...worldIds.map((id) => ({ id, source: "world" })),
+        ...packIds.filter((id) => !worldIdSet.has(id)).map((id) => ({ id, source: "pack" }))
+      ];
+    }
+    const normalized = keyword?.trim().toLowerCase() ?? "";
+    if (!normalized) return entries;
+    return entries.filter((entry) => entry.id.toLowerCase().includes(normalized));
+  },
+  getDetail(entry) {
+    try {
+      const structure = world10.structureManager.get(entry.id);
+      return {
+        ...entry,
+        size: structure?.isValid ? structure.size : void 0
+      };
+    } catch (err) {
+      Logger.warn(`[StructureList] Failed to get structure "${entry.id}":`, err);
+      return { ...entry };
+    }
+  },
+  placeAtPlayer(player, id, options) {
+    if (!player.isValid) {
+      return { ok: false, error: "Player is no longer valid." };
+    }
+    const location = {
+      x: Math.floor(player.location.x),
+      y: Math.floor(player.location.y),
+      z: Math.floor(player.location.z)
+    };
+    try {
+      world10.structureManager.place(id, player.dimension, location, options);
+      return { ok: true, location };
+    } catch (err) {
+      Logger.warn(`[StructureList] Failed to place structure "${id}":`, err);
+      return { ok: false, error: String(err) };
+    }
+  },
+  deleteWorldStructure(id) {
+    try {
+      const removed = world10.structureManager.delete(id);
+      if (removed) return { ok: true };
+      return { ok: false, error: `Structure "${id}" could not be deleted (not found or read-only).` };
+    } catch (err) {
+      Logger.warn(`[StructureList] Failed to delete structure "${id}":`, err);
+      return { ok: false, error: String(err) };
+    }
+  }
+};
+
+// src/modules/StructureList/form.ts
+var FORM_PAGE_SIZE = 20;
+var SOURCE_VALUES = ["world", "pack", "all"];
+var ROTATION_VALUES = [
+  StructureRotation.None,
+  StructureRotation.Rotate90,
+  StructureRotation.Rotate180,
+  StructureRotation.Rotate270
+];
+var ROTATION_ITEMS = [
+  { label: "0 deg (None)", value: 0 },
+  { label: "90 deg", value: 1 },
+  { label: "180 deg", value: 2 },
+  { label: "270 deg", value: 3 }
+];
+var MIRROR_VALUES = [
+  StructureMirrorAxis.None,
+  StructureMirrorAxis.X,
+  StructureMirrorAxis.Z,
+  StructureMirrorAxis.XZ
+];
+var MIRROR_ITEMS = [
+  { label: "None", value: 0 },
+  { label: "X", value: 1 },
+  { label: "Z", value: 2 },
+  { label: "XZ", value: 3 }
+];
+var showStructureListForm = async (player, uiState) => {
+  if (!player.isValid) return void 0;
+  const counts = StructureService.getCounts();
+  const entries = StructureService.list(uiState.source, uiState.keyword);
+  const totalPages = Math.max(1, Math.ceil(entries.length / FORM_PAGE_SIZE));
+  const currentPage = Math.min(Math.max(0, uiState.page), totalPages - 1);
+  uiState.page = currentPage;
+  const pageEntries = entries.slice(
+    currentPage * FORM_PAGE_SIZE,
+    (currentPage + 1) * FORM_PAGE_SIZE
+  );
+  const form = new CustomForm4(player, "Structure List");
+  const state = { action: void 0 };
+  const sourceItems = [
+    { label: `World (${counts.world})`, value: 0 },
+    { label: `Pack (${counts.pack})`, value: 1 },
+    { label: `All (${counts.all})`, value: 2 }
+  ];
+  const initialSourceIndex = Math.max(0, SOURCE_VALUES.indexOf(uiState.source));
+  const sourceObs = new ObservableNumber3(initialSourceIndex, { clientWritable: true });
+  const keywordObs = new ObservableString2(uiState.keyword, { clientWritable: true });
+  const onSourceChange = (value) => {
+    const nextSource = SOURCE_VALUES[value] ?? "world";
+    if (nextSource === uiState.source) return;
+    state.action = { type: "filter", source: nextSource, keyword: keywordObs.getData() };
+    if (form.isShowing()) {
+      form.close();
+    }
+  };
+  const sourceListener = sourceObs.subscribe(onSourceChange);
+  form.dropdown("Source", sourceObs, sourceItems);
+  form.textField("Filter", keywordObs);
+  form.button("Apply Filter", () => {
+    const selectedSource = SOURCE_VALUES[sourceObs.getData()] ?? uiState.source;
+    state.action = { type: "filter", source: selectedSource, keyword: keywordObs.getData() };
+    form.close();
+  });
+  form.divider();
+  const sourceTitle = uiState.source.toUpperCase();
+  form.header(`${sourceTitle} - ${entries.length} items (Page ${currentPage + 1}/${totalPages})`);
+  if (pageEntries.length === 0) {
+    form.label("No structures found.");
+  } else {
+    for (const entry of pageEntries) {
+      const prefix = uiState.source === "all" ? `[${entry.source}] ` : "";
+      form.button(`${prefix}${entry.id}`, () => {
+        state.action = { type: "detail", entry };
+        form.close();
+      });
+    }
+  }
+  if (totalPages > 1) {
+    form.divider();
+    form.multiButtonRow([
+      {
+        label: "Prev",
+        onClick: () => {
+          state.action = { type: "page", page: currentPage - 1 };
+          form.close();
+        },
+        options: { disabled: currentPage <= 0 }
+      },
+      {
+        label: "Next",
+        onClick: () => {
+          state.action = { type: "page", page: currentPage + 1 };
+          form.close();
+        },
+        options: { disabled: currentPage >= totalPages - 1 }
+      }
+    ]);
+  }
+  form.closeButton();
+  let closedReason;
+  try {
+    closedReason = await form.show();
+  } catch (err) {
+    Logger.warn("[StructureList] Failed to show list form:", err);
+    return void 0;
+  } finally {
+    sourceObs.unsubscribe(sourceListener);
+  }
+  if (closedReason === DataDrivenScreenClosedReason3.UserBusy || !player.isValid) {
+    return void 0;
+  }
+  return state.action;
+};
+var showStructureDetailForm = async (player, entry) => {
+  if (!player.isValid) return "exit";
+  const detail = StructureService.getDetail(entry);
+  const sizeLabel = detail.size ? `${detail.size.x} x ${detail.size.y} x ${detail.size.z}` : "N/A (pack)";
+  const rotationObs = new ObservableNumber3(0, { clientWritable: true });
+  const mirrorObs = new ObservableNumber3(0, { clientWritable: true });
+  const includeBlocksObs = new ObservableBoolean3(true, { clientWritable: true });
+  const includeEntitiesObs = new ObservableBoolean3(true, { clientWritable: true });
+  const integrityObs = new ObservableNumber3(100, { clientWritable: true });
+  const form = new CustomForm4(player, entry.id);
+  const state = { action: void 0 };
+  form.label(`ID: ${detail.id}`);
+  form.label(`Source: ${detail.source}`);
+  form.label(`Size: ${sizeLabel}`);
+  form.divider();
+  form.header("Place Options (at your location)");
+  form.dropdown("Rotation", rotationObs, ROTATION_ITEMS);
+  form.dropdown("Mirror", mirrorObs, MIRROR_ITEMS);
+  form.toggle("Include Blocks", includeBlocksObs);
+  form.toggle("Include Entities", includeEntitiesObs);
+  form.slider("Integrity (%)", integrityObs, 1, 100, { step: 1 });
+  form.button("Place Here", () => {
+    state.action = "place";
+    form.close();
+  });
+  if (entry.source === "world") {
+    const secondaryButtons = [
+      {
+        label: "Delete",
+        onClick: () => {
+          state.action = "delete";
+          form.close();
+        }
+      },
+      {
+        label: "Back",
+        onClick: () => {
+          state.action = "back";
+          form.close();
+        }
+      }
+    ];
+    form.multiButtonRow(secondaryButtons);
+  } else {
+    form.button("Back", () => {
+      state.action = "back";
+      form.close();
+    });
+  }
+  let closedReason;
+  try {
+    closedReason = await form.show();
+  } catch (err) {
+    Logger.warn(`[StructureList] Failed to show detail form for "${entry.id}":`, err);
+    return "exit";
+  }
+  if (closedReason === DataDrivenScreenClosedReason3.UserBusy || !player.isValid) {
+    return "exit";
+  }
+  if (state.action === "place") {
+    const rotation = ROTATION_VALUES[rotationObs.getData()] ?? StructureRotation.None;
+    const mirror = MIRROR_VALUES[mirrorObs.getData()] ?? StructureMirrorAxis.None;
+    const integrity = Math.min(1, Math.max(0.01, integrityObs.getData() / 100));
+    const options = {
+      rotation,
+      mirror,
+      includeBlocks: includeBlocksObs.getData(),
+      includeEntities: includeEntitiesObs.getData(),
+      integrity
+    };
+    const result = StructureService.placeAtPlayer(player, entry.id, options);
+    if (result.ok) {
+      const { x, y, z } = result.location;
+      player.sendMessage(
+        messageBuilder(`Placed "${entry.id}" at (${x}, ${y}, ${z}).`, "StructureList")
+      );
+    } else {
+      player.sendMessage(
+        messageBuilder(`Failed to place "${entry.id}": ${result.error}`, "StructureList")
+      );
+    }
+    return "back";
+  }
+  if (state.action === "delete") {
+    await system19.waitTicks(1);
+    if (!player.isValid) return "exit";
+    let confirmRes;
+    try {
+      confirmRes = await new MessageBox2(player, "Delete Structure", {
+        showHorizontalButtons: true
+      }).body(`Delete "${entry.id}" from this world?`).button1("Delete").button2("Cancel").show();
+    } catch (err) {
+      Logger.warn(`[StructureList] Failed to show delete confirmation for "${entry.id}":`, err);
+      return "exit";
+    }
+    if (confirmRes.closeReason !== DataDrivenScreenClosedReason3.UserBusy && confirmRes.selection === 0 && player.isValid) {
+      const deleteResult = StructureService.deleteWorldStructure(entry.id);
+      if (deleteResult.ok) {
+        player.sendMessage(messageBuilder(`Deleted "${entry.id}".`, "StructureList"));
+      } else {
+        player.sendMessage(
+          messageBuilder(`Failed to delete "${entry.id}": ${deleteResult.error}`, "StructureList")
+        );
+      }
+    }
+    return "back";
+  }
+  return state.action === "back" ? "back" : "exit";
+};
+var structureListForm = async (player, initialSource = "world", initialKeyword = "") => {
+  const uiState = {
+    source: initialSource,
+    keyword: initialKeyword,
+    page: 0
+  };
+  while (player.isValid) {
+    const action = await showStructureListForm(player, uiState);
+    if (!action || !player.isValid) return;
+    if (action.type === "filter") {
+      uiState.source = action.source;
+      uiState.keyword = action.keyword.trim();
+      uiState.page = 0;
+      await system19.waitTicks(1);
+      continue;
+    }
+    if (action.type === "page") {
+      uiState.page = action.page;
+      await system19.waitTicks(1);
+      continue;
+    }
+    if (action.type === "detail") {
+      await system19.waitTicks(1);
+      if (!player.isValid) return;
+      const result = await showStructureDetailForm(player, action.entry);
+      if (result === "exit" || !player.isValid) return;
+      await system19.waitTicks(1);
+    }
+  }
+};
+mainFormManager.register({
+  title: "StructureList",
+  requiredPermissionLevel: CommandPermissionLevel10.Admin,
+  callback: (player) => structureListForm(player),
+  active: true
+});
+
+// src/modules/StructureList/commands.ts
+var CHAT_PAGE_SIZE = 20;
+new CustomCommandBuilder().setName("structurelist").setDescription("List, inspect, place, or delete structures").setPermissionLevel(CommandPermissionLevel11.Admin).enum("structurelistmode", ["form", "world", "pack", "all"], true).string("filter", true).integer("page", true).handler((origin, rawMode, rawFilter, rawPage) => {
+  if (!(origin.sourceEntity instanceof Player16)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+  }
+  const player = origin.sourceEntity;
+  const mode = typeof rawMode === "string" ? rawMode : "form";
+  if (mode !== "form" && mode !== "world" && mode !== "pack" && mode !== "all") {
+    return CustomCommandBuilder.failure(`Unknown mode: ${mode}`);
+  }
+  if (rawPage !== void 0 && (typeof rawPage !== "number" || !Number.isInteger(rawPage) || rawPage < 1)) {
+    return CustomCommandBuilder.failure("page must be an integer >= 1.");
+  }
+  const requestedPage = typeof rawPage === "number" ? rawPage : 1;
+  const keyword = typeof rawFilter === "string" ? rawFilter.trim() : "";
+  if (mode === "form") {
+    system20.run(() => {
+      if (!player.isValid) return;
+      void structureListForm(player, "world", keyword);
+    });
+    return CustomCommandBuilder.success();
+  }
+  const source = mode;
+  system20.run(() => {
+    if (!player.isValid) return;
+    const entries = StructureService.list(source, keyword);
+    const totalPages = Math.max(1, Math.ceil(entries.length / CHAT_PAGE_SIZE));
+    const page = Math.min(Math.max(1, requestedPage), totalPages);
+    const pageEntries = entries.slice(
+      (page - 1) * CHAT_PAGE_SIZE,
+      page * CHAT_PAGE_SIZE
+    );
+    const header = keyword ? `Structures (${source}, filter="${keyword}"): ${entries.length} items [${page}/${totalPages}]` : `Structures (${source}): ${entries.length} items [${page}/${totalPages}]`;
+    const lines = [header];
+    if (pageEntries.length === 0) {
+      lines.push("  (none)");
+    } else {
+      for (const entry of pageEntries) {
+        const sizeSuffix = (() => {
+          if (entry.source !== "world") return "";
+          const detail = StructureService.getDetail(entry);
+          return detail.size ? ` (${detail.size.x}x${detail.size.y}x${detail.size.z})` : "";
+        })();
+        lines.push(`  [${entry.source}] ${entry.id}${sizeSuffix}`);
+      }
+    }
+    player.sendMessage(messageBuilder(lines.join("\n"), "StructureList"));
+  });
+  return CustomCommandBuilder.success();
+}).register();
