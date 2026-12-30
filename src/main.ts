@@ -22,5 +22,6 @@ import "./modules/CustomItemTools/main.ts";
 import "./modules/TimeSignal/main.ts";
 import "./modules/EffectManager/main.ts";
 import "./modules/StructureList/main.ts";
+import "./modules/Waypoint/main.ts";
 import "./modules/test.ts";
 //import './modules/InfoBar/main.ts'

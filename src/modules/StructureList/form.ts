@@ -19,7 +19,7 @@ import { Logger, messageBuilder } from "../../utils/logger.ts";
 import { StructureService } from "./manager.ts";
 import type { StructureEntry, StructureSource } from "./types.ts";
 
-const FORM_PAGE_SIZE = 20;
+const FORM_PAGE_SIZE = 10;
 
 const SOURCE_VALUES: readonly StructureSource[] = ["world", "pack", "all"];
 
@@ -117,9 +117,14 @@ const showStructureListForm = async (
   if (pageEntries.length === 0) {
     form.label("No structures found.");
   } else {
-    for (const entry of pageEntries) {
+    for (let i = 0; i < pageEntries.length; i++) {
+      if (i > 0) {
+        form.divider();
+      }
+      const entry = pageEntries[i];
       const prefix = uiState.source === "all" ? `[${entry.source}] ` : "";
-      form.button(`${prefix}${entry.id}`, () => {
+      form.label(`${prefix}${entry.id}`);
+      form.button("Open", () => {
         state.action = { type: "detail", entry };
         form.close();
       });

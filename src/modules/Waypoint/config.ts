@@ -1,0 +1,56 @@
+export const WAYPOINT_STORE_KEY = "WAYPOINT_STORE";
+export const WAYPOINT_QUICK_TP_KEY = "WAYPOINT_QUICK_TP";
+
+export const MAX_NAME_LENGTH = 48;
+export const MAX_DESCRIPTION_LENGTH = 200;
+export const FORM_PAGE_SIZE = 10;
+export const CHAT_PAGE_SIZE = 20;
+
+export function formatDimensionShort(dimensionId: string): string {
+  switch (dimensionId) {
+    case "minecraft:overworld":
+      return "Overworld";
+    case "minecraft:nether":
+      return "Nether";
+    case "minecraft:the_end":
+      return "The End";
+    default:
+      return dimensionId.startsWith("minecraft:")
+        ? dimensionId.slice("minecraft:".length)
+        : dimensionId;
+  }
+}
+
+export function validateNodeName(
+  raw: string,
+): { ok: true; name: string } | { ok: false; error: string } {
+  const name = raw.trim();
+  if (name.length === 0) {
+    return { ok: false, error: "Name cannot be empty." };
+  }
+  if (name.length > MAX_NAME_LENGTH) {
+    return { ok: false, error: `Name must be ${MAX_NAME_LENGTH} characters or fewer.` };
+  }
+  if (name.includes("/")) {
+    return { ok: false, error: 'Name cannot contain "/".' };
+  }
+  if (name === "." || name === "..") {
+    return { ok: false, error: 'Name cannot be "." or "..".' };
+  }
+  return { ok: true, name };
+}
+
+export function sanitizeDescription(raw: string): string {
+  const trimmed = raw.trim();
+  return trimmed.length > MAX_DESCRIPTION_LENGTH
+    ? trimmed.slice(0, MAX_DESCRIPTION_LENGTH)
+    : trimmed;
+}
+
+export function roundCoord(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function roundRot(value: number): number {
+  return Math.round(value * 10) / 10;
+}

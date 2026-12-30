@@ -5783,12 +5783,119 @@ var DynamicPropertyBuilder = class {
   set(target, value) {
     target.setDynamicProperty(this.identifier, value);
   }
+  delete(target) {
+    target.setDynamicProperty(this.identifier, void 0);
+  }
+};
+var MAX_CHUNK_CHARS = 8e3;
+function splitIntoChunks(value) {
+  if (value.length === 0) return [];
+  const chunks = [];
+  let offset = 0;
+  while (offset < value.length) {
+    let end = Math.min(offset + MAX_CHUNK_CHARS, value.length);
+    if (end < value.length) {
+      const lastCode = value.charCodeAt(end - 1);
+      if (lastCode >= 55296 && lastCode <= 56319) {
+        end -= 1;
+      }
+    }
+    chunks.push(value.slice(offset, end));
+    offset = end;
+  }
+  return chunks;
+}
+var ChunkedStringDynamicProperty = class {
+  targetType;
+  identifier;
+  constructor(targetType, identifier) {
+    this.targetType = targetType;
+    this.identifier = identifier;
+  }
+  #countKey() {
+    return `${this.identifier}:__count`;
+  }
+  #chunkKey(index) {
+    return `${this.identifier}:__chunk_${index}`;
+  }
+  #readCount(target) {
+    const raw = target.getDynamicProperty(this.#countKey());
+    if (typeof raw === "number" && Number.isInteger(raw) && raw >= 0) {
+      return raw;
+    }
+    return void 0;
+  }
+  get(target) {
+    const count = this.#readCount(target);
+    if (count !== void 0) {
+      if (count === 0) return "";
+      const parts = [];
+      for (let i = 0; i < count; i++) {
+        const chunk = target.getDynamicProperty(this.#chunkKey(i));
+        if (typeof chunk !== "string") return void 0;
+        parts.push(chunk);
+      }
+      return parts.join("");
+    }
+    const legacy = target.getDynamicProperty(this.identifier);
+    return typeof legacy === "string" ? legacy : void 0;
+  }
+  set(target, value) {
+    if (value === void 0) {
+      this.delete(target);
+      return;
+    }
+    const prevCount = this.#readCount(target) ?? 0;
+    const chunks = splitIntoChunks(value);
+    for (let i = 0; i < chunks.length; i++) {
+      target.setDynamicProperty(this.#chunkKey(i), chunks[i]);
+    }
+    target.setDynamicProperty(this.#countKey(), chunks.length);
+    target.setDynamicProperty(this.identifier, void 0);
+    for (let i = chunks.length; i < prevCount; i++) {
+      target.setDynamicProperty(this.#chunkKey(i), void 0);
+    }
+  }
+  delete(target) {
+    const prevCount = this.#readCount(target) ?? 0;
+    for (let i = 0; i < prevCount; i++) {
+      target.setDynamicProperty(this.#chunkKey(i), void 0);
+    }
+    target.setDynamicProperty(this.#countKey(), void 0);
+    target.setDynamicProperty(this.identifier, void 0);
+  }
+};
+var ChunkedJsonDynamicProperty = class {
+  #storage;
+  constructor(targetType, identifier) {
+    this.#storage = new ChunkedStringDynamicProperty(targetType, identifier);
+  }
+  getRaw(target) {
+    const raw = this.#storage.get(target);
+    if (!raw) return void 0;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return void 0;
+    }
+  }
+  set(target, value) {
+    this.#storage.set(target, JSON.stringify(value));
+  }
+  delete(target) {
+    this.#storage.delete(target);
+  }
 };
 
 // src/utils/DynamicPropertyBuilder/main.ts
 var PlayerDynamicProperty = class extends DynamicPropertyBuilder {
   constructor(identifier, valueType) {
     super(Player14, identifier, valueType);
+  }
+};
+var WorldChunkedJsonProperty = class extends ChunkedJsonDynamicProperty {
+  constructor(identifier) {
+    super(World, identifier);
   }
 };
 
@@ -6189,7 +6296,7 @@ var StructureService = {
 };
 
 // src/modules/StructureList/form.ts
-var FORM_PAGE_SIZE = 20;
+var FORM_PAGE_SIZE = 10;
 var SOURCE_VALUES = ["world", "pack", "all"];
 var ROTATION_VALUES = [
   StructureRotation.None,
@@ -6258,9 +6365,14 @@ var showStructureListForm = async (player, uiState) => {
   if (pageEntries.length === 0) {
     form.label("No structures found.");
   } else {
-    for (const entry of pageEntries) {
+    for (let i = 0; i < pageEntries.length; i++) {
+      if (i > 0) {
+        form.divider();
+      }
+      const entry = pageEntries[i];
       const prefix = uiState.source === "all" ? `[${entry.source}] ` : "";
-      form.button(`${prefix}${entry.id}`, () => {
+      form.label(`${prefix}${entry.id}`);
+      form.button("Open", () => {
         state.action = { type: "detail", entry };
         form.close();
       });
@@ -6498,4 +6610,1589 @@ new CustomCommandBuilder().setName("structurelist").setDescription("List, inspec
     player.sendMessage(messageBuilder(lines.join("\n"), "StructureList"));
   });
   return CustomCommandBuilder.success();
+}).register();
+
+// src/modules/Waypoint/commands.ts
+import { CommandPermissionLevel as CommandPermissionLevel14, Player as Player17, system as system22 } from "@minecraft/server";
+
+// src/modules/Waypoint/config.ts
+var WAYPOINT_STORE_KEY = "WAYPOINT_STORE";
+var WAYPOINT_QUICK_TP_KEY = "WAYPOINT_QUICK_TP";
+var MAX_NAME_LENGTH = 48;
+var MAX_DESCRIPTION_LENGTH = 200;
+var FORM_PAGE_SIZE2 = 10;
+var CHAT_PAGE_SIZE2 = 20;
+function formatDimensionShort(dimensionId) {
+  switch (dimensionId) {
+    case "minecraft:overworld":
+      return "Overworld";
+    case "minecraft:nether":
+      return "Nether";
+    case "minecraft:the_end":
+      return "The End";
+    default:
+      return dimensionId.startsWith("minecraft:") ? dimensionId.slice("minecraft:".length) : dimensionId;
+  }
+}
+function validateNodeName(raw) {
+  const name = raw.trim();
+  if (name.length === 0) {
+    return { ok: false, error: "Name cannot be empty." };
+  }
+  if (name.length > MAX_NAME_LENGTH) {
+    return { ok: false, error: `Name must be ${MAX_NAME_LENGTH} characters or fewer.` };
+  }
+  if (name.includes("/")) {
+    return { ok: false, error: 'Name cannot contain "/".' };
+  }
+  if (name === "." || name === "..") {
+    return { ok: false, error: 'Name cannot be "." or "..".' };
+  }
+  return { ok: true, name };
+}
+function sanitizeDescription(raw) {
+  const trimmed = raw.trim();
+  return trimmed.length > MAX_DESCRIPTION_LENGTH ? trimmed.slice(0, MAX_DESCRIPTION_LENGTH) : trimmed;
+}
+function roundCoord(value) {
+  return Math.round(value * 100) / 100;
+}
+function roundRot(value) {
+  return Math.round(value * 10) / 10;
+}
+
+// src/modules/Waypoint/form.ts
+import { CommandPermissionLevel as CommandPermissionLevel13, system as system21 } from "@minecraft/server";
+import {
+  CustomForm as CustomForm5,
+  DataDrivenScreenClosedReason as DataDrivenScreenClosedReason4,
+  MessageBox as MessageBox3,
+  ObservableBoolean as ObservableBoolean4,
+  ObservableNumber as ObservableNumber4,
+  ObservableString as ObservableString3
+} from "@minecraft/server-ui";
+
+// src/modules/Waypoint/manager.ts
+import { CommandPermissionLevel as CommandPermissionLevel12, world as world12 } from "@minecraft/server";
+
+// src/modules/Waypoint/storage.ts
+import { world as world11 } from "@minecraft/server";
+var storeProp = new WorldChunkedJsonProperty(WAYPOINT_STORE_KEY);
+var quickTpProp = new PlayerDynamicProperty(WAYPOINT_QUICK_TP_KEY, "boolean");
+var cachedStore = null;
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function isValidPermission(value) {
+  return value === "any" || value === "admin";
+}
+function isValidVector3(value) {
+  if (!isRecord(value)) return false;
+  return typeof value.x === "number" && Number.isFinite(value.x) && typeof value.y === "number" && Number.isFinite(value.y) && typeof value.z === "number" && Number.isFinite(value.z);
+}
+function isValidVector2(value) {
+  if (!isRecord(value)) return false;
+  return typeof value.x === "number" && Number.isFinite(value.x) && typeof value.y === "number" && Number.isFinite(value.y);
+}
+function createEmptyStore() {
+  return {
+    version: 1,
+    nextId: 1,
+    nodes: {}
+  };
+}
+function sanitizeNode(rawId, rawNode) {
+  if (!isRecord(rawNode)) return null;
+  if (rawNode.type !== "folder" && rawNode.type !== "waypoint") return null;
+  if (typeof rawNode.name !== "string") return null;
+  const nameResult = validateNodeName(rawNode.name);
+  if (!nameResult.ok) return null;
+  const parentId = rawNode.parentId === null || typeof rawNode.parentId === "string" ? rawNode.parentId : null;
+  const permission = isValidPermission(rawNode.permission) ? rawNode.permission : "any";
+  const createdAt = typeof rawNode.createdAt === "number" && Number.isFinite(rawNode.createdAt) ? rawNode.createdAt : 0;
+  const createdBy = typeof rawNode.createdBy === "string" ? rawNode.createdBy : "unknown";
+  if (rawNode.type === "folder") {
+    const folder = {
+      id: rawId,
+      type: "folder",
+      name: nameResult.name,
+      parentId,
+      permission,
+      createdAt,
+      createdBy
+    };
+    return folder;
+  }
+  if (typeof rawNode.dimensionId !== "string" || rawNode.dimensionId.length === 0) {
+    return null;
+  }
+  if (!isValidVector3(rawNode.location)) return null;
+  const rotation = isValidVector2(rawNode.rotation) ? { x: roundRot(rawNode.rotation.x), y: roundRot(rawNode.rotation.y) } : { x: 0, y: 0 };
+  const description = typeof rawNode.description === "string" ? sanitizeDescription(rawNode.description) : "";
+  const waypoint = {
+    id: rawId,
+    type: "waypoint",
+    name: nameResult.name,
+    parentId,
+    permission,
+    dimensionId: rawNode.dimensionId,
+    location: {
+      x: roundCoord(rawNode.location.x),
+      y: roundCoord(rawNode.location.y),
+      z: roundCoord(rawNode.location.z)
+    },
+    rotation,
+    description,
+    createdAt,
+    createdBy
+  };
+  return waypoint;
+}
+function repairStore(raw) {
+  if (!isRecord(raw) || !isRecord(raw.nodes)) {
+    return createEmptyStore();
+  }
+  const nodes = {};
+  let maxNumericId = 0;
+  for (const [id, rawNode] of Object.entries(raw.nodes)) {
+    const sanitized = sanitizeNode(id, rawNode);
+    if (!sanitized) continue;
+    nodes[id] = sanitized;
+    const match = /^n(\d+)$/.exec(id);
+    if (match) {
+      const parsedNum = Number(match[1]);
+      if (Number.isSafeInteger(parsedNum) && parsedNum > maxNumericId) {
+        maxNumericId = parsedNum;
+      }
+    }
+  }
+  for (const node of Object.values(nodes)) {
+    if (node.parentId === null) continue;
+    const parent = nodes[node.parentId];
+    if (!parent || parent.type !== "folder" || node.parentId === node.id) {
+      node.parentId = null;
+    }
+  }
+  for (const node of Object.values(nodes)) {
+    const visited = /* @__PURE__ */ new Set([node.id]);
+    let currentParentId = node.parentId;
+    while (currentParentId !== null) {
+      if (visited.has(currentParentId)) {
+        node.parentId = null;
+        break;
+      }
+      visited.add(currentParentId);
+      currentParentId = nodes[currentParentId]?.parentId ?? null;
+    }
+  }
+  const rawNextId = typeof raw.nextId === "number" && Number.isInteger(raw.nextId) && raw.nextId > 0 ? raw.nextId : 1;
+  const nextId2 = Math.max(rawNextId, maxNumericId + 1);
+  return {
+    version: 1,
+    nextId: nextId2,
+    nodes
+  };
+}
+var WaypointStorage = {
+  load() {
+    if (cachedStore) return cachedStore;
+    const raw = storeProp.getRaw(world11);
+    cachedStore = repairStore(raw);
+    return cachedStore;
+  },
+  save(store) {
+    cachedStore = store;
+    storeProp.set(world11, store);
+  },
+  getQuickTp(player) {
+    if (!player.isValid) return false;
+    return quickTpProp.get(player) === true;
+  },
+  setQuickTp(player, enabled) {
+    if (!player.isValid) return;
+    quickTpProp.set(player, enabled ? true : void 0);
+  }
+};
+
+// src/modules/Waypoint/manager.ts
+function compareByName(a, b) {
+  return a.name.localeCompare(b.name);
+}
+function getEffectivePermissionInStore(store, nodeId) {
+  const visited = /* @__PURE__ */ new Set();
+  let current = store.nodes[nodeId];
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    if (current.permission === "admin") return "admin";
+    current = current.parentId !== null ? store.nodes[current.parentId] : void 0;
+  }
+  return "any";
+}
+function canAccessInStore(store, nodeId, playerIsAdmin) {
+  if (playerIsAdmin) return true;
+  return getEffectivePermissionInStore(store, nodeId) === "any";
+}
+function hasDuplicateSibling(store, parentId, name, excludeId) {
+  const lower = name.toLowerCase();
+  for (const node of Object.values(store.nodes)) {
+    if (node.parentId !== parentId) continue;
+    if (excludeId !== void 0 && node.id === excludeId) continue;
+    if (node.name.toLowerCase() === lower) return true;
+  }
+  return false;
+}
+function isDescendantOf(store, candidateId, ancestorId) {
+  const visited = /* @__PURE__ */ new Set();
+  let current = store.nodes[candidateId];
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    if (current.parentId === ancestorId) return true;
+    current = current.parentId !== null ? store.nodes[current.parentId] : void 0;
+  }
+  return false;
+}
+function buildPathInStore(store, nodeId) {
+  if (nodeId === null) return "/";
+  const parts = [];
+  const visited = /* @__PURE__ */ new Set();
+  let current = store.nodes[nodeId];
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    parts.push(current.name);
+    current = current.parentId !== null ? store.nodes[current.parentId] : void 0;
+  }
+  if (parts.length === 0) return "/";
+  return `/${parts.reverse().join("/")}`;
+}
+var WaypointManager = {
+  isAdmin(player) {
+    return player.commandPermissionLevel >= CommandPermissionLevel12.Admin;
+  },
+  getNode(nodeId) {
+    return WaypointStorage.load().nodes[nodeId];
+  },
+  getEffectivePermission(nodeId) {
+    return getEffectivePermissionInStore(WaypointStorage.load(), nodeId);
+  },
+  canAccess(nodeId, playerIsAdmin) {
+    return canAccessInStore(WaypointStorage.load(), nodeId, playerIsAdmin);
+  },
+  getPath(nodeId) {
+    return buildPathInStore(WaypointStorage.load(), nodeId);
+  },
+  parsePathSegments(rawPath) {
+    const trimmed = rawPath.trim();
+    if (!trimmed || trimmed === "/") {
+      return { ok: true, segments: [] };
+    }
+    const rawParts = trimmed.split("/");
+    const segments = [];
+    for (const part of rawParts) {
+      if (part.length === 0) continue;
+      const valid = validateNodeName(part);
+      if (!valid.ok) return valid;
+      segments.push(valid.name);
+    }
+    return { ok: true, segments };
+  },
+  resolvePath(rawPath, playerIsAdmin) {
+    const parsed = WaypointManager.parsePathSegments(rawPath);
+    if (!parsed.ok) return parsed;
+    if (parsed.segments.length === 0) {
+      return { ok: true, node: null };
+    }
+    const store = WaypointStorage.load();
+    let currentParentId = null;
+    let currentNode = null;
+    for (let i = 0; i < parsed.segments.length; i++) {
+      const targetName = parsed.segments[i].toLowerCase();
+      const match = Object.values(store.nodes).find(
+        (node) => node.parentId === currentParentId && node.name.toLowerCase() === targetName
+      );
+      if (!match || !canAccessInStore(store, match.id, playerIsAdmin)) {
+        return { ok: false, error: `Path not found: /${parsed.segments.slice(0, i + 1).join("/")}` };
+      }
+      if (i < parsed.segments.length - 1 && match.type !== "folder") {
+        return {
+          ok: false,
+          error: `Not a folder: /${parsed.segments.slice(0, i + 1).join("/")}`
+        };
+      }
+      currentNode = match;
+      currentParentId = match.id;
+    }
+    return { ok: true, node: currentNode };
+  },
+  listChildren(parentId, playerIsAdmin) {
+    const store = WaypointStorage.load();
+    const folders = [];
+    const waypoints = [];
+    for (const node of Object.values(store.nodes)) {
+      if (node.parentId !== parentId) continue;
+      if (!canAccessInStore(store, node.id, playerIsAdmin)) continue;
+      if (node.type === "folder") {
+        folders.push(node);
+      } else {
+        waypoints.push(node);
+      }
+    }
+    folders.sort(compareByName);
+    waypoints.sort(compareByName);
+    return { folders, waypoints };
+  },
+  countVisibleChildren(folderId, playerIsAdmin) {
+    const { folders, waypoints } = WaypointManager.listChildren(folderId, playerIsAdmin);
+    return folders.length + waypoints.length;
+  },
+  search(keyword, playerIsAdmin) {
+    const store = WaypointStorage.load();
+    const query = keyword.trim().toLowerCase();
+    const folders = [];
+    const waypoints = [];
+    for (const node of Object.values(store.nodes)) {
+      if (!canAccessInStore(store, node.id, playerIsAdmin)) continue;
+      const fullPath = buildPathInStore(store, node.id).toLowerCase();
+      const matched = !query || node.name.toLowerCase().includes(query) || fullPath.includes(query) || node.type === "waypoint" && node.description.toLowerCase().includes(query);
+      if (!matched) continue;
+      if (node.type === "folder") {
+        folders.push(node);
+      } else {
+        waypoints.push(node);
+      }
+    }
+    const byPath = (a, b) => buildPathInStore(store, a.id).localeCompare(buildPathInStore(store, b.id));
+    folders.sort(byPath);
+    waypoints.sort(byPath);
+    return { folders, waypoints };
+  },
+  countDescendants(folderId) {
+    const store = WaypointStorage.load();
+    const childrenByParent = /* @__PURE__ */ new Map();
+    for (const node of Object.values(store.nodes)) {
+      if (node.parentId === null) continue;
+      const list = childrenByParent.get(node.parentId);
+      if (list) list.push(node);
+      else childrenByParent.set(node.parentId, [node]);
+    }
+    let folders = 0;
+    let waypoints = 0;
+    const stack = [folderId];
+    const visited = /* @__PURE__ */ new Set([folderId]);
+    while (stack.length > 0) {
+      const currentId = stack.pop();
+      const children = childrenByParent.get(currentId);
+      if (!children) continue;
+      for (const child of children) {
+        if (visited.has(child.id)) continue;
+        visited.add(child.id);
+        if (child.type === "folder") {
+          folders++;
+          stack.push(child.id);
+        } else {
+          waypoints++;
+        }
+      }
+    }
+    return { folders, waypoints };
+  },
+  getValidMoveTargets(nodeId) {
+    const store = WaypointStorage.load();
+    const node = store.nodes[nodeId];
+    if (!node) return [];
+    const targets = [];
+    if (node.parentId !== null) {
+      targets.push({ id: null, path: "/" });
+    }
+    const folderTargets = [];
+    for (const candidate of Object.values(store.nodes)) {
+      if (candidate.type !== "folder") continue;
+      if (candidate.id === nodeId) continue;
+      if (candidate.id === node.parentId) continue;
+      if (node.type === "folder" && isDescendantOf(store, candidate.id, nodeId)) continue;
+      folderTargets.push({ id: candidate.id, path: buildPathInStore(store, candidate.id) });
+    }
+    folderTargets.sort((a, b) => a.path.localeCompare(b.path));
+    return [...targets, ...folderTargets];
+  },
+  createFolder(parentId, rawName, permission, createdBy) {
+    const nameResult = validateNodeName(rawName);
+    if (!nameResult.ok) return nameResult;
+    const store = WaypointStorage.load();
+    if (parentId !== null) {
+      const parent = store.nodes[parentId];
+      if (!parent || parent.type !== "folder") {
+        return { ok: false, error: "Parent folder does not exist." };
+      }
+    }
+    if (hasDuplicateSibling(store, parentId, nameResult.name)) {
+      return { ok: false, error: `An entry named "${nameResult.name}" already exists here.` };
+    }
+    const node = {
+      id: `n${store.nextId++}`,
+      type: "folder",
+      name: nameResult.name,
+      parentId,
+      permission,
+      createdAt: Date.now(),
+      createdBy
+    };
+    store.nodes[node.id] = node;
+    WaypointStorage.save(store);
+    return { ok: true, node };
+  },
+  createWaypoint(parentId, rawName, dimensionId, location, rotation, description, permission, createdBy) {
+    const nameResult = validateNodeName(rawName);
+    if (!nameResult.ok) return nameResult;
+    const store = WaypointStorage.load();
+    if (parentId !== null) {
+      const parent = store.nodes[parentId];
+      if (!parent || parent.type !== "folder") {
+        return { ok: false, error: "Parent folder does not exist." };
+      }
+    }
+    if (hasDuplicateSibling(store, parentId, nameResult.name)) {
+      return { ok: false, error: `An entry named "${nameResult.name}" already exists here.` };
+    }
+    const node = {
+      id: `n${store.nextId++}`,
+      type: "waypoint",
+      name: nameResult.name,
+      parentId,
+      permission,
+      dimensionId,
+      location: {
+        x: roundCoord(location.x),
+        y: roundCoord(location.y),
+        z: roundCoord(location.z)
+      },
+      rotation: {
+        x: roundRot(rotation.x),
+        y: roundRot(rotation.y)
+      },
+      description: sanitizeDescription(description),
+      createdAt: Date.now(),
+      createdBy
+    };
+    store.nodes[node.id] = node;
+    WaypointStorage.save(store);
+    return { ok: true, node };
+  },
+  ensureFolderPath(segments, leafPermission, createdBy) {
+    if (segments.length === 0) {
+      return { ok: true, folderId: null, createdCount: 0 };
+    }
+    const store = WaypointStorage.load();
+    let currentParentId = null;
+    let createdCount = 0;
+    for (let i = 0; i < segments.length; i++) {
+      const nameResult = validateNodeName(segments[i]);
+      if (!nameResult.ok) return nameResult;
+      const existing = Object.values(store.nodes).find(
+        (node) => node.parentId === currentParentId && node.name.toLowerCase() === nameResult.name.toLowerCase()
+      );
+      if (existing) {
+        if (existing.type !== "folder") {
+          return {
+            ok: false,
+            error: `Cannot create folder "${nameResult.name}": a waypoint with that name exists.`
+          };
+        }
+        currentParentId = existing.id;
+        continue;
+      }
+      const perm = i === segments.length - 1 ? leafPermission : "any";
+      const folder = {
+        id: `n${store.nextId++}`,
+        type: "folder",
+        name: nameResult.name,
+        parentId: currentParentId,
+        permission: perm,
+        createdAt: Date.now(),
+        createdBy
+      };
+      store.nodes[folder.id] = folder;
+      currentParentId = folder.id;
+      createdCount++;
+    }
+    if (createdCount > 0) {
+      WaypointStorage.save(store);
+    }
+    return { ok: true, folderId: currentParentId, createdCount };
+  },
+  updateFolder(id, patch) {
+    const store = WaypointStorage.load();
+    const node = store.nodes[id];
+    if (!node || node.type !== "folder") {
+      return { ok: false, error: "Folder not found." };
+    }
+    if (patch.name !== void 0) {
+      const nameResult = validateNodeName(patch.name);
+      if (!nameResult.ok) return nameResult;
+      if (hasDuplicateSibling(store, node.parentId, nameResult.name, node.id)) {
+        return { ok: false, error: `An entry named "${nameResult.name}" already exists here.` };
+      }
+      node.name = nameResult.name;
+    }
+    if (patch.permission !== void 0) {
+      node.permission = patch.permission;
+    }
+    WaypointStorage.save(store);
+    return { ok: true, node };
+  },
+  updateWaypoint(id, patch) {
+    const store = WaypointStorage.load();
+    const node = store.nodes[id];
+    if (!node || node.type !== "waypoint") {
+      return { ok: false, error: "Waypoint not found." };
+    }
+    if (patch.name !== void 0) {
+      const nameResult = validateNodeName(patch.name);
+      if (!nameResult.ok) return nameResult;
+      if (hasDuplicateSibling(store, node.parentId, nameResult.name, node.id)) {
+        return { ok: false, error: `An entry named "${nameResult.name}" already exists here.` };
+      }
+      node.name = nameResult.name;
+    }
+    if (patch.permission !== void 0) {
+      node.permission = patch.permission;
+    }
+    if (patch.description !== void 0) {
+      node.description = sanitizeDescription(patch.description);
+    }
+    if (patch.dimensionId !== void 0) {
+      node.dimensionId = patch.dimensionId;
+    }
+    if (patch.location !== void 0) {
+      node.location = {
+        x: roundCoord(patch.location.x),
+        y: roundCoord(patch.location.y),
+        z: roundCoord(patch.location.z)
+      };
+    }
+    if (patch.rotation !== void 0) {
+      node.rotation = {
+        x: roundRot(patch.rotation.x),
+        y: roundRot(patch.rotation.y)
+      };
+    }
+    WaypointStorage.save(store);
+    return { ok: true, node };
+  },
+  moveNode(nodeId, targetParentId) {
+    const store = WaypointStorage.load();
+    const node = store.nodes[nodeId];
+    if (!node) {
+      return { ok: false, error: "Entry not found." };
+    }
+    if (targetParentId !== null) {
+      const target = store.nodes[targetParentId];
+      if (!target || target.type !== "folder") {
+        return { ok: false, error: "Destination folder does not exist." };
+      }
+      if (targetParentId === nodeId) {
+        return { ok: false, error: "Cannot move a folder into itself." };
+      }
+      if (node.type === "folder" && isDescendantOf(store, targetParentId, nodeId)) {
+        return { ok: false, error: "Cannot move a folder into its own subfolder." };
+      }
+    }
+    if (node.parentId === targetParentId) {
+      return { ok: true, node };
+    }
+    if (hasDuplicateSibling(store, targetParentId, node.name, node.id)) {
+      return {
+        ok: false,
+        error: `An entry named "${node.name}" already exists in the destination folder.`
+      };
+    }
+    node.parentId = targetParentId;
+    WaypointStorage.save(store);
+    return { ok: true, node };
+  },
+  deleteNodeRecursive(nodeId) {
+    const store = WaypointStorage.load();
+    const rootNode = store.nodes[nodeId];
+    if (!rootNode) {
+      return { ok: false, error: "Entry not found." };
+    }
+    const toDelete = /* @__PURE__ */ new Set([nodeId]);
+    if (rootNode.type === "folder") {
+      const childrenByParent = /* @__PURE__ */ new Map();
+      for (const node of Object.values(store.nodes)) {
+        if (node.parentId === null) continue;
+        const list = childrenByParent.get(node.parentId);
+        if (list) list.push(node.id);
+        else childrenByParent.set(node.parentId, [node.id]);
+      }
+      const stack = [nodeId];
+      while (stack.length > 0) {
+        const currentId = stack.pop();
+        const children = childrenByParent.get(currentId);
+        if (!children) continue;
+        for (const childId of children) {
+          if (toDelete.has(childId)) continue;
+          toDelete.add(childId);
+          if (store.nodes[childId]?.type === "folder") {
+            stack.push(childId);
+          }
+        }
+      }
+    }
+    let deletedFolders = 0;
+    let deletedWaypoints = 0;
+    for (const id of toDelete) {
+      const node = store.nodes[id];
+      if (!node) continue;
+      if (node.type === "folder") deletedFolders++;
+      else deletedWaypoints++;
+      delete store.nodes[id];
+    }
+    WaypointStorage.save(store);
+    return { ok: true, deletedFolders, deletedWaypoints };
+  },
+  teleportToWaypoint(player, waypointId) {
+    if (!player.isValid) {
+      return { ok: false, error: "Player is no longer valid." };
+    }
+    const store = WaypointStorage.load();
+    const node = store.nodes[waypointId];
+    if (!node || node.type !== "waypoint") {
+      return { ok: false, error: "Waypoint not found." };
+    }
+    if (!canAccessInStore(store, node.id, WaypointManager.isAdmin(player))) {
+      return { ok: false, error: "You do not have permission to access this waypoint." };
+    }
+    try {
+      const dimension = world12.getDimension(node.dimensionId);
+      player.teleport(node.location, {
+        dimension,
+        rotation: node.rotation,
+        forceProvidedPositionOnDimensionChange: true
+      });
+      return { ok: true, waypoint: node };
+    } catch (err) {
+      Logger.warn(`[Waypoint] Failed to teleport to "${node.name}":`, err);
+      return { ok: false, error: String(err) };
+    }
+  }
+};
+
+// src/modules/Waypoint/form.ts
+var PERMISSION_VALUES = ["any", "admin"];
+var FOLDER_PERMISSION_ITEMS = [
+  { label: "Any (Everyone)", value: 0 },
+  { label: "Admin Only (locks subtree)", value: 1 }
+];
+var WAYPOINT_PERMISSION_ITEMS = [
+  { label: "Any (Everyone)", value: 0 },
+  { label: "Admin Only", value: 1 }
+];
+function formatWaypointLabel(wp, includePath) {
+  const dim = formatDimensionShort(wp.dimensionId);
+  const coords = `${Math.round(wp.location.x)}, ${Math.round(wp.location.y)}, ${Math.round(wp.location.z)}`;
+  const adminTag = wp.permission === "admin" ? " [ADMIN]" : "";
+  const title = includePath ? WaypointManager.getPath(wp.id) : wp.name;
+  return `[WP] ${title}
+${dim} (${coords})${adminTag}`;
+}
+function formatFolderLabel(folder, playerIsAdmin, includePath) {
+  const count = WaypointManager.countVisibleChildren(folder.id, playerIsAdmin);
+  const adminTag = folder.permission === "admin" ? " [ADMIN]" : "";
+  const title = includePath ? WaypointManager.getPath(folder.id) : folder.name;
+  return `[DIR] ${title} (${count})${adminTag}`;
+}
+var showExplorerForm = async (player, uiState, playerIsAdmin) => {
+  if (!player.isValid) return void 0;
+  if (uiState.currentFolderId !== null) {
+    const folder = WaypointManager.getNode(uiState.currentFolderId);
+    if (!folder || folder.type !== "folder" || !WaypointManager.canAccess(folder.id, playerIsAdmin)) {
+      uiState.currentFolderId = null;
+      uiState.page = 0;
+    }
+  }
+  const isSearching = uiState.searchQuery.trim().length > 0;
+  const quickTp = WaypointStorage.getQuickTp(player);
+  const { folders, waypoints } = isSearching ? WaypointManager.search(uiState.searchQuery, playerIsAdmin) : WaypointManager.listChildren(uiState.currentFolderId, playerIsAdmin);
+  const combined = [...folders, ...waypoints];
+  const totalPages = Math.max(1, Math.ceil(combined.length / FORM_PAGE_SIZE2));
+  const currentPage = Math.min(Math.max(0, uiState.page), totalPages - 1);
+  uiState.page = currentPage;
+  const pageItems = combined.slice(
+    currentPage * FORM_PAGE_SIZE2,
+    (currentPage + 1) * FORM_PAGE_SIZE2
+  );
+  const currentPath = WaypointManager.getPath(uiState.currentFolderId);
+  const form = new CustomForm5(player, "Waypoints");
+  const state = { action: void 0 };
+  const quickTpObs = new ObservableBoolean4(quickTp, { clientWritable: true });
+  const wpActionLabel = new ObservableString3(quickTp ? "Teleport" : "Open");
+  const quickTpListener = quickTpObs.subscribe((enabled) => {
+    WaypointStorage.setQuickTp(player, enabled);
+    wpActionLabel.setData(enabled ? "Teleport" : "Open");
+  });
+  form.label(isSearching ? `Search: "${uiState.searchQuery}"` : `Path: ${currentPath}`);
+  form.toggle("Quick TP", quickTpObs);
+  const searchObs = new ObservableString3(uiState.searchQuery, { clientWritable: true });
+  form.textField("Search (all folders)", searchObs);
+  if (isSearching) {
+    form.multiButtonRow([
+      {
+        label: "Search",
+        onClick: () => {
+          state.action = { type: "search", query: searchObs.getData() };
+          form.close();
+        }
+      },
+      {
+        label: "Clear",
+        onClick: () => {
+          state.action = { type: "clearSearch" };
+          form.close();
+        }
+      }
+    ]);
+  } else {
+    form.button("Search", () => {
+      state.action = { type: "search", query: searchObs.getData() };
+      form.close();
+    });
+  }
+  if (playerIsAdmin && !isSearching) {
+    form.multiButtonRow([
+      {
+        label: "+ Waypoint",
+        onClick: () => {
+          state.action = { type: "createWaypoint" };
+          form.close();
+        }
+      },
+      {
+        label: "+ Folder",
+        onClick: () => {
+          state.action = { type: "createFolder" };
+          form.close();
+        }
+      }
+    ]);
+    if (uiState.currentFolderId !== null) {
+      form.button("Manage Folder", () => {
+        state.action = { type: "manageFolder" };
+        form.close();
+      });
+    }
+  }
+  form.divider();
+  if (!isSearching && uiState.currentFolderId !== null) {
+    form.button(".. (Up)", () => {
+      state.action = { type: "parentFolder" };
+      form.close();
+    });
+  }
+  form.header(`${combined.length} items (Page ${currentPage + 1}/${totalPages})`);
+  if (pageItems.length === 0) {
+    form.label(isSearching ? "No matching entries." : "Empty folder.");
+  } else {
+    for (let i = 0; i < pageItems.length; i++) {
+      if (i > 0) {
+        form.divider();
+      }
+      const item = pageItems[i];
+      if (item.type === "folder") {
+        form.label(formatFolderLabel(item, playerIsAdmin, isSearching));
+        form.button("Open", () => {
+          state.action = { type: "openFolder", folderId: item.id };
+          form.close();
+        });
+      } else {
+        form.label(formatWaypointLabel(item, isSearching));
+        form.button(wpActionLabel, () => {
+          state.action = { type: "openWaypoint", waypointId: item.id };
+          form.close();
+        });
+      }
+    }
+  }
+  if (totalPages > 1) {
+    form.divider();
+    form.multiButtonRow([
+      {
+        label: "Prev",
+        onClick: () => {
+          state.action = { type: "page", page: currentPage - 1 };
+          form.close();
+        },
+        options: { disabled: currentPage <= 0 }
+      },
+      {
+        label: "Next",
+        onClick: () => {
+          state.action = { type: "page", page: currentPage + 1 };
+          form.close();
+        },
+        options: { disabled: currentPage >= totalPages - 1 }
+      }
+    ]);
+  }
+  form.closeButton();
+  let closedReason;
+  try {
+    closedReason = await form.show();
+  } catch (err) {
+    Logger.warn("[Waypoint] Failed to show explorer form:", err);
+    return void 0;
+  } finally {
+    quickTpObs.unsubscribe(quickTpListener);
+  }
+  if (closedReason === DataDrivenScreenClosedReason4.UserBusy || !player.isValid) {
+    return void 0;
+  }
+  return state.action;
+};
+var showWaypointDetailForm = async (player, waypointId, playerIsAdmin) => {
+  if (!player.isValid) return "exit";
+  const node = WaypointManager.getNode(waypointId);
+  if (!node || node.type !== "waypoint" || !WaypointManager.canAccess(node.id, playerIsAdmin)) {
+    return "back";
+  }
+  const fullPath = WaypointManager.getPath(node.id);
+  const effectivePerm = WaypointManager.getEffectivePermission(node.id);
+  const permText = effectivePerm === "admin" && node.permission === "any" ? "any (inherited: admin)" : node.permission;
+  const form = new CustomForm5(player, node.name);
+  const state = { action: "exit" };
+  form.label(`Path: ${fullPath}`);
+  form.label(`Dimension: ${formatDimensionShort(node.dimensionId)}`);
+  form.label(`Pos: ${node.location.x}, ${node.location.y}, ${node.location.z}`);
+  form.label(`Rot: pitch ${node.rotation.x}, yaw ${node.rotation.y}`);
+  form.label(`Permission: ${permText}`);
+  if (node.description.length > 0) {
+    form.label(`Note: ${node.description}`);
+  }
+  form.label(`Created by: ${node.createdBy}`);
+  form.divider();
+  form.button("Teleport", () => {
+    state.action = "teleport";
+    form.close();
+  });
+  if (playerIsAdmin) {
+    form.multiButtonRow([
+      {
+        label: "Edit",
+        onClick: () => {
+          state.action = "edit";
+          form.close();
+        }
+      },
+      {
+        label: "Move",
+        onClick: () => {
+          state.action = "move";
+          form.close();
+        }
+      }
+    ]);
+    form.multiButtonRow([
+      {
+        label: "Delete",
+        onClick: () => {
+          state.action = "delete";
+          form.close();
+        }
+      },
+      {
+        label: "Back",
+        onClick: () => {
+          state.action = "back";
+          form.close();
+        }
+      }
+    ]);
+  } else {
+    form.button("Back", () => {
+      state.action = "back";
+      form.close();
+    });
+  }
+  let closedReason;
+  try {
+    closedReason = await form.show();
+  } catch (err) {
+    Logger.warn(`[Waypoint] Failed to show detail form for "${node.name}":`, err);
+    return "exit";
+  }
+  if (closedReason === DataDrivenScreenClosedReason4.UserBusy || !player.isValid) {
+    return "exit";
+  }
+  return state.action;
+};
+var showWaypointEditorForm = async (player, parentId, existing) => {
+  if (!player.isValid) return "exit";
+  const isEdit = existing !== void 0;
+  const form = new CustomForm5(player, isEdit ? `Edit: ${existing.name}` : "New Waypoint");
+  const state = { action: "exit" };
+  const nameObs = new ObservableString3(existing?.name ?? "", { clientWritable: true });
+  const descObs = new ObservableString3(existing?.description ?? "", { clientWritable: true });
+  const permObs = new ObservableNumber4(
+    existing?.permission === "admin" ? 1 : 0,
+    { clientWritable: true }
+  );
+  const updatePosObs = new ObservableBoolean4(false, { clientWritable: true });
+  form.label(
+    isEdit ? `Path: ${WaypointManager.getPath(existing.id)}` : `Folder: ${WaypointManager.getPath(parentId)}`
+  );
+  form.textField("Name", nameObs);
+  form.textField("Note (optional)", descObs);
+  form.dropdown("Permission", permObs, WAYPOINT_PERMISSION_ITEMS);
+  if (isEdit) {
+    form.toggle("Update Pos & Rot to Current", updatePosObs);
+  } else {
+    form.label(
+      `Pos: ${formatDimensionShort(player.dimension.id)} (${Math.round(player.location.x)}, ${Math.round(player.location.y)}, ${Math.round(player.location.z)})`
+    );
+  }
+  form.multiButtonRow([
+    {
+      label: "Save",
+      onClick: () => {
+        state.action = "save";
+        form.close();
+      }
+    },
+    {
+      label: "Cancel",
+      onClick: () => {
+        state.action = "cancel";
+        form.close();
+      }
+    }
+  ]);
+  let closedReason;
+  try {
+    closedReason = await form.show();
+  } catch (err) {
+    Logger.warn("[Waypoint] Failed to show waypoint editor:", err);
+    return "exit";
+  }
+  if (closedReason === DataDrivenScreenClosedReason4.UserBusy || !player.isValid) {
+    return "exit";
+  }
+  if (state.action === "save") {
+    const permission = PERMISSION_VALUES[permObs.getData()] ?? "any";
+    const result = isEdit ? WaypointManager.updateWaypoint(existing.id, {
+      name: nameObs.getData(),
+      description: descObs.getData(),
+      permission,
+      ...updatePosObs.getData() ? {
+        dimensionId: player.dimension.id,
+        location: player.location,
+        rotation: player.getRotation()
+      } : {}
+    }) : WaypointManager.createWaypoint(
+      parentId,
+      nameObs.getData(),
+      player.dimension.id,
+      player.location,
+      player.getRotation(),
+      descObs.getData(),
+      permission,
+      player.name
+    );
+    if (result.ok) {
+      player.sendMessage(
+        messageBuilder(
+          `${isEdit ? "Updated" : "Created"} waypoint "${WaypointManager.getPath(result.node.id)}".`,
+          "Waypoint"
+        )
+      );
+      return "saved";
+    }
+    player.sendMessage(messageBuilder(result.error, "Waypoint"));
+    return "cancel";
+  }
+  return state.action === "cancel" ? "cancel" : "exit";
+};
+var showFolderEditorForm = async (player, parentId, existing) => {
+  if (!player.isValid) return "exit";
+  const isEdit = existing !== void 0;
+  const form = new CustomForm5(player, isEdit ? `Edit Folder: ${existing.name}` : "New Folder");
+  const state = { action: "exit" };
+  const nameObs = new ObservableString3(existing?.name ?? "", { clientWritable: true });
+  const permObs = new ObservableNumber4(
+    existing?.permission === "admin" ? 1 : 0,
+    { clientWritable: true }
+  );
+  form.label(
+    isEdit ? `Path: ${WaypointManager.getPath(existing.id)}` : `Parent: ${WaypointManager.getPath(parentId)}`
+  );
+  form.textField("Folder Name", nameObs);
+  form.dropdown("Permission", permObs, FOLDER_PERMISSION_ITEMS);
+  form.multiButtonRow([
+    {
+      label: "Save",
+      onClick: () => {
+        state.action = "save";
+        form.close();
+      }
+    },
+    {
+      label: "Cancel",
+      onClick: () => {
+        state.action = "cancel";
+        form.close();
+      }
+    }
+  ]);
+  let closedReason;
+  try {
+    closedReason = await form.show();
+  } catch (err) {
+    Logger.warn("[Waypoint] Failed to show folder editor:", err);
+    return "exit";
+  }
+  if (closedReason === DataDrivenScreenClosedReason4.UserBusy || !player.isValid) {
+    return "exit";
+  }
+  if (state.action === "save") {
+    const permission = PERMISSION_VALUES[permObs.getData()] ?? "any";
+    const result = isEdit ? WaypointManager.updateFolder(existing.id, {
+      name: nameObs.getData(),
+      permission
+    }) : WaypointManager.createFolder(parentId, nameObs.getData(), permission, player.name);
+    if (result.ok) {
+      player.sendMessage(
+        messageBuilder(
+          `${isEdit ? "Updated" : "Created"} folder "${WaypointManager.getPath(result.node.id)}".`,
+          "Waypoint"
+        )
+      );
+      return "saved";
+    }
+    player.sendMessage(messageBuilder(result.error, "Waypoint"));
+    return "cancel";
+  }
+  return state.action === "cancel" ? "cancel" : "exit";
+};
+var showFolderManageForm = async (player, folderId) => {
+  if (!player.isValid) return "exit";
+  const node = WaypointManager.getNode(folderId);
+  if (!node || node.type !== "folder") return "back";
+  const descendants = WaypointManager.countDescendants(folderId);
+  const effectivePerm = WaypointManager.getEffectivePermission(folderId);
+  const permText = effectivePerm === "admin" && node.permission === "any" ? "any (inherited: admin)" : node.permission;
+  const form = new CustomForm5(player, `Folder: ${node.name}`);
+  const state = { action: "exit" };
+  form.label(`Path: ${WaypointManager.getPath(folderId)}`);
+  form.label(`Permission: ${permText}`);
+  form.label(`Contains: ${descendants.folders} folder(s), ${descendants.waypoints} waypoint(s)`);
+  form.divider();
+  form.button("Edit", () => {
+    state.action = "edit";
+    form.close();
+  });
+  form.button("Move", () => {
+    state.action = "move";
+    form.close();
+  });
+  form.multiButtonRow([
+    {
+      label: "Delete",
+      onClick: () => {
+        state.action = "delete";
+        form.close();
+      }
+    },
+    {
+      label: "Back",
+      onClick: () => {
+        state.action = "back";
+        form.close();
+      }
+    }
+  ]);
+  let closedReason;
+  try {
+    closedReason = await form.show();
+  } catch (err) {
+    Logger.warn("[Waypoint] Failed to show folder manage form:", err);
+    return "exit";
+  }
+  if (closedReason === DataDrivenScreenClosedReason4.UserBusy || !player.isValid) {
+    return "exit";
+  }
+  return state.action;
+};
+var showMoveNodeForm = async (player, nodeId) => {
+  if (!player.isValid) return "exit";
+  const node = WaypointManager.getNode(nodeId);
+  if (!node) return "cancel";
+  const targets = WaypointManager.getValidMoveTargets(nodeId);
+  if (targets.length === 0) {
+    player.sendMessage(messageBuilder("No other folders available.", "Waypoint"));
+    return "cancel";
+  }
+  const targetItems = targets.map((t, index) => ({
+    label: t.path,
+    value: index
+  }));
+  const targetObs = new ObservableNumber4(0, { clientWritable: true });
+  const form = new CustomForm5(player, `Move: ${node.name}`);
+  const state = { action: "exit" };
+  form.label(`Current: ${WaypointManager.getPath(node.id)}`);
+  form.dropdown("Destination", targetObs, targetItems);
+  form.multiButtonRow([
+    {
+      label: "Move",
+      onClick: () => {
+        state.action = "move";
+        form.close();
+      }
+    },
+    {
+      label: "Cancel",
+      onClick: () => {
+        state.action = "cancel";
+        form.close();
+      }
+    }
+  ]);
+  let closedReason;
+  try {
+    closedReason = await form.show();
+  } catch (err) {
+    Logger.warn("[Waypoint] Failed to show move form:", err);
+    return "exit";
+  }
+  if (closedReason === DataDrivenScreenClosedReason4.UserBusy || !player.isValid) {
+    return "exit";
+  }
+  if (state.action === "cancel") return "cancel";
+  if (state.action === "exit") return "exit";
+  const selectedTarget = targets[targetObs.getData()];
+  if (!selectedTarget) return "cancel";
+  const moveResult = WaypointManager.moveNode(nodeId, selectedTarget.id);
+  if (moveResult.ok) {
+    player.sendMessage(
+      messageBuilder(`Moved to "${WaypointManager.getPath(moveResult.node.id)}".`, "Waypoint")
+    );
+    return "moved";
+  }
+  player.sendMessage(messageBuilder(moveResult.error, "Waypoint"));
+  return "cancel";
+};
+var confirmDeleteNode = async (player, node) => {
+  if (!player.isValid) return false;
+  const fullPath = WaypointManager.getPath(node.id);
+  let body;
+  if (node.type === "folder") {
+    const counts = WaypointManager.countDescendants(node.id);
+    const total = counts.folders + counts.waypoints;
+    body = total > 0 ? `Delete folder "${fullPath}"?
+Contains: ${counts.folders} folder(s), ${counts.waypoints} waypoint(s).
+All contents will be permanently deleted.` : `Delete empty folder "${fullPath}"?`;
+  } else {
+    body = `Delete waypoint "${fullPath}"?`;
+  }
+  let res;
+  try {
+    res = await new MessageBox3(player, "Confirm Delete", {
+      showHorizontalButtons: true
+    }).body(body).button1("Delete").button2("Cancel").show();
+  } catch (err) {
+    Logger.warn("[Waypoint] Failed to show delete confirmation:", err);
+    return false;
+  }
+  if (res.closeReason === DataDrivenScreenClosedReason4.UserBusy || !player.isValid) {
+    return false;
+  }
+  return res.selection === 0;
+};
+var waypointForm = async (player, initialFolderId = null) => {
+  const uiState = {
+    currentFolderId: initialFolderId,
+    searchQuery: "",
+    page: 0
+  };
+  while (player.isValid) {
+    const playerIsAdmin = WaypointManager.isAdmin(player);
+    const action = await showExplorerForm(player, uiState, playerIsAdmin);
+    if (!action || !player.isValid) return;
+    if (action.type === "search") {
+      uiState.searchQuery = action.query.trim();
+      uiState.page = 0;
+      await system21.waitTicks(1);
+      continue;
+    }
+    if (action.type === "clearSearch") {
+      uiState.searchQuery = "";
+      uiState.page = 0;
+      await system21.waitTicks(1);
+      continue;
+    }
+    if (action.type === "page") {
+      uiState.page = action.page;
+      await system21.waitTicks(1);
+      continue;
+    }
+    if (action.type === "parentFolder") {
+      const current = uiState.currentFolderId !== null ? WaypointManager.getNode(uiState.currentFolderId) : void 0;
+      uiState.currentFolderId = current?.parentId ?? null;
+      uiState.page = 0;
+      await system21.waitTicks(1);
+      continue;
+    }
+    if (action.type === "openFolder") {
+      uiState.currentFolderId = action.folderId;
+      uiState.searchQuery = "";
+      uiState.page = 0;
+      await system21.waitTicks(1);
+      continue;
+    }
+    if (action.type === "openWaypoint") {
+      if (WaypointStorage.getQuickTp(player)) {
+        const tpRes = WaypointManager.teleportToWaypoint(player, action.waypointId);
+        if (tpRes.ok) {
+          player.sendMessage(
+            messageBuilder(`Teleported to "${WaypointManager.getPath(tpRes.waypoint.id)}".`, "Waypoint")
+          );
+        } else {
+          player.sendMessage(messageBuilder(tpRes.error, "Waypoint"));
+        }
+        return;
+      }
+      await system21.waitTicks(1);
+      if (!player.isValid) return;
+      let stayInDetail = true;
+      while (stayInDetail && player.isValid) {
+        const detailAction = await showWaypointDetailForm(
+          player,
+          action.waypointId,
+          WaypointManager.isAdmin(player)
+        );
+        if (detailAction === "exit" || !player.isValid) return;
+        if (detailAction === "back") {
+          stayInDetail = false;
+          await system21.waitTicks(1);
+          break;
+        }
+        if (detailAction === "teleport") {
+          const tpRes = WaypointManager.teleportToWaypoint(player, action.waypointId);
+          if (tpRes.ok) {
+            player.sendMessage(
+              messageBuilder(
+                `Teleported to "${WaypointManager.getPath(tpRes.waypoint.id)}".`,
+                "Waypoint"
+              )
+            );
+          } else {
+            player.sendMessage(messageBuilder(tpRes.error, "Waypoint"));
+          }
+          return;
+        }
+        if (!WaypointManager.isAdmin(player)) {
+          stayInDetail = false;
+          break;
+        }
+        if (detailAction === "edit") {
+          const wp = WaypointManager.getNode(action.waypointId);
+          if (!wp || wp.type !== "waypoint") break;
+          await system21.waitTicks(1);
+          if (!player.isValid) return;
+          const editRes = await showWaypointEditorForm(player, wp.parentId, wp);
+          if (editRes === "exit" || !player.isValid) return;
+          await system21.waitTicks(1);
+          continue;
+        }
+        if (detailAction === "move") {
+          await system21.waitTicks(1);
+          if (!player.isValid) return;
+          const moveRes = await showMoveNodeForm(player, action.waypointId);
+          if (moveRes === "exit" || !player.isValid) return;
+          await system21.waitTicks(1);
+          continue;
+        }
+        if (detailAction === "delete") {
+          const wp = WaypointManager.getNode(action.waypointId);
+          if (!wp || wp.type !== "waypoint") break;
+          await system21.waitTicks(1);
+          if (!player.isValid) return;
+          const confirmed = await confirmDeleteNode(player, wp);
+          if (confirmed && player.isValid) {
+            const delRes = WaypointManager.deleteNodeRecursive(wp.id);
+            if (delRes.ok) {
+              player.sendMessage(messageBuilder(`Deleted waypoint "${wp.name}".`, "Waypoint"));
+            } else {
+              player.sendMessage(messageBuilder(delRes.error, "Waypoint"));
+            }
+            stayInDetail = false;
+          }
+          await system21.waitTicks(1);
+        }
+      }
+      continue;
+    }
+    if (!playerIsAdmin) {
+      await system21.waitTicks(1);
+      continue;
+    }
+    if (action.type === "createWaypoint") {
+      await system21.waitTicks(1);
+      if (!player.isValid) return;
+      const res = await showWaypointEditorForm(player, uiState.currentFolderId);
+      if (res === "exit" || !player.isValid) return;
+      await system21.waitTicks(1);
+      continue;
+    }
+    if (action.type === "createFolder") {
+      await system21.waitTicks(1);
+      if (!player.isValid) return;
+      const res = await showFolderEditorForm(player, uiState.currentFolderId);
+      if (res === "exit" || !player.isValid) return;
+      await system21.waitTicks(1);
+      continue;
+    }
+    if (action.type === "manageFolder" && uiState.currentFolderId !== null) {
+      const folderId = uiState.currentFolderId;
+      await system21.waitTicks(1);
+      if (!player.isValid) return;
+      const manageAction = await showFolderManageForm(player, folderId);
+      if (manageAction === "exit" || !player.isValid) return;
+      if (manageAction === "back") {
+        await system21.waitTicks(1);
+        continue;
+      }
+      if (manageAction === "edit") {
+        const folder = WaypointManager.getNode(folderId);
+        if (folder && folder.type === "folder") {
+          await system21.waitTicks(1);
+          if (!player.isValid) return;
+          const editRes = await showFolderEditorForm(player, folder.parentId, folder);
+          if (editRes === "exit" || !player.isValid) return;
+        }
+        await system21.waitTicks(1);
+        continue;
+      }
+      if (manageAction === "move") {
+        await system21.waitTicks(1);
+        if (!player.isValid) return;
+        const moveRes = await showMoveNodeForm(player, folderId);
+        if (moveRes === "exit" || !player.isValid) return;
+        await system21.waitTicks(1);
+        continue;
+      }
+      if (manageAction === "delete") {
+        const folder = WaypointManager.getNode(folderId);
+        if (folder && folder.type === "folder") {
+          const parentId = folder.parentId;
+          await system21.waitTicks(1);
+          if (!player.isValid) return;
+          const confirmed = await confirmDeleteNode(player, folder);
+          if (confirmed && player.isValid) {
+            const delRes = WaypointManager.deleteNodeRecursive(folder.id);
+            if (delRes.ok) {
+              player.sendMessage(
+                messageBuilder(
+                  `Deleted folder "${folder.name}" (${delRes.deletedFolders} folder(s), ${delRes.deletedWaypoints} waypoint(s)).`,
+                  "Waypoint"
+                )
+              );
+              uiState.currentFolderId = parentId;
+              uiState.page = 0;
+            } else {
+              player.sendMessage(messageBuilder(delRes.error, "Waypoint"));
+            }
+          }
+        }
+        await system21.waitTicks(1);
+      }
+    }
+  }
+};
+mainFormManager.register({
+  title: "Waypoints",
+  requiredPermissionLevel: CommandPermissionLevel13.Any,
+  callback: (player) => waypointForm(player),
+  active: true
+});
+
+// src/modules/Waypoint/commands.ts
+new CustomCommandBuilder().setName("waypoint").setDescription("Manage global waypoints and folders").setPermissionLevel(CommandPermissionLevel14.Any).enum("waypointaction", ["form", "tp", "add", "mkdir", "list", "rm"], true).string("path", true).enum("waypointperm", ["any", "admin"], true).handler((origin, rawAction, rawPath, rawPerm) => {
+  if (!(origin.sourceEntity instanceof Player17)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+  }
+  const player = origin.sourceEntity;
+  const playerIsAdmin = WaypointManager.isAdmin(player);
+  const action = typeof rawAction === "string" ? rawAction : "form";
+  const pathArg = typeof rawPath === "string" ? rawPath : "";
+  const permission = rawPerm === "admin" ? "admin" : "any";
+  if (action === "form") {
+    system22.run(() => {
+      if (!player.isValid) return;
+      let initialFolderId = null;
+      if (pathArg.trim().length > 0) {
+        const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
+        if (resolved.ok && resolved.node?.type === "folder") {
+          initialFolderId = resolved.node.id;
+        }
+      }
+      void waypointForm(player, initialFolderId);
+    });
+    return CustomCommandBuilder.success();
+  }
+  if (action === "list") {
+    system22.run(() => {
+      if (!player.isValid) return;
+      const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
+      if (!resolved.ok) {
+        player.sendMessage(messageBuilder(resolved.error, "Waypoint"));
+        return;
+      }
+      if (resolved.node !== null && resolved.node.type !== "folder") {
+        player.sendMessage(messageBuilder("Specified path is not a folder.", "Waypoint"));
+        return;
+      }
+      const folderId = resolved.node?.id ?? null;
+      const { folders, waypoints } = WaypointManager.listChildren(folderId, playerIsAdmin);
+      const lines = [`Path: ${WaypointManager.getPath(folderId)} (${folders.length} dir, ${waypoints.length} wp)`];
+      const items = [
+        ...folders.map(
+          (f) => `  [DIR] ${f.name} (${WaypointManager.countVisibleChildren(f.id, playerIsAdmin)})${f.permission === "admin" ? " [ADMIN]" : ""}`
+        ),
+        ...waypoints.map(
+          (w) => `  [WP] ${w.name} (${formatDimensionShort(w.dimensionId)} ${Math.round(w.location.x)}, ${Math.round(w.location.y)}, ${Math.round(w.location.z)})${w.permission === "admin" ? " [ADMIN]" : ""}`
+        )
+      ];
+      if (items.length === 0) {
+        lines.push("  (empty)");
+      } else {
+        const shown = items.slice(0, CHAT_PAGE_SIZE2);
+        lines.push(...shown);
+        if (items.length > CHAT_PAGE_SIZE2) {
+          lines.push(`  ...and ${items.length - CHAT_PAGE_SIZE2} more (use /waypoint form to browse)`);
+        }
+      }
+      player.sendMessage(messageBuilder(lines.join("\n"), "Waypoint"));
+    });
+    return CustomCommandBuilder.success();
+  }
+  if (action === "tp") {
+    if (!pathArg.trim()) {
+      return CustomCommandBuilder.failure("Path is required for tp.");
+    }
+    system22.run(() => {
+      if (!player.isValid) return;
+      const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
+      if (!resolved.ok) {
+        player.sendMessage(messageBuilder(resolved.error, "Waypoint"));
+        return;
+      }
+      if (!resolved.node || resolved.node.type !== "waypoint") {
+        player.sendMessage(messageBuilder("Specified path is not a waypoint.", "Waypoint"));
+        return;
+      }
+      const tpRes = WaypointManager.teleportToWaypoint(player, resolved.node.id);
+      if (tpRes.ok) {
+        player.sendMessage(
+          messageBuilder(`Teleported to "${WaypointManager.getPath(tpRes.waypoint.id)}".`, "Waypoint")
+        );
+      } else {
+        player.sendMessage(messageBuilder(tpRes.error, "Waypoint"));
+      }
+    });
+    return CustomCommandBuilder.success();
+  }
+  if (!playerIsAdmin) {
+    return CustomCommandBuilder.failure("Admin permission is required for this action.");
+  }
+  if (action === "add") {
+    const parsed = WaypointManager.parsePathSegments(pathArg);
+    if (!parsed.ok) return CustomCommandBuilder.failure(parsed.error);
+    if (parsed.segments.length === 0) {
+      return CustomCommandBuilder.failure("Waypoint path is required for add.");
+    }
+    const leafName = parsed.segments[parsed.segments.length - 1];
+    const folderSegments = parsed.segments.slice(0, -1);
+    system22.run(() => {
+      if (!player.isValid) return;
+      const ensureRes = WaypointManager.ensureFolderPath(folderSegments, "any", player.name);
+      if (!ensureRes.ok) {
+        player.sendMessage(messageBuilder(ensureRes.error, "Waypoint"));
+        return;
+      }
+      const createRes = WaypointManager.createWaypoint(
+        ensureRes.folderId,
+        leafName,
+        player.dimension.id,
+        player.location,
+        player.getRotation(),
+        "",
+        permission,
+        player.name
+      );
+      if (createRes.ok) {
+        player.sendMessage(
+          messageBuilder(
+            `Created waypoint "${WaypointManager.getPath(createRes.node.id)}" [${permission}].`,
+            "Waypoint"
+          )
+        );
+      } else {
+        player.sendMessage(messageBuilder(createRes.error, "Waypoint"));
+      }
+    });
+    return CustomCommandBuilder.success();
+  }
+  if (action === "mkdir") {
+    const parsed = WaypointManager.parsePathSegments(pathArg);
+    if (!parsed.ok) return CustomCommandBuilder.failure(parsed.error);
+    if (parsed.segments.length === 0) {
+      return CustomCommandBuilder.failure("Folder path is required for mkdir.");
+    }
+    system22.run(() => {
+      if (!player.isValid) return;
+      const ensureRes = WaypointManager.ensureFolderPath(parsed.segments, permission, player.name);
+      if (!ensureRes.ok) {
+        player.sendMessage(messageBuilder(ensureRes.error, "Waypoint"));
+        return;
+      }
+      const fullPath = WaypointManager.getPath(ensureRes.folderId);
+      if (ensureRes.createdCount === 0) {
+        player.sendMessage(messageBuilder(`Folder "${fullPath}" already exists.`, "Waypoint"));
+      } else {
+        player.sendMessage(
+          messageBuilder(`Created folder "${fullPath}" [${permission}].`, "Waypoint")
+        );
+      }
+    });
+    return CustomCommandBuilder.success();
+  }
+  if (action === "rm") {
+    if (!pathArg.trim()) {
+      return CustomCommandBuilder.failure("Path is required for rm.");
+    }
+    system22.run(() => {
+      if (!player.isValid) return;
+      const resolved = WaypointManager.resolvePath(pathArg, true);
+      if (!resolved.ok) {
+        player.sendMessage(messageBuilder(resolved.error, "Waypoint"));
+        return;
+      }
+      if (!resolved.node) {
+        player.sendMessage(messageBuilder("Cannot delete the root folder.", "Waypoint"));
+        return;
+      }
+      const fullPath = WaypointManager.getPath(resolved.node.id);
+      const delRes = WaypointManager.deleteNodeRecursive(resolved.node.id);
+      if (delRes.ok) {
+        player.sendMessage(
+          messageBuilder(
+            `Deleted "${fullPath}" (${delRes.deletedFolders} folder(s), ${delRes.deletedWaypoints} waypoint(s)).`,
+            "Waypoint"
+          )
+        );
+      } else {
+        player.sendMessage(messageBuilder(delRes.error, "Waypoint"));
+      }
+    });
+    return CustomCommandBuilder.success();
+  }
+  return CustomCommandBuilder.failure(`Unknown action: ${action}`);
 }).register();
