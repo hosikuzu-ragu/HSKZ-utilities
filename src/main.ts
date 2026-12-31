@@ -25,3 +25,5 @@ import "./modules/StructureList/main.ts";
 import "./modules/Waypoint/main.ts";
 import "./modules/test.ts";
 import "./modules/InfoBar/main.ts";
+import "./modules/WorldBorder/main.ts";
+import "./modules/Moderation/main.ts";

@@ -9422,8 +9422,8 @@ function sanitizeSettings2(raw) {
 var InfoBarStorage = {
   get(player) {
     if (!player.isValid) return { ...DEFAULT_INFOBAR_SETTINGS };
-    const cached2 = cache3.get(player);
-    if (cached2) return cached2;
+    const cached4 = cache3.get(player);
+    if (cached4) return cached4;
     const raw = infoBarProp.get(player);
     let parsed;
     if (raw) {
@@ -9621,3 +9621,622 @@ var updateInfoBars = () => {
   }
 };
 TaskScheduler.register(updateInfoBars);
+
+// src/modules/WorldBorder/commands.ts
+import { CommandPermissionLevel as CommandPermissionLevel26, Player as Player21, system as system26 } from "@minecraft/server";
+
+// src/modules/WorldBorder/form.ts
+import { CommandPermissionLevel as CommandPermissionLevel25 } from "@minecraft/server";
+import {
+  CustomForm as CustomForm14,
+  ObservableBoolean as ObservableBoolean9,
+  ObservableNumber as ObservableNumber8,
+  ObservableString as ObservableString5
+} from "@minecraft/server-ui";
+
+// src/modules/WorldBorder/config.ts
+var WORLD_BORDER_CONFIG_KEY = "WORLD_BORDER_CONFIG";
+var WORLD_BORDER_CHECK_INTERVAL_TICKS = 4;
+var MIN_RADIUS = 10;
+var MAX_RADIUS = 1e6;
+var MIN_HARD_MARGIN = 5;
+var MAX_HARD_MARGIN = 500;
+var DEFAULT_WORLD_BORDER_SETTINGS = {
+  enabled: false,
+  shape: "circle",
+  centerX: 0,
+  centerZ: 0,
+  radius: 1e3,
+  hardMargin: 20,
+  exemptAdmins: true
+};
+
+// src/modules/WorldBorder/storage.ts
+import { world as world16 } from "@minecraft/server";
+var worldBorderProp = new WorldDynamicProperty(WORLD_BORDER_CONFIG_KEY, "string");
+var cached2 = null;
+function clampNumber(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+function sanitizeSettings3(raw) {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return { ...DEFAULT_WORLD_BORDER_SETTINGS };
+  }
+  const obj = raw;
+  const shape = obj.shape === "square" ? "square" : "circle";
+  const centerX = typeof obj.centerX === "number" && Number.isFinite(obj.centerX) ? obj.centerX : DEFAULT_WORLD_BORDER_SETTINGS.centerX;
+  const centerZ = typeof obj.centerZ === "number" && Number.isFinite(obj.centerZ) ? obj.centerZ : DEFAULT_WORLD_BORDER_SETTINGS.centerZ;
+  const radius = typeof obj.radius === "number" && Number.isFinite(obj.radius) ? clampNumber(obj.radius, MIN_RADIUS, MAX_RADIUS) : DEFAULT_WORLD_BORDER_SETTINGS.radius;
+  const hardMargin = typeof obj.hardMargin === "number" && Number.isFinite(obj.hardMargin) ? clampNumber(obj.hardMargin, MIN_HARD_MARGIN, MAX_HARD_MARGIN) : DEFAULT_WORLD_BORDER_SETTINGS.hardMargin;
+  return {
+    enabled: typeof obj.enabled === "boolean" ? obj.enabled : DEFAULT_WORLD_BORDER_SETTINGS.enabled,
+    shape,
+    centerX,
+    centerZ,
+    radius,
+    hardMargin,
+    exemptAdmins: typeof obj.exemptAdmins === "boolean" ? obj.exemptAdmins : DEFAULT_WORLD_BORDER_SETTINGS.exemptAdmins
+  };
+}
+var WorldBorderStorage = {
+  get() {
+    if (cached2) return cached2;
+    const raw = worldBorderProp.get(world16);
+    let parsed;
+    if (raw) {
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        parsed = void 0;
+      }
+    }
+    cached2 = sanitizeSettings3(parsed);
+    return cached2;
+  },
+  set(settings) {
+    const normalized = sanitizeSettings3(settings);
+    cached2 = normalized;
+    worldBorderProp.set(world16, JSON.stringify(normalized));
+    return normalized;
+  },
+  reset() {
+    const defaults = { ...DEFAULT_WORLD_BORDER_SETTINGS };
+    cached2 = defaults;
+    worldBorderProp.delete(world16);
+    return defaults;
+  }
+};
+
+// src/modules/WorldBorder/form.ts
+var SHAPE_VALUES = ["circle", "square"];
+var SHAPE_ITEMS = [
+  { label: "Circle", value: 0 },
+  { label: "Square", value: 1 }
+];
+var worldBorderForm = async (player) => {
+  if (!player.isValid) return;
+  const current = WorldBorderStorage.get();
+  const enabledObs = new ObservableBoolean9(current.enabled, { clientWritable: true });
+  const shapeObs = new ObservableNumber8(
+    Math.max(0, SHAPE_VALUES.indexOf(current.shape)),
+    { clientWritable: true }
+  );
+  const exemptAdminsObs = new ObservableBoolean9(current.exemptAdmins, {
+    clientWritable: true
+  });
+  const centerXObs = new ObservableString5(String(current.centerX), {
+    clientWritable: true
+  });
+  const centerZObs = new ObservableString5(String(current.centerZ), {
+    clientWritable: true
+  });
+  const radiusObs = new ObservableString5(String(current.radius), {
+    clientWritable: true
+  });
+  const hardMarginObs = new ObservableString5(String(current.hardMargin), {
+    clientWritable: true
+  });
+  const form = new CustomForm14(player, "World Border");
+  const state = { action: void 0 };
+  form.header("Status");
+  form.toggle("Enabled", enabledObs);
+  form.dropdown("Shape", shapeObs, SHAPE_ITEMS);
+  form.toggle("Exempt Admins", exemptAdminsObs);
+  form.divider();
+  form.header("Center");
+  form.textField("Center X", centerXObs);
+  form.textField("Center Z", centerZObs);
+  form.button("Use Current Center", () => {
+    if (!player.isValid) return;
+    centerXObs.setData(String(Math.round(player.location.x)));
+    centerZObs.setData(String(Math.round(player.location.z)));
+  });
+  form.divider();
+  form.header("Bounds");
+  form.textField(`Radius (${MIN_RADIUS}-${MAX_RADIUS})`, radiusObs);
+  form.textField(
+    `Teleport Margin (${MIN_HARD_MARGIN}-${MAX_HARD_MARGIN})`,
+    hardMarginObs
+  );
+  form.label(
+    indentLabel(
+      "Players outside the radius are pushed back; beyond the margin they are teleported inside."
+    )
+  );
+  addTwoButtonRow(
+    form,
+    "Save",
+    () => {
+      state.action = "save";
+    },
+    "Reset",
+    () => {
+      state.action = "reset";
+    }
+  );
+  form.closeButton();
+  const closedReason = await showCustomForm(player, form, "WorldBorder");
+  if (closedReason === void 0) return;
+  if (state.action === "reset") {
+    WorldBorderStorage.reset();
+    player.sendMessage(
+      messageBuilder("World border settings reset to defaults.", "WorldBorder")
+    );
+    return;
+  }
+  if (state.action !== "save") return;
+  const centerX = parseFiniteNumber(centerXObs.getData());
+  const centerZ = parseFiniteNumber(centerZObs.getData());
+  const radius = parseFiniteNumber(radiusObs.getData());
+  const hardMargin = parseFiniteNumber(hardMarginObs.getData());
+  if (centerX === void 0 || centerZ === void 0 || radius === void 0 || hardMargin === void 0) {
+    player.sendMessage(
+      messageBuilder("Invalid number input. Settings were not saved.", "WorldBorder")
+    );
+    return;
+  }
+  const shapeIndex = Math.round(shapeObs.getData());
+  const shape = SHAPE_VALUES[shapeIndex] ?? "circle";
+  const saved = WorldBorderStorage.set({
+    enabled: enabledObs.getData(),
+    shape,
+    centerX,
+    centerZ,
+    radius,
+    hardMargin,
+    exemptAdmins: exemptAdminsObs.getData()
+  });
+  player.sendMessage(
+    messageBuilder(
+      `Saved (${saved.enabled ? "ON" : "OFF"}, ${saved.shape}, center ${saved.centerX},${saved.centerZ}, r=${saved.radius}, margin=${saved.hardMargin}).`,
+      "WorldBorder"
+    )
+  );
+};
+mainFormManager.register({
+  title: "World Border",
+  requiredPermissionLevel: CommandPermissionLevel25.Admin,
+  callback: worldBorderForm,
+  active: true,
+  category: "admin",
+  order: 50
+});
+
+// src/modules/WorldBorder/commands.ts
+new CustomCommandBuilder().setName("worldborder").setDescription("Configure world border settings").setPermissionLevel(CommandPermissionLevel26.Admin).handler((origin) => {
+  if (!(origin.sourceEntity instanceof Player21)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+  }
+  const player = origin.sourceEntity;
+  system26.run(() => {
+    if (!player.isValid) return;
+    void worldBorderForm(player);
+  });
+  return CustomCommandBuilder.success();
+}).register();
+
+// src/modules/WorldBorder/loop.ts
+import { CommandPermissionLevel as CommandPermissionLevel27, system as system27, world as world17 } from "@minecraft/server";
+var checkWorldBorder = () => {
+  if (system27.currentTick % WORLD_BORDER_CHECK_INTERVAL_TICKS !== 0) return;
+  const settings = WorldBorderStorage.get();
+  if (!settings.enabled) return;
+  const { shape, centerX, centerZ, radius, hardMargin, exemptAdmins } = settings;
+  const safeRadius = Math.max(1, radius - 3);
+  for (const player of world17.getPlayers()) {
+    if (!player.isValid) continue;
+    if (exemptAdmins && player.commandPermissionLevel >= CommandPermissionLevel27.Admin) {
+      continue;
+    }
+    const loc = player.location;
+    const dx = loc.x - centerX;
+    const dz = loc.z - centerZ;
+    let overshoot = 0;
+    let inX = 0;
+    let inZ = 0;
+    let safeX = loc.x;
+    let safeZ = loc.z;
+    if (shape === "circle") {
+      const dist = Math.hypot(dx, dz);
+      overshoot = dist - radius;
+      if (overshoot > 0 && dist > 0) {
+        const nx = dx / dist;
+        const nz = dz / dist;
+        inX = -nx;
+        inZ = -nz;
+        safeX = centerX + nx * safeRadius;
+        safeZ = centerZ + nz * safeRadius;
+      }
+    } else {
+      const absX = Math.abs(dx);
+      const absZ = Math.abs(dz);
+      overshoot = Math.max(absX, absZ) - radius;
+      if (overshoot > 0) {
+        const dirX = absX > radius ? -Math.sign(dx) : 0;
+        const dirZ = absZ > radius ? -Math.sign(dz) : 0;
+        const len = Math.hypot(dirX, dirZ) || 1;
+        inX = dirX / len;
+        inZ = dirZ / len;
+        safeX = centerX + Math.max(-safeRadius, Math.min(safeRadius, dx));
+        safeZ = centerZ + Math.max(-safeRadius, Math.min(safeRadius, dz));
+      }
+    }
+    if (overshoot <= 0) continue;
+    if (overshoot > hardMargin) {
+      try {
+        player.teleport(
+          { x: safeX, y: loc.y, z: safeZ },
+          { dimension: player.dimension, checkForBlocks: true }
+        );
+      } catch (err) {
+        Logger.warn("[WorldBorder] Failed to teleport player inside border:", err);
+      }
+      continue;
+    }
+    try {
+      player.applyKnockback({ x: inX * 2.5, z: inZ * 2.5 }, 0.3);
+      player.onScreenDisplay.setTitle("\xA7cOutside World Border", {
+        fadeInDuration: 0,
+        stayDuration: 15,
+        fadeOutDuration: 5
+      });
+    } catch {
+    }
+  }
+};
+TaskScheduler.register(checkWorldBorder);
+
+// src/modules/Moderation/commands.ts
+import { CommandPermissionLevel as CommandPermissionLevel30, Player as Player22, system as system28 } from "@minecraft/server";
+
+// src/modules/Moderation/form.ts
+import { CommandPermissionLevel as CommandPermissionLevel29, world as world20 } from "@minecraft/server";
+import { CustomForm as CustomForm15, ObservableString as ObservableString6 } from "@minecraft/server-ui";
+
+// src/modules/Moderation/config.ts
+var MODERATION_BAN_KEY = "MODERATION_BANS";
+var MAX_REASON_LENGTH = 120;
+var FORM_PAGE_SIZE3 = 10;
+var DEFAULT_BAN_REASON = "Banned by admin";
+
+// src/modules/Moderation/manager.ts
+import { CommandPermissionLevel as CommandPermissionLevel28, world as world19 } from "@minecraft/server";
+
+// src/modules/Moderation/storage.ts
+import { world as world18 } from "@minecraft/server";
+var banStoreProp = new WorldChunkedJsonProperty(MODERATION_BAN_KEY);
+var cached3 = null;
+function createEmptyStore2() {
+  return { version: 1, entries: {} };
+}
+function sanitizeEntry(raw) {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return void 0;
+  }
+  const obj = raw;
+  if (typeof obj.id !== "string" || obj.id.length === 0) return void 0;
+  if (typeof obj.name !== "string" || obj.name.length === 0) return void 0;
+  const reason = typeof obj.reason === "string" ? obj.reason.slice(0, MAX_REASON_LENGTH) : "";
+  const bannedBy = typeof obj.bannedBy === "string" ? obj.bannedBy : "Unknown";
+  const bannedAt = typeof obj.bannedAt === "number" && Number.isFinite(obj.bannedAt) ? obj.bannedAt : 0;
+  return {
+    id: obj.id,
+    name: obj.name,
+    reason,
+    bannedBy,
+    bannedAt
+  };
+}
+function sanitizeStore(raw) {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return createEmptyStore2();
+  }
+  const obj = raw;
+  if (typeof obj.entries !== "object" || obj.entries === null || Array.isArray(obj.entries)) {
+    return createEmptyStore2();
+  }
+  const entries = {};
+  for (const [key, value] of Object.entries(obj.entries)) {
+    const entry = sanitizeEntry(value);
+    if (entry && entry.id === key) {
+      entries[key] = entry;
+    }
+  }
+  return { version: 1, entries };
+}
+var ModerationStorage = {
+  load() {
+    if (cached3) return cached3;
+    cached3 = sanitizeStore(banStoreProp.getRaw(world18));
+    return cached3;
+  },
+  save(data) {
+    const normalized = sanitizeStore(data);
+    cached3 = normalized;
+    banStoreProp.set(world18, normalized);
+  }
+};
+
+// src/modules/Moderation/manager.ts
+function sanitizeKickArg(value) {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ");
+}
+function normalizeReason(raw) {
+  const trimmed = raw.trim().replace(/[\r\n]+/g, " ");
+  if (trimmed.length === 0) return DEFAULT_BAN_REASON;
+  return trimmed.slice(0, MAX_REASON_LENGTH);
+}
+var ModerationManager = {
+  isBanned(playerId) {
+    return Object.prototype.hasOwnProperty.call(
+      ModerationStorage.load().entries,
+      playerId
+    );
+  },
+  getBan(playerId) {
+    const entries = ModerationStorage.load().entries;
+    if (!Object.prototype.hasOwnProperty.call(entries, playerId)) return void 0;
+    return entries[playerId];
+  },
+  listBans() {
+    return Object.values(ModerationStorage.load().entries).sort(
+      (a, b) => b.bannedAt - a.bannedAt
+    );
+  },
+  kickPlayer(target, reason) {
+    if (!target.isValid) return false;
+    const safeName = sanitizeKickArg(target.name);
+    const safeReason = sanitizeKickArg(normalizeReason(reason));
+    try {
+      const result = world19.getDimension("overworld").runCommand(`kick "${safeName}" ${safeReason}`);
+      return result.successCount > 0;
+    } catch (err) {
+      Logger.warn(`[Moderation] Failed to kick "${target.name}":`, err);
+      return false;
+    }
+  },
+  banPlayer(target, reason, bannedBy) {
+    if (!target.isValid) {
+      return { ok: false, error: "Target player is no longer valid." };
+    }
+    if (target.commandPermissionLevel >= CommandPermissionLevel28.Admin) {
+      return { ok: false, error: "Cannot ban an admin player." };
+    }
+    const store = ModerationStorage.load();
+    const entry = {
+      id: target.id,
+      name: target.name,
+      reason: normalizeReason(reason),
+      bannedBy,
+      bannedAt: Date.now()
+    };
+    const nextEntries = { ...store.entries, [entry.id]: entry };
+    ModerationStorage.save({ version: 1, entries: nextEntries });
+    const kicked = this.kickPlayer(target, entry.reason);
+    return { ok: true, entry, kicked };
+  },
+  unbanById(playerId) {
+    const store = ModerationStorage.load();
+    if (!Object.prototype.hasOwnProperty.call(store.entries, playerId)) {
+      return void 0;
+    }
+    const removed = store.entries[playerId];
+    const nextEntries = { ...store.entries };
+    delete nextEntries[playerId];
+    ModerationStorage.save({ version: 1, entries: nextEntries });
+    return removed;
+  }
+};
+
+// src/modules/Moderation/form.ts
+var showBanReasonForm = async (admin, target) => {
+  if (!admin.isValid) return void 0;
+  const reasonObs = new ObservableString6(DEFAULT_BAN_REASON, {
+    clientWritable: true
+  });
+  const form = new CustomForm15(admin, "Ban Player");
+  const state = { confirmed: false };
+  form.label(indentLabel(`Target: ${target.name}`));
+  form.textField(`Reason (max ${MAX_REASON_LENGTH} chars)`, reasonObs);
+  addTwoButtonRow(
+    form,
+    "Next",
+    () => {
+      state.confirmed = true;
+    },
+    "Cancel",
+    () => {
+      state.confirmed = false;
+    }
+  );
+  const closedReason = await showCustomForm(admin, form, "Moderation");
+  if (closedReason === void 0 || !state.confirmed) return void 0;
+  return reasonObs.getData();
+};
+var showSelectBanTargetForm = async (admin) => {
+  if (!admin.isValid) return;
+  const targets = world20.getPlayers().filter(
+    (p) => p.isValid && p.id !== admin.id && p.commandPermissionLevel < CommandPermissionLevel29.Admin
+  ).sort((a, b) => a.name.localeCompare(b.name));
+  const form = new CustomForm15(admin, "Select Player to Ban");
+  const state = {
+    target: void 0,
+    back: false
+  };
+  if (targets.length === 0) {
+    form.label(indentLabel("No non-admin online players available."));
+  } else {
+    for (const target2 of targets) {
+      form.button(target2.name, () => {
+        state.target = target2;
+        form.close();
+      });
+    }
+  }
+  form.divider();
+  form.button("Back", () => {
+    state.back = true;
+    form.close();
+  });
+  const closedReason = await showCustomForm(admin, form, "Moderation");
+  if (closedReason === void 0) return;
+  if (!await waitNextFormTick(admin)) return;
+  if (state.back || !state.target) return;
+  const target = state.target;
+  if (!target.isValid) {
+    admin.sendMessage(
+      messageBuilder("Selected player is no longer online.", "Moderation")
+    );
+    return;
+  }
+  const rawReason = await showBanReasonForm(admin, target);
+  if (rawReason === void 0) return;
+  if (!await waitNextFormTick(admin)) return;
+  const reason = rawReason.trim() || DEFAULT_BAN_REASON;
+  const approved = await confirmDialog(admin, {
+    title: "Confirm Ban",
+    body: `Ban "${target.name}"?
+Reason: ${reason.slice(0, MAX_REASON_LENGTH)}`,
+    confirmLabel: "Ban",
+    cancelLabel: "Cancel",
+    logTag: "Moderation"
+  });
+  if (!approved) return;
+  const res = ModerationManager.banPlayer(target, reason, admin.name);
+  if (res.ok) {
+    const kickNote = res.kicked ? "" : " (kick command failed; enforced on rejoin)";
+    admin.sendMessage(
+      messageBuilder(
+        `Banned "${res.entry.name}": ${res.entry.reason}${kickNote}`,
+        "Moderation"
+      )
+    );
+  } else {
+    admin.sendMessage(messageBuilder(res.error, "Moderation"));
+  }
+};
+var moderationForm = async (player) => {
+  if (!player.isValid) return;
+  let page = 0;
+  while (player.isValid) {
+    const bans = ModerationManager.listBans();
+    const paged = paginate(bans, page, FORM_PAGE_SIZE3);
+    page = paged.page;
+    const form = new CustomForm15(player, "Moderation");
+    const state = { action: void 0 };
+    form.button("Ban Online Player", () => {
+      state.action = { type: "ban" };
+      form.close();
+    });
+    form.divider();
+    form.header(`Banned Players (${paged.totalItems})`);
+    if (paged.pageItems.length === 0) {
+      form.label(indentLabel("No banned players."));
+    } else {
+      for (let i = 0; i < paged.pageItems.length; i++) {
+        if (i > 0) {
+          form.divider();
+        }
+        const entry = paged.pageItems[i];
+        form.button(`[BAN] ${entry.name}`, () => {
+          state.action = { type: "unban", entry };
+          form.close();
+        });
+        form.label(
+          indentLabel(`${entry.reason}
+By: ${entry.bannedBy}`)
+        );
+      }
+    }
+    addPaginationRow(form, paged.page, paged.totalPages, (nextPage) => {
+      state.action = { type: "page", page: nextPage };
+    });
+    form.closeButton();
+    const closedReason = await showCustomForm(player, form, "Moderation");
+    if (closedReason === void 0 || !state.action) return;
+    if (state.action.type === "page") {
+      page = state.action.page;
+      if (!await waitNextFormTick(player)) return;
+      continue;
+    }
+    if (state.action.type === "ban") {
+      if (!await waitNextFormTick(player)) return;
+      await showSelectBanTargetForm(player);
+      if (!await waitNextFormTick(player)) return;
+      continue;
+    }
+    if (state.action.type === "unban") {
+      const targetEntry = state.action.entry;
+      if (!await waitNextFormTick(player)) return;
+      const confirmed = await confirmDialog(player, {
+        title: "Confirm Unban",
+        body: `Unban "${targetEntry.name}"?`,
+        confirmLabel: "Unban",
+        cancelLabel: "Cancel",
+        logTag: "Moderation"
+      });
+      if (confirmed) {
+        const removed = ModerationManager.unbanById(targetEntry.id);
+        if (removed) {
+          player.sendMessage(
+            messageBuilder(`Unbanned "${removed.name}".`, "Moderation")
+          );
+        }
+      }
+      if (!await waitNextFormTick(player)) return;
+    }
+  }
+};
+mainFormManager.register({
+  title: "Moderation",
+  requiredPermissionLevel: CommandPermissionLevel29.Admin,
+  callback: moderationForm,
+  active: true,
+  category: "admin",
+  order: 60
+});
+
+// src/modules/Moderation/commands.ts
+new CustomCommandBuilder().setName("moderation").setDescription("Manage player bans").setPermissionLevel(CommandPermissionLevel30.Admin).handler((origin) => {
+  if (!(origin.sourceEntity instanceof Player22)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+  }
+  const player = origin.sourceEntity;
+  system28.run(() => {
+    if (!player.isValid) return;
+    void moderationForm(player);
+  });
+  return CustomCommandBuilder.success();
+}).register();
+
+// src/modules/Moderation/events.ts
+import { CommandPermissionLevel as CommandPermissionLevel31 } from "@minecraft/server";
+eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
+  if (!ev.initialSpawn) return;
+  const player = ev.player;
+  if (!player.isValid) return;
+  if (player.commandPermissionLevel >= CommandPermissionLevel31.Admin) return;
+  const ban = ModerationManager.getBan(player.id);
+  if (!ban) return;
+  ModerationManager.kickPlayer(player, ban.reason);
+});
