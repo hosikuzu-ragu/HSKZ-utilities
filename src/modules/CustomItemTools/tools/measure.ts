@@ -10,60 +10,14 @@ import {
   DebugBox,
   debugDrawer,
   DebugLine,
-  DebugShape,
 } from "@minecraft/debug-utilities";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
 import { messageBuilder } from "../../../utils/logger.ts";
 import { vec3utils } from "../../../utils/Math/vec3utils.ts";
+import { TwoPointSelectionManager } from "./selectionHelper.ts";
 
 const MAX_HIGHLIGHT_BLOCKS = 256;
-
-class CacheData {
-  dimensionId: string | null = null;
-  pos1: Vector3 | null = null;
-  pos2: Vector3 | null = null;
-  pos1Shape: DebugShape | null = null;
-  pos2Shape: DebugShape | null = null;
-  lineShape: DebugShape | null = null;
-  boxes: DebugShape[] = [];
-}
-
-const cache = new WeakMap<Player, CacheData>();
-
-const getData = (player: Player): CacheData => {
-  let data = cache.get(player);
-  if (!data) {
-    data = new CacheData();
-    cache.set(player, data);
-  }
-  return data;
-};
-
-const clearHighlights = (data: CacheData): void => {
-  if (data.lineShape) {
-    debugDrawer.removeShape(data.lineShape);
-    data.lineShape = null;
-  }
-  data.boxes.forEach((shape) => {
-    shape.remove();
-  });
-  data.boxes = [];
-};
-
-const resetIfDimensionChanged = (data: CacheData, dimensionId: string): void => {
-  if (data.dimensionId === null || data.dimensionId === dimensionId) {
-    data.dimensionId = dimensionId;
-    return;
-  }
-  if (data.pos1Shape) data.pos1Shape.remove();
-  if (data.pos2Shape) data.pos2Shape.remove();
-  clearHighlights(data);
-  data.pos1 = null;
-  data.pos2 = null;
-  data.pos1Shape = null;
-  data.pos2Shape = null;
-  data.dimensionId = dimensionId;
-};
+const selection = new TwoPointSelectionManager({ posScale: 1.1 });
 
 const getBlocksOnLine = (pos1: Vector3, pos2: Vector3): Vector3[] => {
   const start = { x: pos1.x + 0.5, y: pos1.y + 0.5, z: pos1.z + 0.5 };
@@ -147,7 +101,7 @@ const getBlocksOnLine = (pos1: Vector3, pos2: Vector3): Vector3[] => {
 };
 
 const measureAndRendering = (player: Player): void => {
-  const data = getData(player);
+  const data = selection.get(player);
   if (!data.pos1 || !data.pos2) {
     return;
   }
@@ -161,11 +115,11 @@ const measureAndRendering = (player: Player): void => {
     ),
   );
 
-  clearHighlights(data);
+  selection.clearExtraShapes(player);
 
   const line = new DebugLine({ dimension: player.dimension, ...apos1 }, apos2);
   debugDrawer.addShape(line, player.dimension);
-  data.lineShape = line;
+  selection.addExtraShape(player, line);
 
   if (blocksOnLine.length > MAX_HIGHLIGHT_BLOCKS) {
     player.sendMessage(
@@ -185,12 +139,13 @@ const measureAndRendering = (player: Player): void => {
     box.scale = 1.001;
     box.color = { red: 0.3, green: 0.3, blue: 0.3, alpha: 1 };
     debugDrawer.addShape(box, player.dimension);
-    data.boxes.push(box);
+    selection.addExtraShape(player, box);
+
     const outlineBox = new DebugBox(vec3utils.addScalar(location, 0.5));
     outlineBox.scale = 1.006;
     outlineBox.color = { red: 0.7, green: 0.7, blue: 0.7, alpha: 1 };
     debugDrawer.addShape(outlineBox, player.dimension);
-    data.boxes.push(outlineBox);
+    selection.addExtraShape(player, outlineBox);
   }
 };
 
@@ -200,58 +155,22 @@ const measure = new CustomItemBuilder(
 )
   .addEventHandler("playerBreakBlockBefore", (ev) => {
     ev.cancel = true;
-    const player = ev.player;
-    const data = getData(player);
-    resetIfDimensionChanged(data, player.dimension.id);
-    const pos1loc = ev.block.location;
-    const box = new DebugBox({
-      dimension: player.dimension,
-      ...vec3utils.addScalar(pos1loc, 0.5),
-    });
-    box.color = { red: 0, green: 1, blue: 0, alpha: 1 };
-    box.scale = 1.1;
-    if (data.pos1Shape) data.pos1Shape.remove();
-    debugDrawer.addShape(box, player.dimension);
-    data.pos1 = pos1loc;
-    data.pos1Shape = box;
-    measureAndRendering(player);
+    selection.setPos1(ev.player, ev.block.location);
+    measureAndRendering(ev.player);
   })
   .addEventHandler("playerInteractWithBlockBefore", (ev) => {
     ev.cancel = true;
     if (!ev.isFirstEvent) return;
-    const player = ev.player;
-    const data = getData(player);
-    resetIfDimensionChanged(data, player.dimension.id);
-    const pos2loc = ev.block.location;
-    const box = new DebugBox({
-      dimension: player.dimension,
-      ...vec3utils.addScalar(pos2loc, 0.5),
-    });
-    box.color = { red: 1, green: 0, blue: 0, alpha: 1 };
-    box.scale = 1.1;
-    if (data.pos2Shape) data.pos2Shape.remove();
-    debugDrawer.addShape(box, player.dimension);
-    data.pos2 = pos2loc;
-    data.pos2Shape = box;
-    measureAndRendering(player);
+    selection.setPos2(ev.player, ev.block.location);
+    measureAndRendering(ev.player);
   })
   .addEventHandler("itemUseBefore", (ev) => {
     ev.cancel = true;
     const player = ev.source;
-    const data = getData(player);
     if (
       player.inputInfo.getButtonState(InputButton.Sneak) === ButtonState.Pressed
     ) {
-      const shapes = [
-        data.pos1Shape,
-        data.pos2Shape,
-        data.lineShape,
-        ...data.boxes,
-      ];
-      shapes.forEach((shape) => {
-        if (shape) shape.remove();
-      });
-      cache.delete(player);
+      selection.clearAll(player);
       player.sendMessage(messageBuilder("deleted", "measure"));
     }
   });

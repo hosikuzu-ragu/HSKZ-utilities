@@ -1,8 +1,4 @@
-import {
-  DebugBox,
-  debugDrawer,
-  DebugShape,
-} from "@minecraft/debug-utilities";
+import { DebugBox, debugDrawer } from "@minecraft/debug-utilities";
 import {
   ButtonState,
   CommandPermissionLevel,
@@ -31,105 +27,24 @@ import {
   waitNextFormTick,
 } from "../../../utils/FormUI/main.ts";
 import { messageBuilder } from "../../../utils/logger.ts";
-import { vec3utils } from "../../../utils/Math/vec3utils.ts";
-
-interface SelectionState {
-  dimensionId: string | null;
-  pos1: Vector3 | null;
-  pos2: Vector3 | null;
-  pos1Box: DebugShape | null;
-  pos2Box: DebugShape | null;
-  boundsBox: DebugShape | null;
-}
+import {
+  getSelectionBounds,
+  TwoPointSelectionManager,
+} from "./selectionHelper.ts";
+import type { TwoPointState } from "./selectionHelper.ts";
 
 const SAVE_MODE_ITEMS: DropdownItemData[] = [
   { label: "World (Persistent)", value: 0 },
   { label: "Memory (Session)", value: 1 },
 ];
 
-const selectionCache = new WeakMap<Player, SelectionState>();
+const selection = new TwoPointSelectionManager({ posScale: 1.05 });
 
-function getSelection(player: Player): SelectionState {
-  let state = selectionCache.get(player);
-  if (!state) {
-    state = {
-      dimensionId: null,
-      pos1: null,
-      pos2: null,
-      pos1Box: null,
-      pos2Box: null,
-      boundsBox: null,
-    };
-    selectionCache.set(player, state);
-  }
-  return state;
-}
-
-function clearShapes(state: SelectionState): void {
-  if (state.pos1Box) {
-    state.pos1Box.remove();
-    state.pos1Box = null;
-  }
-  if (state.pos2Box) {
-    state.pos2Box.remove();
-    state.pos2Box = null;
-  }
-  if (state.boundsBox) {
-    state.boundsBox.remove();
-    state.boundsBox = null;
-  }
-}
-
-function clearSelection(player: Player): void {
-  const state = selectionCache.get(player);
-  if (state) {
-    clearShapes(state);
-    selectionCache.delete(player);
-  }
-}
-
-function resetIfDimensionChanged(state: SelectionState, dimensionId: string): void {
-  if (state.dimensionId === null || state.dimensionId === dimensionId) {
-    state.dimensionId = dimensionId;
-    return;
-  }
-  clearShapes(state);
-  state.pos1 = null;
-  state.pos2 = null;
-  state.dimensionId = dimensionId;
-}
-
-function getBounds(pos1: Vector3, pos2: Vector3): {
-  min: Vector3;
-  max: Vector3;
-  size: Vector3;
-} {
-  const min: Vector3 = {
-    x: Math.min(pos1.x, pos2.x),
-    y: Math.min(pos1.y, pos2.y),
-    z: Math.min(pos1.z, pos2.z),
-  };
-  const max: Vector3 = {
-    x: Math.max(pos1.x, pos2.x),
-    y: Math.max(pos1.y, pos2.y),
-    z: Math.max(pos1.z, pos2.z),
-  };
-  const size: Vector3 = {
-    x: max.x - min.x + 1,
-    y: max.y - min.y + 1,
-    z: max.z - min.z + 1,
-  };
-  return { min, max, size };
-}
-
-function updateBoundsVisual(player: Player, state: SelectionState): void {
-  if (state.boundsBox) {
-    state.boundsBox.remove();
-    state.boundsBox = null;
-  }
+function updateBoundsVisual(player: Player, state: TwoPointState): void {
+  selection.clearExtraShapes(player);
   if (!state.pos1 || !state.pos2) return;
 
-  const { min, max, size } = getBounds(state.pos1, state.pos2);
+  const { min, max, size } = getSelectionBounds(state.pos1, state.pos2);
   const center: Vector3 = {
     x: (min.x + max.x + 1) / 2,
     y: (min.y + max.y + 1) / 2,
@@ -139,19 +54,19 @@ function updateBoundsVisual(player: Player, state: SelectionState): void {
   box.bound = size;
   box.color = { red: 1, green: 1, blue: 1, alpha: 1 };
   debugDrawer.addShape(box, player.dimension);
-  state.boundsBox = box;
+  selection.addExtraShape(player, box);
 }
 
-function formatSelectionInfo(state: SelectionState): string {
+function formatSelectionInfo(state: TwoPointState): string {
   if (!state.pos1 || !state.pos2) return "";
-  const { size } = getBounds(state.pos1, state.pos2);
+  const { size } = getSelectionBounds(state.pos1, state.pos2);
   return ` (size: ${size.x}x${size.y}x${size.z})`;
 }
 
 const openStructureSaverForm = async (player: Player): Promise<void> => {
   if (!player.isValid) return;
 
-  const state = getSelection(player);
+  const state = selection.get(player);
   if (!state.pos1 || !state.pos2 || state.dimensionId !== player.dimension.id) {
     player.sendMessage(
       messageBuilder("Set Pos1 (left-click) and Pos2 (right-click) first.", "StructureSaver"),
@@ -159,7 +74,7 @@ const openStructureSaverForm = async (player: Player): Promise<void> => {
     return;
   }
 
-  const { min, max, size } = getBounds(state.pos1, state.pos2);
+  const { min, max, size } = getSelectionBounds(state.pos1, state.pos2);
   const idObs = new ObservableString("", { clientWritable: true });
   const includeBlocksObs = new ObservableBoolean(true, { clientWritable: true });
   const includeEntitiesObs = new ObservableBoolean(true, { clientWritable: true });
@@ -194,7 +109,7 @@ const openStructureSaverForm = async (player: Player): Promise<void> => {
   if (closedReason === undefined) return;
 
   if (formState.action === "clear") {
-    clearSelection(player);
+    selection.clearAll(player);
     player.sendMessage(messageBuilder("Selection cleared.", "StructureSaver"));
     return;
   }
@@ -264,25 +179,11 @@ const structureSaver = new CustomItemBuilder(
   .setPermissionLevel(CommandPermissionLevel.Admin)
   .addEventHandler("playerBreakBlockBefore", (ev) => {
     ev.cancel = true;
-    const player = ev.player;
-    const state = getSelection(player);
-    resetIfDimensionChanged(state, player.dimension.id);
     const pos = ev.block.location;
+    const state = selection.setPos1(ev.player, pos);
+    updateBoundsVisual(ev.player, state);
 
-    if (state.pos1Box) state.pos1Box.remove();
-    const box = new DebugBox({
-      dimension: player.dimension,
-      ...vec3utils.addScalar(pos, 0.5),
-    });
-    box.color = { red: 0, green: 1, blue: 0, alpha: 1 };
-    box.scale = 1.05;
-    debugDrawer.addShape(box, player.dimension);
-
-    state.pos1 = pos;
-    state.pos1Box = box;
-    updateBoundsVisual(player, state);
-
-    player.sendMessage(
+    ev.player.sendMessage(
       messageBuilder(
         `Pos1 set to (${pos.x}, ${pos.y}, ${pos.z})${formatSelectionInfo(state)}`,
         "StructureSaver",
@@ -292,25 +193,11 @@ const structureSaver = new CustomItemBuilder(
   .addEventHandler("playerInteractWithBlockBefore", (ev) => {
     ev.cancel = true;
     if (!ev.isFirstEvent) return;
-    const player = ev.player;
-    const state = getSelection(player);
-    resetIfDimensionChanged(state, player.dimension.id);
     const pos = ev.block.location;
+    const state = selection.setPos2(ev.player, pos);
+    updateBoundsVisual(ev.player, state);
 
-    if (state.pos2Box) state.pos2Box.remove();
-    const box = new DebugBox({
-      dimension: player.dimension,
-      ...vec3utils.addScalar(pos, 0.5),
-    });
-    box.color = { red: 1, green: 0, blue: 0, alpha: 1 };
-    box.scale = 1.05;
-    debugDrawer.addShape(box, player.dimension);
-
-    state.pos2 = pos;
-    state.pos2Box = box;
-    updateBoundsVisual(player, state);
-
-    player.sendMessage(
+    ev.player.sendMessage(
       messageBuilder(
         `Pos2 set to (${pos.x}, ${pos.y}, ${pos.z})${formatSelectionInfo(state)}`,
         "StructureSaver",

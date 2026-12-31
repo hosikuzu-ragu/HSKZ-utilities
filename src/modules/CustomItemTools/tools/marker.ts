@@ -13,11 +13,21 @@ import {
 } from "@minecraft/server";
 import type { Dimension, Vector3 } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
+import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
 import { messageBuilder } from "../../../utils/logger.ts";
 import { vec3utils } from "../../../utils/Math/vec3utils.ts";
 
 type MarkerMode = "box" | "line" | "both";
+
+function safeRemove(shape: DebugShape | null): void {
+  if (!shape) return;
+  try {
+    shape.remove();
+  } catch {
+    // 既に削除済み・期限切れの場合は無視
+  }
+}
 
 class MarkerData {
   mode: MarkerMode = "both";
@@ -35,12 +45,13 @@ class MarkerData {
     previousBox.scale = 1.01;
     debugDrawer.addShape(previousBox);
     previousBox.timeLeft = 5;
-    if (this.previousBox) this.previousBox.remove();
+    safeRemove(this.previousBox);
     this.previousBox = previousBox;
   }
 }
 
 const cache = new WeakMap<Player, MarkerData>();
+const activePlayers = new Set<Player>();
 
 const getData = (player: Player): MarkerData => {
   let data = cache.get(player);
@@ -48,8 +59,27 @@ const getData = (player: Player): MarkerData => {
     data = new MarkerData();
     cache.set(player, data);
   }
+  activePlayers.add(player);
   return data;
 };
+
+const clearPlayerShapes = (player: Player): void => {
+  const data = cache.get(player);
+  activePlayers.delete(player);
+  if (!data) return;
+  for (const shape of data.boxes) {
+    safeRemove(shape);
+  }
+  for (const shape of data.lines) {
+    safeRemove(shape);
+  }
+  safeRemove(data.previousBox);
+  cache.delete(player);
+};
+
+eventManager.worldBeforeEvent.on("playerLeave", (ev) => {
+  clearPlayerShapes(ev.player);
+});
 
 const drawBox = (player: Player, location: Vector3): void => {
   const data = getData(player);
@@ -113,18 +143,10 @@ const marker = new CustomItemBuilder(
   .addEventHandler("itemUseBefore", (ev) => {
     ev.cancel = true;
     const player = ev.source;
-    const data = getData(player);
     if (
       player.inputInfo.getButtonState(InputButton.Sneak) === ButtonState.Pressed
     ) {
-      const shapes = [...data.boxes, ...data.lines];
-      shapes.forEach((s) => {
-        s.remove();
-      });
-      if (data.previousBox) {
-        data.previousBox.remove();
-      }
-      cache.delete(player);
+      clearPlayerShapes(player);
       player.sendMessage(messageBuilder("deleted", "marker"));
     }
   })

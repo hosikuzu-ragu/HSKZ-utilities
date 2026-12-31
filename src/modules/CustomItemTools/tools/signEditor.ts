@@ -1,16 +1,39 @@
 import {
   BlockComponentTypes,
+  CommandPermissionLevel,
   DyeColor,
   ItemStack,
   Player,
-  PlayerPermissionLevel,
   SignSide,
   system,
 } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
-import { ModalFormData } from "@minecraft/server-ui";
+import {
+  CustomForm,
+  ObservableBoolean,
+  ObservableNumber,
+  ObservableString,
+} from "@minecraft/server-ui";
+import type { DropdownItemData } from "@minecraft/server-ui";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
+import {
+  addTwoButtonRow,
+  showCustomForm,
+} from "../../../utils/FormUI/main.ts";
 import { messageBuilder } from "../../../utils/logger.ts";
+
+const DYE_COLOR_KEYS = Object.keys(DyeColor) as Array<keyof typeof DyeColor>;
+const DYE_COLOR_VALUES: ReadonlyArray<string> = ["none", ...DYE_COLOR_KEYS];
+const DYE_COLOR_ITEMS: DropdownItemData[] = [
+  { label: "None", value: 0 },
+  ...DYE_COLOR_KEYS.map((key, index) => ({ label: key, value: index + 1 })),
+];
+
+function resolveDyeColor(index: number): DyeColor | undefined {
+  const key = DYE_COLOR_VALUES[Math.round(index)];
+  if (!key || key === "none") return undefined;
+  return DyeColor[key as keyof typeof DyeColor];
+}
 
 const signEditor = new CustomItemBuilder(
   "signEditor",
@@ -24,18 +47,16 @@ const signEditor = new CustomItemBuilder(
 
   if (
     component.isWaxed &&
-    ev.player.playerPermissionLevel !== PlayerPermissionLevel.Operator
+    ev.player.commandPermissionLevel < CommandPermissionLevel.Admin
   ) {
     ev.player.sendMessage(
-      messageBuilder("§c権限が不足しているため編集できません"),
+      messageBuilder("Admin permission is required to edit a waxed sign.", "SignEditor"),
     );
     return;
   }
 
   const openSignEditor = async (player: Player): Promise<void> => {
     if (!player.isValid || !component.isValid) return;
-
-    const dyeColorArray = ["none", ...Object.keys(DyeColor)];
 
     const frontText =
       component.getText(SignSide.Front)?.replace(/\r?\n/g, "\\n") ?? "";
@@ -44,60 +65,76 @@ const signEditor = new CustomItemBuilder(
       component.getText(SignSide.Back)?.replace(/\r?\n/g, "\\n") ?? "";
     const backColor = component.getTextDyeColor(SignSide.Back) ?? "none";
 
-    const form = new ModalFormData()
-      .title("sign editor")
-      .toggle("waxed", { defaultValue: component.isWaxed })
-      .label(SignSide.Front)
-      .textField("Text", "input text", { defaultValue: frontText })
-      .dropdown("dyeColor", dyeColorArray, {
-        defaultValueIndex: Math.max(0, dyeColorArray.indexOf(frontColor)),
-      })
-      .divider()
-      .label(SignSide.Back)
-      .textField("Text", "input text", { defaultValue: backText })
-      .dropdown("dyeColor", dyeColorArray, {
-        defaultValueIndex: Math.max(0, dyeColorArray.indexOf(backColor)),
-      });
+    const waxedObs = new ObservableBoolean(component.isWaxed, {
+      clientWritable: true,
+    });
+    const frontTextObs = new ObservableString(frontText, {
+      clientWritable: true,
+    });
+    const frontColorObs = new ObservableNumber(
+      Math.max(0, DYE_COLOR_VALUES.indexOf(frontColor)),
+      { clientWritable: true },
+    );
+    const backTextObs = new ObservableString(backText, {
+      clientWritable: true,
+    });
+    const backColorObs = new ObservableNumber(
+      Math.max(0, DYE_COLOR_VALUES.indexOf(backColor)),
+      { clientWritable: true },
+    );
 
-    const res = await form.show(player);
-    if (res.canceled || !res.formValues) return;
+    const form = new CustomForm(player, "Sign Editor");
+    const state: { action: "save" | "cancel" | undefined } = {
+      action: undefined,
+    };
+
+    form.toggle("Waxed", waxedObs);
+    form.divider();
+    form.header("Front");
+    form.textField("Text (use \\n for newline)", frontTextObs);
+    form.dropdown("Dye Color", frontColorObs, DYE_COLOR_ITEMS);
+    form.divider();
+    form.header("Back");
+    form.textField("Text (use \\n for newline)", backTextObs);
+    form.dropdown("Dye Color", backColorObs, DYE_COLOR_ITEMS);
+
+    addTwoButtonRow(
+      form,
+      "Save",
+      () => {
+        state.action = "save";
+      },
+      "Cancel",
+      () => {
+        state.action = "cancel";
+      },
+    );
+    form.closeButton();
+
+    const closedReason = await showCustomForm(player, form, "SignEditor");
+    if (closedReason === undefined || state.action !== "save") return;
     if (!player.isValid || !component.isValid) return;
 
-    const [
-      isWaxed,
-      ,
-      frontTextValue,
-      frontColorIndex,
-      ,
-      ,
-      backTextValue,
-      backColorIndex,
-    ] = res.formValues;
-
-    component.setWaxed(isWaxed === true);
+    component.setWaxed(waxedObs.getData());
     component.setText(
-      String(frontTextValue).replaceAll("\\n", "\n"),
+      frontTextObs.getData().replaceAll("\\n", "\n"),
       SignSide.Front,
     );
-    if (frontColorIndex !== undefined) {
-      component.setTextDyeColor(
-        DyeColor[dyeColorArray[Number(frontColorIndex)] as keyof typeof DyeColor] ??
-          undefined,
-        SignSide.Front,
-      );
-    }
+    component.setTextDyeColor(
+      resolveDyeColor(frontColorObs.getData()),
+      SignSide.Front,
+    );
 
     component.setText(
-      String(backTextValue).replaceAll("\\n", "\n"),
+      backTextObs.getData().replaceAll("\\n", "\n"),
       SignSide.Back,
     );
-    if (backColorIndex !== undefined) {
-      component.setTextDyeColor(
-        DyeColor[dyeColorArray[Number(backColorIndex)] as keyof typeof DyeColor] ??
-          undefined,
-        SignSide.Back,
-      );
-    }
+    component.setTextDyeColor(
+      resolveDyeColor(backColorObs.getData()),
+      SignSide.Back,
+    );
+
+    player.sendMessage(messageBuilder("Sign updated.", "SignEditor"));
   };
 
   system.run(() => {
