@@ -2,20 +2,27 @@ import {
   CommandPermissionLevel,
   StructureMirrorAxis,
   StructureRotation,
-  system,
 } from "@minecraft/server";
 import type { Player, StructurePlaceOptions } from "@minecraft/server";
 import {
   CustomForm,
-  DataDrivenScreenClosedReason,
-  MessageBox,
   ObservableBoolean,
   ObservableNumber,
   ObservableString,
 } from "@minecraft/server-ui";
-import type { ButtonData, DropdownItemData, MessageBoxResult } from "@minecraft/server-ui";
+import type { DropdownItemData } from "@minecraft/server-ui";
+import {
+  addPaginationRow,
+  addTwoButtonRow,
+  confirmDialog,
+  indentLabel,
+  paginate,
+  parseFiniteNumber,
+  showCustomForm,
+  waitNextFormTick,
+} from "../../utils/FormUI/main.ts";
 import { mainFormManager } from "../../core/MainForm/main.ts";
-import { Logger, messageBuilder } from "../../utils/logger.ts";
+import { messageBuilder } from "../../utils/logger.ts";
 import { StructureService } from "./manager.ts";
 import type { StructureEntry, StructureSource } from "./types.ts";
 
@@ -71,14 +78,8 @@ const showStructureListForm = async (
 
   const counts = StructureService.getCounts();
   const entries = StructureService.list(uiState.source, uiState.keyword);
-  const totalPages = Math.max(1, Math.ceil(entries.length / FORM_PAGE_SIZE));
-  const currentPage = Math.min(Math.max(0, uiState.page), totalPages - 1);
-  uiState.page = currentPage;
-
-  const pageEntries = entries.slice(
-    currentPage * FORM_PAGE_SIZE,
-    (currentPage + 1) * FORM_PAGE_SIZE,
-  );
+  const paged = paginate(entries, uiState.page, FORM_PAGE_SIZE);
+  uiState.page = paged.page;
 
   const form = new CustomForm(player, "Structure List");
   const state: { action: ListAction } = { action: undefined };
@@ -92,15 +93,14 @@ const showStructureListForm = async (
   const sourceObs = new ObservableNumber(initialSourceIndex, { clientWritable: true });
   const keywordObs = new ObservableString(uiState.keyword, { clientWritable: true });
 
-  const onSourceChange = (value: number) => {
+  const sourceListener = sourceObs.subscribe((value) => {
     const nextSource = SOURCE_VALUES[value] ?? "world";
     if (nextSource === uiState.source) return;
     state.action = { type: "filter", source: nextSource, keyword: keywordObs.getData() };
     if (form.isShowing()) {
       form.close();
     }
-  };
-  const sourceListener = sourceObs.subscribe(onSourceChange);
+  });
 
   form.dropdown("Source", sourceObs, sourceItems);
   form.textField("Filter", keywordObs);
@@ -112,18 +112,18 @@ const showStructureListForm = async (
 
   form.divider();
   const sourceTitle = uiState.source.toUpperCase();
-  form.header(`${sourceTitle} - ${entries.length} items (Page ${currentPage + 1}/${totalPages})`);
+  form.header(`${sourceTitle} - ${paged.totalItems} items (Page ${paged.page + 1}/${paged.totalPages})`);
 
-  if (pageEntries.length === 0) {
-    form.label("No structures found.");
+  if (paged.pageItems.length === 0) {
+    form.label(indentLabel("No structures found."));
   } else {
-    for (let i = 0; i < pageEntries.length; i++) {
+    for (let i = 0; i < paged.pageItems.length; i++) {
       if (i > 0) {
         form.divider();
       }
-      const entry = pageEntries[i];
+      const entry = paged.pageItems[i];
       const prefix = uiState.source === "all" ? `[${entry.source}] ` : "";
-      form.label(`${prefix}${entry.id}`);
+      form.label(indentLabel(`${prefix}${entry.id}`));
       form.button("Open", () => {
         state.action = { type: "detail", entry };
         form.close();
@@ -131,44 +131,16 @@ const showStructureListForm = async (
     }
   }
 
-  if (totalPages > 1) {
-    form.divider();
-    form.multiButtonRow([
-      {
-        label: "Prev",
-        onClick: () => {
-          state.action = { type: "page", page: currentPage - 1 };
-          form.close();
-        },
-        options: { disabled: currentPage <= 0 },
-      },
-      {
-        label: "Next",
-        onClick: () => {
-          state.action = { type: "page", page: currentPage + 1 };
-          form.close();
-        },
-        options: { disabled: currentPage >= totalPages - 1 },
-      },
-    ]);
-  }
+  addPaginationRow(form, paged.page, paged.totalPages, (nextPage) => {
+    state.action = { type: "page", page: nextPage };
+  });
 
   form.closeButton();
 
-  let closedReason: DataDrivenScreenClosedReason;
-  try {
-    closedReason = await form.show();
-  } catch (err) {
-    Logger.warn("[StructureList] Failed to show list form:", err);
-    return undefined;
-  } finally {
+  const closedReason = await showCustomForm(player, form, "StructureList", () => {
     sourceObs.unsubscribe(sourceListener);
-  }
-
-  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return undefined;
-  }
-
+  });
+  if (closedReason === undefined) return undefined;
   return state.action;
 };
 
@@ -201,9 +173,9 @@ const showStructureDetailForm = async (
   const form = new CustomForm(player, entry.id);
   const state: { action: "place" | "delete" | "back" | undefined } = { action: undefined };
 
-  form.label(`ID: ${detail.id}`);
-  form.label(`Source: ${detail.source}`);
-  form.label(`Size: ${sizeLabel}`);
+  form.label(indentLabel(`ID: ${detail.id}`));
+  form.label(indentLabel(`Source: ${detail.source}`));
+  form.label(indentLabel(`Size: ${sizeLabel}`));
   form.divider();
   form.header("Place Options");
   form.textField("X", xObs);
@@ -227,23 +199,17 @@ const showStructureDetailForm = async (
   });
 
   if (entry.source === "world") {
-    const secondaryButtons: ButtonData[] = [
-      {
-        label: "Delete",
-        onClick: () => {
-          state.action = "delete";
-          form.close();
-        },
+    addTwoButtonRow(
+      form,
+      "Delete",
+      () => {
+        state.action = "delete";
       },
-      {
-        label: "Back",
-        onClick: () => {
-          state.action = "back";
-          form.close();
-        },
+      "Back",
+      () => {
+        state.action = "back";
       },
-    ];
-    form.multiButtonRow(secondaryButtons);
+    );
   } else {
     form.button("Back", () => {
       state.action = "back";
@@ -251,29 +217,13 @@ const showStructureDetailForm = async (
     });
   }
 
-  let closedReason: DataDrivenScreenClosedReason;
-  try {
-    closedReason = await form.show();
-  } catch (err) {
-    Logger.warn(`[StructureList] Failed to show detail form for "${entry.id}":`, err);
-    return "exit";
-  }
-
-  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return "exit";
-  }
+  const closedReason = await showCustomForm(player, form, "StructureList");
+  if (closedReason === undefined) return "exit";
 
   if (state.action === "place") {
-    const parseCoord = (raw: string): number | undefined => {
-      const trimmed = raw.trim();
-      if (trimmed.length === 0) return undefined;
-      const num = Number(trimmed);
-      return Number.isFinite(num) ? num : undefined;
-    };
-
-    const x = parseCoord(xObs.getData());
-    const y = parseCoord(yObs.getData());
-    const z = parseCoord(zObs.getData());
+    const x = parseFiniteNumber(xObs.getData());
+    const y = parseFiniteNumber(yObs.getData());
+    const z = parseFiniteNumber(zObs.getData());
     if (x === undefined || y === undefined || z === undefined) {
       player.sendMessage(
         messageBuilder("Coordinates X, Y, Z must be valid numbers.", "StructureList"),
@@ -294,9 +244,9 @@ const showStructureDetailForm = async (
 
     const result = StructureService.placeAtLocation(player, entry.id, { x, y, z }, options);
     if (result.ok) {
-      const { x, y, z } = result.location;
+      const { x: px, y: py, z: pz } = result.location;
       player.sendMessage(
-        messageBuilder(`Placed "${entry.id}" at (${x}, ${y}, ${z}).`, "StructureList"),
+        messageBuilder(`Placed "${entry.id}" at (${px}, ${py}, ${pz}).`, "StructureList"),
       );
     } else {
       player.sendMessage(
@@ -307,28 +257,17 @@ const showStructureDetailForm = async (
   }
 
   if (state.action === "delete") {
-    await system.waitTicks(1);
-    if (!player.isValid) return "exit";
+    if (!(await waitNextFormTick(player))) return "exit";
 
-    let confirmRes: MessageBoxResult;
-    try {
-      confirmRes = await new MessageBox(player, "Delete Structure", {
-        showHorizontalButtons: true,
-      })
-        .body(`Delete "${entry.id}" from this world?`)
-        .button1("Delete")
-        .button2("Cancel")
-        .show();
-    } catch (err) {
-      Logger.warn(`[StructureList] Failed to show delete confirmation for "${entry.id}":`, err);
-      return "exit";
-    }
+    const confirmed = await confirmDialog(player, {
+      title: "Delete Structure",
+      body: `Delete "${entry.id}" from this world?`,
+      confirmLabel: "Delete",
+      cancelLabel: "Cancel",
+      logTag: "StructureList",
+    });
 
-    if (
-      confirmRes.closeReason !== DataDrivenScreenClosedReason.UserBusy &&
-      confirmRes.selection === 0 &&
-      player.isValid
-    ) {
+    if (confirmed && player.isValid) {
       const deleteResult = StructureService.deleteWorldStructure(entry.id);
       if (deleteResult.ok) {
         player.sendMessage(messageBuilder(`Deleted "${entry.id}".`, "StructureList"));
@@ -363,29 +302,30 @@ export const structureListForm = async (
       uiState.source = action.source;
       uiState.keyword = action.keyword.trim();
       uiState.page = 0;
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
       continue;
     }
 
     if (action.type === "page") {
       uiState.page = action.page;
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
       continue;
     }
 
     if (action.type === "detail") {
-      await system.waitTicks(1);
-      if (!player.isValid) return;
+      if (!(await waitNextFormTick(player))) return;
       const result = await showStructureDetailForm(player, action.entry);
       if (result === "exit" || !player.isValid) return;
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
     }
   }
 };
 
 mainFormManager.register({
-  title: "StructureList",
+  title: "Structure List",
   requiredPermissionLevel: CommandPermissionLevel.Admin,
   callback: (player) => structureListForm(player),
   active: true,
+  category: "admin",
+  order: 20,
 });

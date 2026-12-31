@@ -1,21 +1,28 @@
-import { CommandPermissionLevel, system } from "@minecraft/server";
+import { CommandPermissionLevel } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import {
   CustomForm,
-  DataDrivenScreenClosedReason,
-  MessageBox,
   ObservableBoolean,
   ObservableNumber,
   ObservableString,
 } from "@minecraft/server-ui";
-import type { DropdownItemData, MessageBoxResult } from "@minecraft/server-ui";
+import type { DropdownItemData } from "@minecraft/server-ui";
+import {
+  addPaginationRow,
+  addTwoButtonRow,
+  confirmDialog,
+  indentLabel,
+  paginate,
+  parseFiniteNumber,
+  showCustomForm,
+  waitNextFormTick,
+} from "../../utils/FormUI/main.ts";
 import { mainFormManager } from "../../core/MainForm/main.ts";
-import { Logger, messageBuilder } from "../../utils/logger.ts";
+import { messageBuilder } from "../../utils/logger.ts";
 import {
   clampPitch,
   formatDimensionShort,
   FORM_PAGE_SIZE,
-  parseFiniteNumber,
   roundCoord,
   roundRot,
 } from "./config.ts";
@@ -29,7 +36,6 @@ import type {
 } from "./types.ts";
 
 const PERMISSION_VALUES: readonly WaypointPermission[] = ["any", "admin"];
-const LABEL_INDENT = "\u00A0\u00A0";
 
 const DIMENSION_VALUES: readonly string[] = [
   "minecraft:overworld",
@@ -53,6 +59,8 @@ interface ExplorerUIState {
   page: number;
 }
 
+export type WaypointFormMode = "browse" | "editor";
+
 type ExplorerAction =
   | { type: "search"; query: string }
   | { type: "clearSearch" }
@@ -71,7 +79,7 @@ function formatWaypointMeta(wp: WaypointNode, includePath: boolean): string {
   const adminTag = wp.permission === "admin" ? " [ADMIN]" : "";
   const base = `${dim} (${coords})${adminTag}`;
   const text = includePath ? `${WaypointManager.getPath(wp.id)} | ${base}` : base;
-  return `${LABEL_INDENT}${text}`;
+  return indentLabel(text);
 }
 
 function formatFolderMeta(
@@ -83,10 +91,15 @@ function formatFolderMeta(
   const adminTag = folder.permission === "admin" ? " [ADMIN]" : "";
   const base = `${count} item(s)${adminTag}`;
   const text = includePath ? `${WaypointManager.getPath(folder.id)} | ${base}` : base;
-  return `${LABEL_INDENT}${text}`;
+  return indentLabel(text);
 }
 
-export type WaypointFormMode = "browse" | "editor";
+function formatPermissionText(node: WaypointTreeNode): string {
+  const effectivePerm = WaypointManager.getEffectivePermission(node.id);
+  return effectivePerm === "admin" && node.permission === "any"
+    ? "any (inherited: admin)"
+    : node.permission;
+}
 
 const showExplorerForm = async (
   player: Player,
@@ -117,13 +130,8 @@ const showExplorerForm = async (
     : WaypointManager.listChildren(uiState.currentFolderId, playerIsAdmin);
 
   const combined: WaypointTreeNode[] = [...folders, ...waypoints];
-  const totalPages = Math.max(1, Math.ceil(combined.length / FORM_PAGE_SIZE));
-  const currentPage = Math.min(Math.max(0, uiState.page), totalPages - 1);
-  uiState.page = currentPage;
-  const pageItems = combined.slice(
-    currentPage * FORM_PAGE_SIZE,
-    (currentPage + 1) * FORM_PAGE_SIZE,
-  );
+  const paged = paginate(combined, uiState.page, FORM_PAGE_SIZE);
+  uiState.page = paged.page;
 
   const currentPath = WaypointManager.getPath(uiState.currentFolderId);
   const form = new CustomForm(player, isEditor ? "Waypoints (Editor)" : "Waypoints");
@@ -140,7 +148,7 @@ const showExplorerForm = async (
 
   // Top section: path and folder/waypoint list
   form.label(
-    `${LABEL_INDENT}${isSearching ? `Search: "${uiState.searchQuery}"` : `Path: ${currentPath}`}`,
+    indentLabel(isSearching ? `Search: "${uiState.searchQuery}"` : `Path: ${currentPath}`),
   );
 
   if (!isSearching && uiState.currentFolderId !== null) {
@@ -150,16 +158,16 @@ const showExplorerForm = async (
     });
   }
 
-  form.header(`${combined.length} items (Page ${currentPage + 1}/${totalPages})`);
+  form.header(`${paged.totalItems} items (Page ${paged.page + 1}/${paged.totalPages})`);
 
-  if (pageItems.length === 0) {
-    form.label(`${LABEL_INDENT}${isSearching ? "No matching entries." : "Empty folder."}`);
+  if (paged.pageItems.length === 0) {
+    form.label(indentLabel(isSearching ? "No matching entries." : "Empty folder."));
   } else {
-    for (let i = 0; i < pageItems.length; i++) {
+    for (let i = 0; i < paged.pageItems.length; i++) {
       if (i > 0) {
         form.divider();
       }
-      const item = pageItems[i];
+      const item = paged.pageItems[i];
       if (item.type === "folder") {
         form.button(`[DIR] ${item.name}`, () => {
           state.action = { type: "openFolder", folderId: item.id };
@@ -176,48 +184,25 @@ const showExplorerForm = async (
     }
   }
 
-  if (totalPages > 1) {
-    form.divider();
-    form.multiButtonRow([
-      {
-        label: "Prev",
-        onClick: () => {
-          state.action = { type: "page", page: currentPage - 1 };
-          form.close();
-        },
-        options: { disabled: currentPage <= 0 },
-      },
-      {
-        label: "Next",
-        onClick: () => {
-          state.action = { type: "page", page: currentPage + 1 };
-          form.close();
-        },
-        options: { disabled: currentPage >= totalPages - 1 },
-      },
-    ]);
-  }
+  addPaginationRow(form, paged.page, paged.totalPages, (nextPage) => {
+    state.action = { type: "page", page: nextPage };
+  });
 
   // Bottom section: editor actions, search bar, and browse options
   form.divider();
 
   if (isEditor && !isSearching) {
-    form.multiButtonRow([
-      {
-        label: "+ Waypoint",
-        onClick: () => {
-          state.action = { type: "createWaypoint" };
-          form.close();
-        },
+    addTwoButtonRow(
+      form,
+      "+ Waypoint",
+      () => {
+        state.action = { type: "createWaypoint" };
       },
-      {
-        label: "+ Folder",
-        onClick: () => {
-          state.action = { type: "createFolder" };
-          form.close();
-        },
+      "+ Folder",
+      () => {
+        state.action = { type: "createFolder" };
       },
-    ]);
+    );
     if (uiState.currentFolderId !== null) {
       form.button("Manage Folder", () => {
         state.action = { type: "manageFolder" };
@@ -230,22 +215,17 @@ const showExplorerForm = async (
   form.textField("Search (all folders)", searchObs);
 
   if (isSearching) {
-    form.multiButtonRow([
-      {
-        label: "Search",
-        onClick: () => {
-          state.action = { type: "search", query: searchObs.getData() };
-          form.close();
-        },
+    addTwoButtonRow(
+      form,
+      "Search",
+      () => {
+        state.action = { type: "search", query: searchObs.getData() };
       },
-      {
-        label: "Clear",
-        onClick: () => {
-          state.action = { type: "clearSearch" };
-          form.close();
-        },
+      "Clear",
+      () => {
+        state.action = { type: "clearSearch" };
       },
-    ]);
+    );
   } else {
     form.button("Search", () => {
       state.action = { type: "search", query: searchObs.getData() };
@@ -259,22 +239,12 @@ const showExplorerForm = async (
 
   form.closeButton();
 
-  let closedReason: DataDrivenScreenClosedReason;
-  try {
-    closedReason = await form.show();
-  } catch (err) {
-    Logger.warn("[Waypoint] Failed to show explorer form:", err);
-    return undefined;
-  } finally {
+  const closedReason = await showCustomForm(player, form, "Waypoint", () => {
     if (quickTpObs && quickTpListener) {
       quickTpObs.unsubscribe(quickTpListener);
     }
-  }
-
-  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return undefined;
-  }
-
+  });
+  if (closedReason === undefined) return undefined;
   return state.action;
 };
 
@@ -292,25 +262,18 @@ const showWaypointDetailForm = async (
     return "back";
   }
 
-  const fullPath = WaypointManager.getPath(node.id);
-  const effectivePerm = WaypointManager.getEffectivePermission(node.id);
-  const permText =
-    effectivePerm === "admin" && node.permission === "any"
-      ? "any (inherited: admin)"
-      : node.permission;
-
   const form = new CustomForm(player, node.name);
   const state: { action: WaypointDetailAction } = { action: "exit" };
 
-  form.label(`${LABEL_INDENT}Path: ${fullPath}`);
-  form.label(`${LABEL_INDENT}Dimension: ${formatDimensionShort(node.dimensionId)}`);
-  form.label(`${LABEL_INDENT}Pos: ${node.location.x}, ${node.location.y}, ${node.location.z}`);
-  form.label(`${LABEL_INDENT}Rot: pitch ${node.rotation.x}, yaw ${node.rotation.y}`);
-  form.label(`${LABEL_INDENT}Permission: ${permText}`);
+  form.label(indentLabel(`Path: ${WaypointManager.getPath(node.id)}`));
+  form.label(indentLabel(`Dimension: ${formatDimensionShort(node.dimensionId)}`));
+  form.label(indentLabel(`Pos: ${node.location.x}, ${node.location.y}, ${node.location.z}`));
+  form.label(indentLabel(`Rot: pitch ${node.rotation.x}, yaw ${node.rotation.y}`));
+  form.label(indentLabel(`Permission: ${formatPermissionText(node)}`));
   if (node.description.length > 0) {
-    form.label(`${LABEL_INDENT}Note: ${node.description}`);
+    form.label(indentLabel(`Note: ${node.description}`));
   }
-  form.label(`${LABEL_INDENT}Created by: ${node.createdBy}`);
+  form.label(indentLabel(`Created by: ${node.createdBy}`));
 
   form.divider();
 
@@ -320,38 +283,28 @@ const showWaypointDetailForm = async (
   });
 
   if (allowEdit && playerIsAdmin) {
-    form.multiButtonRow([
-      {
-        label: "Edit",
-        onClick: () => {
-          state.action = "edit";
-          form.close();
-        },
+    addTwoButtonRow(
+      form,
+      "Edit",
+      () => {
+        state.action = "edit";
       },
-      {
-        label: "Move",
-        onClick: () => {
-          state.action = "move";
-          form.close();
-        },
+      "Move",
+      () => {
+        state.action = "move";
       },
-    ]);
-    form.multiButtonRow([
-      {
-        label: "Delete",
-        onClick: () => {
-          state.action = "delete";
-          form.close();
-        },
+    );
+    addTwoButtonRow(
+      form,
+      "Delete",
+      () => {
+        state.action = "delete";
       },
-      {
-        label: "Back",
-        onClick: () => {
-          state.action = "back";
-          form.close();
-        },
+      "Back",
+      () => {
+        state.action = "back";
       },
-    ]);
+    );
   } else {
     form.button("Back", () => {
       state.action = "back";
@@ -359,18 +312,8 @@ const showWaypointDetailForm = async (
     });
   }
 
-  let closedReason: DataDrivenScreenClosedReason;
-  try {
-    closedReason = await form.show();
-  } catch (err) {
-    Logger.warn(`[Waypoint] Failed to show detail form for "${node.name}":`, err);
-    return "exit";
-  }
-
-  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return "exit";
-  }
-
+  const closedReason = await showCustomForm(player, form, "Waypoint");
+  if (closedReason === undefined) return "exit";
   return state.action;
 };
 
@@ -396,16 +339,16 @@ const showWaypointEditorForm = async (
   const initLoc = isEdit
     ? existing.location
     : {
-      x: roundCoord(player.location.x),
-      y: roundCoord(player.location.y),
-      z: roundCoord(player.location.z),
-    };
+        x: roundCoord(player.location.x),
+        y: roundCoord(player.location.y),
+        z: roundCoord(player.location.z),
+      };
   const initRot = isEdit
     ? existing.rotation
     : {
-      x: roundRot(player.getRotation().x),
-      y: roundRot(player.getRotation().y),
-    };
+        x: roundRot(player.getRotation().x),
+        y: roundRot(player.getRotation().y),
+      };
 
   const dimValues = DIMENSION_VALUES.includes(initDimId)
     ? [...DIMENSION_VALUES]
@@ -425,9 +368,11 @@ const showWaypointEditorForm = async (
   const yawObs = new ObservableString(String(initRot.y), { clientWritable: true });
 
   form.label(
-    isEdit
-      ? `Path: ${WaypointManager.getPath(existing.id)}`
-      : `Folder: ${WaypointManager.getPath(parentId)}`,
+    indentLabel(
+      isEdit
+        ? `Path: ${WaypointManager.getPath(existing.id)}`
+        : `Folder: ${WaypointManager.getPath(parentId)}`,
+    ),
   );
   form.textField("Name", nameObs);
   form.textField("Note (optional)", descObs);
@@ -455,34 +400,20 @@ const showWaypointEditorForm = async (
     yawObs.setData(String(roundRot(rot.y)));
   });
 
-  form.multiButtonRow([
-    {
-      label: "Save",
-      onClick: () => {
-        state.action = "save";
-        form.close();
-      },
+  addTwoButtonRow(
+    form,
+    "Save",
+    () => {
+      state.action = "save";
     },
-    {
-      label: "Cancel",
-      onClick: () => {
-        state.action = "cancel";
-        form.close();
-      },
+    "Cancel",
+    () => {
+      state.action = "cancel";
     },
-  ]);
+  );
 
-  let closedReason: DataDrivenScreenClosedReason;
-  try {
-    closedReason = await form.show();
-  } catch (err) {
-    Logger.warn("[Waypoint] Failed to show waypoint editor:", err);
-    return "exit";
-  }
-
-  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return "exit";
-  }
+  const closedReason = await showCustomForm(player, form, "Waypoint");
+  if (closedReason === undefined) return "exit";
 
   if (state.action === "save") {
     const x = parseFiniteNumber(xObs.getData());
@@ -511,23 +442,23 @@ const showWaypointEditorForm = async (
 
     const result = isEdit
       ? WaypointManager.updateWaypoint(existing.id, {
-        name: nameObs.getData(),
-        description: descObs.getData(),
-        permission,
-        dimensionId,
-        location,
-        rotation,
-      })
+          name: nameObs.getData(),
+          description: descObs.getData(),
+          permission,
+          dimensionId,
+          location,
+          rotation,
+        })
       : WaypointManager.createWaypoint(
-        parentId,
-        nameObs.getData(),
-        dimensionId,
-        location,
-        rotation,
-        descObs.getData(),
-        permission,
-        player.name,
-      );
+          parentId,
+          nameObs.getData(),
+          dimensionId,
+          location,
+          rotation,
+          descObs.getData(),
+          permission,
+          player.name,
+        );
 
     if (result.ok) {
       player.sendMessage(
@@ -563,49 +494,37 @@ const showFolderEditorForm = async (
   );
 
   form.label(
-    isEdit
-      ? `Path: ${WaypointManager.getPath(existing.id)}`
-      : `Parent: ${WaypointManager.getPath(parentId)}`,
+    indentLabel(
+      isEdit
+        ? `Path: ${WaypointManager.getPath(existing.id)}`
+        : `Parent: ${WaypointManager.getPath(parentId)}`,
+    ),
   );
   form.textField("Folder Name", nameObs);
   form.dropdown("Permission", permObs, FOLDER_PERMISSION_ITEMS);
 
-  form.multiButtonRow([
-    {
-      label: "Save",
-      onClick: () => {
-        state.action = "save";
-        form.close();
-      },
+  addTwoButtonRow(
+    form,
+    "Save",
+    () => {
+      state.action = "save";
     },
-    {
-      label: "Cancel",
-      onClick: () => {
-        state.action = "cancel";
-        form.close();
-      },
+    "Cancel",
+    () => {
+      state.action = "cancel";
     },
-  ]);
+  );
 
-  let closedReason: DataDrivenScreenClosedReason;
-  try {
-    closedReason = await form.show();
-  } catch (err) {
-    Logger.warn("[Waypoint] Failed to show folder editor:", err);
-    return "exit";
-  }
-
-  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return "exit";
-  }
+  const closedReason = await showCustomForm(player, form, "Waypoint");
+  if (closedReason === undefined) return "exit";
 
   if (state.action === "save") {
     const permission = PERMISSION_VALUES[permObs.getData()] ?? "any";
     const result = isEdit
       ? WaypointManager.updateFolder(existing.id, {
-        name: nameObs.getData(),
-        permission,
-      })
+          name: nameObs.getData(),
+          permission,
+        })
       : WaypointManager.createFolder(parentId, nameObs.getData(), permission, player.name);
 
     if (result.ok) {
@@ -635,19 +554,15 @@ const showFolderManageForm = async (
   if (!node || node.type !== "folder") return "back";
 
   const descendants = WaypointManager.countDescendants(folderId);
-  const effectivePerm = WaypointManager.getEffectivePermission(folderId);
-  const permText =
-    effectivePerm === "admin" && node.permission === "any"
-      ? "any (inherited: admin)"
-      : node.permission;
-
   const form = new CustomForm(player, `Folder: ${node.name}`);
   const state: { action: FolderManageAction } = { action: "exit" };
 
-  form.label(`${LABEL_INDENT}Path: ${WaypointManager.getPath(folderId)}`);
-  form.label(`${LABEL_INDENT}Permission: ${permText}`);
+  form.label(indentLabel(`Path: ${WaypointManager.getPath(folderId)}`));
+  form.label(indentLabel(`Permission: ${formatPermissionText(node)}`));
   form.label(
-    `${LABEL_INDENT}Contains: ${descendants.folders} folder(s), ${descendants.waypoints} waypoint(s)`,
+    indentLabel(
+      `Contains: ${descendants.folders} folder(s), ${descendants.waypoints} waypoint(s)`,
+    ),
   );
   form.divider();
 
@@ -659,35 +574,20 @@ const showFolderManageForm = async (
     state.action = "move";
     form.close();
   });
-  form.multiButtonRow([
-    {
-      label: "Delete",
-      onClick: () => {
-        state.action = "delete";
-        form.close();
-      },
+  addTwoButtonRow(
+    form,
+    "Delete",
+    () => {
+      state.action = "delete";
     },
-    {
-      label: "Back",
-      onClick: () => {
-        state.action = "back";
-        form.close();
-      },
+    "Back",
+    () => {
+      state.action = "back";
     },
-  ]);
+  );
 
-  let closedReason: DataDrivenScreenClosedReason;
-  try {
-    closedReason = await form.show();
-  } catch (err) {
-    Logger.warn("[Waypoint] Failed to show folder manage form:", err);
-    return "exit";
-  }
-
-  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return "exit";
-  }
-
+  const closedReason = await showCustomForm(player, form, "Waypoint");
+  if (closedReason === undefined) return "exit";
   return state.action;
 };
 
@@ -714,39 +614,23 @@ const showMoveNodeForm = async (
   const form = new CustomForm(player, `Move: ${node.name}`);
   const state: { action: "move" | "cancel" | "exit" } = { action: "exit" };
 
-  form.label(`Current: ${WaypointManager.getPath(node.id)}`);
+  form.label(indentLabel(`Current: ${WaypointManager.getPath(node.id)}`));
   form.dropdown("Destination", targetObs, targetItems);
-  form.multiButtonRow([
-    {
-      label: "Move",
-      onClick: () => {
-        state.action = "move";
-        form.close();
-      },
+  addTwoButtonRow(
+    form,
+    "Move",
+    () => {
+      state.action = "move";
     },
-    {
-      label: "Cancel",
-      onClick: () => {
-        state.action = "cancel";
-        form.close();
-      },
+    "Cancel",
+    () => {
+      state.action = "cancel";
     },
-  ]);
+  );
 
-  let closedReason: DataDrivenScreenClosedReason;
-  try {
-    closedReason = await form.show();
-  } catch (err) {
-    Logger.warn("[Waypoint] Failed to show move form:", err);
-    return "exit";
-  }
-
-  if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return "exit";
-  }
-
-  if (state.action === "cancel") return "cancel";
-  if (state.action === "exit") return "exit";
+  const closedReason = await showCustomForm(player, form, "Waypoint");
+  if (closedReason === undefined) return "exit";
+  if (state.action !== "move") return state.action;
 
   const selectedTarget = targets[targetObs.getData()];
   if (!selectedTarget) return "cancel";
@@ -766,7 +650,6 @@ const confirmDeleteNode = async (
   player: Player,
   node: WaypointTreeNode,
 ): Promise<boolean> => {
-  if (!player.isValid) return false;
   const fullPath = WaypointManager.getPath(node.id);
   let body: string;
 
@@ -781,24 +664,13 @@ const confirmDeleteNode = async (
     body = `Delete waypoint "${fullPath}"?`;
   }
 
-  let res: MessageBoxResult;
-  try {
-    res = await new MessageBox(player, "Confirm Delete", {
-      showHorizontalButtons: true,
-    })
-      .body(body)
-      .button1("Delete")
-      .button2("Cancel")
-      .show();
-  } catch (err) {
-    Logger.warn("[Waypoint] Failed to show delete confirmation:", err);
-    return false;
-  }
-
-  if (res.closeReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return false;
-  }
-  return res.selection === 0;
+  return confirmDialog(player, {
+    title: "Confirm Delete",
+    body,
+    confirmLabel: "Delete",
+    cancelLabel: "Cancel",
+    logTag: "Waypoint",
+  });
 };
 
 export const waypointForm = async (
@@ -834,20 +706,20 @@ export const waypointForm = async (
     if (action.type === "search") {
       uiState.searchQuery = action.query.trim();
       uiState.page = 0;
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
       continue;
     }
 
     if (action.type === "clearSearch") {
       uiState.searchQuery = "";
       uiState.page = 0;
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
       continue;
     }
 
     if (action.type === "page") {
       uiState.page = action.page;
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
       continue;
     }
 
@@ -856,7 +728,7 @@ export const waypointForm = async (
         uiState.currentFolderId !== null ? WaypointManager.getNode(uiState.currentFolderId) : undefined;
       uiState.currentFolderId = current?.parentId ?? null;
       uiState.page = 0;
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
       continue;
     }
 
@@ -864,7 +736,7 @@ export const waypointForm = async (
       uiState.currentFolderId = action.folderId;
       uiState.searchQuery = "";
       uiState.page = 0;
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
       continue;
     }
 
@@ -881,8 +753,7 @@ export const waypointForm = async (
         return;
       }
 
-      await system.waitTicks(1);
-      if (!player.isValid) return;
+      if (!(await waitNextFormTick(player))) return;
 
       let stayInDetail = true;
       while (stayInDetail && player.isValid) {
@@ -897,7 +768,7 @@ export const waypointForm = async (
         if (detailAction === "exit" || !player.isValid) return;
         if (detailAction === "back") {
           stayInDetail = false;
-          await system.waitTicks(1);
+          if (!(await waitNextFormTick(player))) return;
           break;
         }
         if (detailAction === "teleport") {
@@ -921,26 +792,23 @@ export const waypointForm = async (
         if (detailAction === "edit") {
           const wp = WaypointManager.getNode(action.waypointId);
           if (!wp || wp.type !== "waypoint") break;
-          await system.waitTicks(1);
-          if (!player.isValid) return;
+          if (!(await waitNextFormTick(player))) return;
           const editRes = await showWaypointEditorForm(player, wp.parentId, wp);
           if (editRes === "exit" || !player.isValid) return;
-          await system.waitTicks(1);
+          if (!(await waitNextFormTick(player))) return;
           continue;
         }
         if (detailAction === "move") {
-          await system.waitTicks(1);
-          if (!player.isValid) return;
+          if (!(await waitNextFormTick(player))) return;
           const moveRes = await showMoveNodeForm(player, action.waypointId);
           if (moveRes === "exit" || !player.isValid) return;
-          await system.waitTicks(1);
+          if (!(await waitNextFormTick(player))) return;
           continue;
         }
         if (detailAction === "delete") {
           const wp = WaypointManager.getNode(action.waypointId);
           if (!wp || wp.type !== "waypoint") break;
-          await system.waitTicks(1);
-          if (!player.isValid) return;
+          if (!(await waitNextFormTick(player))) return;
           const confirmed = await confirmDeleteNode(player, wp);
           if (confirmed && player.isValid) {
             const delRes = WaypointManager.deleteNodeRecursive(wp.id);
@@ -951,72 +819,66 @@ export const waypointForm = async (
             }
             stayInDetail = false;
           }
-          await system.waitTicks(1);
+          if (!(await waitNextFormTick(player))) return;
         }
       }
       continue;
     }
 
     if (mode !== "editor" || !playerIsAdmin) {
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
       continue;
     }
 
     if (action.type === "createWaypoint") {
-      await system.waitTicks(1);
-      if (!player.isValid) return;
+      if (!(await waitNextFormTick(player))) return;
       const res = await showWaypointEditorForm(player, uiState.currentFolderId);
       if (res === "exit" || !player.isValid) return;
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
       continue;
     }
 
     if (action.type === "createFolder") {
-      await system.waitTicks(1);
-      if (!player.isValid) return;
+      if (!(await waitNextFormTick(player))) return;
       const res = await showFolderEditorForm(player, uiState.currentFolderId);
       if (res === "exit" || !player.isValid) return;
-      await system.waitTicks(1);
+      if (!(await waitNextFormTick(player))) return;
       continue;
     }
 
     if (action.type === "manageFolder" && uiState.currentFolderId !== null) {
       const folderId = uiState.currentFolderId;
-      await system.waitTicks(1);
-      if (!player.isValid) return;
+      if (!(await waitNextFormTick(player))) return;
 
       const manageAction = await showFolderManageForm(player, folderId);
       if (manageAction === "exit" || !player.isValid) return;
 
       if (manageAction === "back") {
-        await system.waitTicks(1);
+        if (!(await waitNextFormTick(player))) return;
         continue;
       }
       if (manageAction === "edit") {
         const folder = WaypointManager.getNode(folderId);
         if (folder && folder.type === "folder") {
-          await system.waitTicks(1);
-          if (!player.isValid) return;
+          if (!(await waitNextFormTick(player))) return;
           const editRes = await showFolderEditorForm(player, folder.parentId, folder);
           if (editRes === "exit" || !player.isValid) return;
         }
-        await system.waitTicks(1);
+        if (!(await waitNextFormTick(player))) return;
         continue;
       }
       if (manageAction === "move") {
-        await system.waitTicks(1);
-        if (!player.isValid) return;
+        if (!(await waitNextFormTick(player))) return;
         const moveRes = await showMoveNodeForm(player, folderId);
         if (moveRes === "exit" || !player.isValid) return;
-        await system.waitTicks(1);
+        if (!(await waitNextFormTick(player))) return;
         continue;
       }
       if (manageAction === "delete") {
         const folder = WaypointManager.getNode(folderId);
         if (folder && folder.type === "folder") {
           const parentId = folder.parentId;
-          await system.waitTicks(1);
-          if (!player.isValid) return;
+          if (!(await waitNextFormTick(player))) return;
           const confirmed = await confirmDeleteNode(player, folder);
           if (confirmed && player.isValid) {
             const delRes = WaypointManager.deleteNodeRecursive(folder.id);
@@ -1034,7 +896,7 @@ export const waypointForm = async (
             }
           }
         }
-        await system.waitTicks(1);
+        if (!(await waitNextFormTick(player))) return;
       }
     }
   }
@@ -1045,6 +907,8 @@ mainFormManager.register({
   requiredPermissionLevel: CommandPermissionLevel.Any,
   callback: (player) => waypointForm(player, null, "browse"),
   active: true,
+  category: "general",
+  order: 10,
 });
 
 mainFormManager.register({
@@ -1052,4 +916,6 @@ mainFormManager.register({
   requiredPermissionLevel: CommandPermissionLevel.Admin,
   callback: (player) => waypointForm(player, null, "editor"),
   active: true,
+  category: "admin",
+  order: 10,
 });

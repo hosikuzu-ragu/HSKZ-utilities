@@ -59,6 +59,12 @@ const eventDefinitions = {
 };
 
 class CustomItemBuilder {
+  static #registry: CustomItemBuilder[] = [];
+
+  static getAll(): readonly CustomItemBuilder[] {
+    return CustomItemBuilder.#registry;
+  }
+
   name: string;
   itemStackGetter: () => ItemStack;
   permissionLevel: CustomItemPermissionLevel = CommandPermissionLevel.Any;
@@ -102,6 +108,7 @@ class CustomItemBuilder {
       .register();
 
     this.eventLoaders.forEach((l) => l());
+    CustomItemBuilder.#registry.push(this);
     this.#registered = true;
   }
 

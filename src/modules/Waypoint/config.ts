@@ -60,9 +60,4 @@ export function clampPitch(pitch: number): number {
   return roundRot(Math.min(90, Math.max(-90, pitch)));
 }
 
-export function parseFiniteNumber(raw: string): number | undefined {
-  const trimmed = raw.trim();
-  if (trimmed.length === 0) return undefined;
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : undefined;
-}
+export { parseFiniteNumber } from "../../utils/FormUI/main.ts";

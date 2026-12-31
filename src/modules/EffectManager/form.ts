@@ -1,12 +1,15 @@
-import { CommandPermissionLevel, type Player, system } from "@minecraft/server";
+import { CommandPermissionLevel, type Player } from "@minecraft/server";
 import {
     CustomForm,
-    DataDrivenScreenClosedReason,
     ObservableBoolean,
     ObservableNumber,
 } from "@minecraft/server-ui";
+import {
+    addTwoButtonRow,
+    showCustomForm,
+    waitNextFormTick,
+} from "../../utils/FormUI/main.ts";
 import { mainFormManager } from "../../core/MainForm/main.ts";
-import { Logger } from "../../utils/logger.ts";
 import {
     clampAmplifier,
     DEFAULT_AMPLIFIER,
@@ -71,15 +74,8 @@ const showEffectListForm = async (player: Player): Promise<ListAction> => {
 
     form.closeButton();
 
-    let closedReason: DataDrivenScreenClosedReason;
-    try {
-        closedReason = await form.show();
-    } catch (err) {
-        Logger.warn("[EffectManager] Failed to show list form:", err);
-        return undefined;
-    }
-
-    if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) return undefined;
+    const closedReason = await showCustomForm(player, form, "EffectManager");
+    if (closedReason === undefined) return undefined;
     return state.action;
 };
 
@@ -96,32 +92,20 @@ const showEditEffectForm = async (player: Player, effectId: EffectId): Promise<b
     form.slider("Amplifier (0-255)", amplifierObservable, MIN_AMPLIFIER, MAX_AMPLIFIER, {
         step: 1,
     });
-    form.multiButtonRow([
-        {
-            label: "Save",
-            onClick: () => {
-                state.action = "save";
-                form.close();
-            },
+    addTwoButtonRow(
+        form,
+        "Save",
+        () => {
+            state.action = "save";
         },
-        {
-            label: "Back",
-            onClick: () => {
-                state.action = "back";
-                form.close();
-            },
+        "Back",
+        () => {
+            state.action = "back";
         },
-    ]);
+    );
 
-    let closedReason: DataDrivenScreenClosedReason;
-    try {
-        closedReason = await form.show();
-    } catch (err) {
-        Logger.warn(`[EffectManager] Failed to show edit form for "${effectId}":`, err);
-        return false;
-    }
-
-    if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) return false;
+    const closedReason = await showCustomForm(player, form, "EffectManager");
+    if (closedReason === undefined) return false;
 
     if (state.action === "save") {
         const nextSetting: EffectSetting = {
@@ -148,23 +132,24 @@ export const effectManagerForm = async (player: Player): Promise<void> => {
 
         if (action.type === "disableAll") {
             EffectManager.disableAll(player);
-            await system.waitTicks(1);
+            if (!(await waitNextFormTick(player))) return;
             continue;
         }
 
         if (action.type === "edit") {
-            await system.waitTicks(1);
-            if (!player.isValid) return;
+            if (!(await waitNextFormTick(player))) return;
             const backToList = await showEditEffectForm(player, action.id);
             if (!backToList || !player.isValid) return;
-            await system.waitTicks(1);
+            if (!(await waitNextFormTick(player))) return;
         }
     }
 };
 
 mainFormManager.register({
-    title: "EffectManager",
+    title: "Effect Manager",
     requiredPermissionLevel: CommandPermissionLevel.Any,
     callback: effectManagerForm,
     active: true,
+    category: "general",
+    order: 20,
 });

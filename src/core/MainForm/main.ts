@@ -1,13 +1,20 @@
-import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomForm, DataDrivenScreenClosedReason } from "@minecraft/server-ui";
+import { CommandPermissionLevel, ItemStack, Player, system } from "@minecraft/server";
+import { MinecraftItemTypes } from "@minecraft/vanilla-data";
+import { CustomForm } from "@minecraft/server-ui";
 import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
 import { Logger } from "../../utils/logger.ts";
-import type { MainFormFormData } from "./types.ts";
+import { CustomItemBuilder } from "../CustomItemManager/main.ts";
+import { indentLabel, showCustomForm, waitNextFormTick } from "../../utils/FormUI/main.ts";
+import type { MainFormCategory, MainFormFormData } from "./types.ts";
+
+const CATEGORY_ORDER: ReadonlyArray<{ key: MainFormCategory; label: string }> = [
+  { key: "general", label: "General" },
+  { key: "tools", label: "Tools" },
+  { key: "admin", label: "Admin" },
+];
 
 class MainFormManager {
   forms: Set<MainFormFormData> = new Set();
-
-  constructor() {}
 
   register(mainFormFormData: MainFormFormData): {
     unregister: () => void;
@@ -31,11 +38,35 @@ class MainFormManager {
   async showMainForm(player: Player): Promise<void> {
     if (!player.isValid) return;
 
-    const form = new CustomForm(player, "main form");
+    const form = new CustomForm(player, "HSKZ Utilities");
     const state: { callback?: (player: Player) => Promise<void> } = {};
 
-    this.forms.forEach((formData) => {
-      if (player.commandPermissionLevel >= formData.requiredPermissionLevel) {
+    const grouped = new Map<MainFormCategory, MainFormFormData[]>([
+      ["general", []],
+      ["tools", []],
+      ["admin", []],
+    ]);
+
+    for (const formData of this.forms) {
+      if (player.commandPermissionLevel < formData.requiredPermissionLevel) continue;
+      const category: MainFormCategory = formData.category ?? "general";
+      grouped.get(category)?.push(formData);
+    }
+
+    let renderedSections = 0;
+    for (const { key, label } of CATEGORY_ORDER) {
+      const items = grouped.get(key) ?? [];
+      if (items.length === 0) continue;
+
+      items.sort(
+        (a, b) => (a.order ?? 100) - (b.order ?? 100) || a.title.localeCompare(b.title),
+      );
+
+      if (renderedSections > 0) {
+        form.divider();
+      }
+      form.header(label);
+      for (const formData of items) {
         form.button(
           formData.title,
           () => {
@@ -45,26 +76,19 @@ class MainFormManager {
           { disabled: !formData.active },
         );
       }
-    });
-
-    let closedReason: DataDrivenScreenClosedReason;
-    try {
-      closedReason = await form.show();
-    } catch (err) {
-      Logger.warn("[MainForm] Failed to show main form:", err);
-      return;
+      renderedSections++;
     }
 
-    if (
-      closedReason === DataDrivenScreenClosedReason.UserBusy ||
-      !player.isValid ||
-      !state.callback
-    ) {
-      return;
+    if (renderedSections === 0) {
+      form.label(indentLabel("No menus available."));
     }
 
-    await system.waitTicks(1);
-    if (!player.isValid) return;
+    form.closeButton();
+
+    const closedReason = await showCustomForm(player, form, "MainForm");
+    if (closedReason === undefined || !state.callback) return;
+
+    if (!(await waitNextFormTick(player))) return;
 
     try {
       await state.callback(player);
@@ -90,5 +114,17 @@ new CustomCommandBuilder()
       void mainFormManager.showMainForm(player);
     });
     return CustomCommandBuilder.success();
+  })
+  .register();
+
+new CustomItemBuilder("mainMenu", () => new ItemStack(MinecraftItemTypes.Book))
+  .setPermissionLevel(CommandPermissionLevel.Any)
+  .addEventHandler("itemUseBefore", (ev) => {
+    ev.cancel = true;
+    const player = ev.source;
+    system.run(() => {
+      if (!player.isValid) return;
+      void mainFormManager.showMainForm(player);
+    });
   })
   .register();
