@@ -1,5 +1,6 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
 import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
+import { registerPlayerFormCommand } from "../../utils/commandHelpers.ts";
 import { spectatingForm } from "./form.ts";
 import { SpectatingManager } from "./manager.ts";
 
@@ -10,7 +11,9 @@ new CustomCommandBuilder()
   .playerSelector("player", true)
   .handler((origin, selectedPlayers) => {
     if (!(origin.sourceEntity instanceof Player)) {
-      return CustomCommandBuilder.failure("this can only be called by the player");
+      return CustomCommandBuilder.failure(
+        "This command can only be executed by a player.",
+      );
     }
     const player = origin.sourceEntity;
     if (selectedPlayers === undefined) {
@@ -35,19 +38,9 @@ new CustomCommandBuilder()
   })
   .register();
 
-new CustomCommandBuilder()
-  .setName("spectating")
-  .setDescription("spectating")
-  .setPermissionLevel(CommandPermissionLevel.Admin)
-  .handler((origin) => {
-    if (!(origin.sourceEntity instanceof Player)) {
-      return CustomCommandBuilder.failure("this can only be called by the player");
-    }
-    const player = origin.sourceEntity;
-    system.run(() => {
-      if (!player.isValid) return;
-      void spectatingForm(player);
-    });
-    return CustomCommandBuilder.success();
-  })
-  .register();
+registerPlayerFormCommand({
+  name: "spectating",
+  description: "spectating",
+  permissionLevel: CommandPermissionLevel.Admin,
+  openForm: spectatingForm,
+});

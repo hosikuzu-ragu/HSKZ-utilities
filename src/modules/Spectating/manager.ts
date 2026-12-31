@@ -1,4 +1,5 @@
 import { GameMode, InputPermissionCategory, Player, system } from "@minecraft/server";
+import { messageBuilder } from "../../utils/logger.ts";
 
 export interface SpectatingState {
   target: Player;
@@ -41,7 +42,9 @@ export class SpectatingManager {
         InputPermissionCategory.Movement,
         false,
       );
-      player.sendMessage(`§7${target.name}に視点を固定しました`);
+      player.sendMessage(
+        messageBuilder(`${target.name}に視点を固定しました`, "Spectating"),
+      );
     } else {
       const state = spectatingMap.get(player);
       spectatingMap.delete(player);
@@ -56,7 +59,7 @@ export class SpectatingManager {
       );
       if (state) player.setGameMode(state.previousGameMode);
       if (!state) return;
-      player.sendMessage("§7視点の固定を解除しました");
+      player.sendMessage(messageBuilder("視点の固定を解除しました", "Spectating"));
     }
   }
 

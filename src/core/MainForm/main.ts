@@ -1,7 +1,7 @@
 import { CommandPermissionLevel, ItemStack, Player, system } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { CustomForm } from "@minecraft/server-ui";
-import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
+import { registerPlayerFormCommand } from "../../utils/commandHelpers.ts";
 import { Logger } from "../../utils/logger.ts";
 import { CustomItemBuilder } from "../CustomItemManager/main.ts";
 import { indentLabel, showCustomForm, waitNextFormTick } from "../../utils/FormUI/main.ts";
@@ -100,22 +100,12 @@ class MainFormManager {
 
 export const mainFormManager = new MainFormManager();
 
-new CustomCommandBuilder()
-  .setName("mainform")
-  .setDescription("show mainform")
-  .setPermissionLevel(CommandPermissionLevel.Any)
-  .handler((origin) => {
-    if (!(origin.sourceEntity instanceof Player)) {
-      return CustomCommandBuilder.failure("This command can only be executed by a player.");
-    }
-    const player = origin.sourceEntity;
-    system.run(() => {
-      if (!player.isValid) return;
-      void mainFormManager.showMainForm(player);
-    });
-    return CustomCommandBuilder.success();
-  })
-  .register();
+registerPlayerFormCommand({
+  name: "mainform",
+  description: "show mainform",
+  permissionLevel: CommandPermissionLevel.Any,
+  openForm: (player) => mainFormManager.showMainForm(player),
+});
 
 new CustomItemBuilder("mainMenu", () => new ItemStack(MinecraftItemTypes.Book))
   .setPermissionLevel(CommandPermissionLevel.Any)

@@ -3,7 +3,7 @@ import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
 import { Logger, messageBuilder } from "../../utils/logger.ts";
 import { getStandardFormattedDate } from "../../utils/time.ts";
 
-console.log(messageBuilder("loaded"));
+Logger.info("loaded");
 
 eventManager.systemBeforeEvent.on("startup", () => {
   Logger.info("startup");

@@ -5,6 +5,7 @@ import {
   InputButton,
 } from "@minecraft/server";
 import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { messageBuilder } from "../../utils/logger.ts";
 import { vec3utils } from "../../utils/Math/vec3utils.ts";
 import { SpectatingManager } from "./manager.ts";
 
@@ -25,13 +26,23 @@ TaskScheduler.register(() => {
 
     if (!state.target.isValid) {
       SpectatingManager.setSpectatingState(p);
-      p.sendMessage("§eプレイヤーが退出したため視点の固定を解除しました");
+      p.sendMessage(
+        messageBuilder(
+          "プレイヤーが退出したため視点の固定を解除しました",
+          "Spectating",
+        ),
+      );
       continue;
     }
 
     if (state.target.dimension.id !== p.dimension.id) {
       SpectatingManager.setSpectatingState(p);
-      p.sendMessage("§e対象が別ディメンションへ移動したため視点の固定を解除しました");
+      p.sendMessage(
+        messageBuilder(
+          "対象が別ディメンションへ移動したため視点の固定を解除しました",
+          "Spectating",
+        ),
+      );
       continue;
     }
 
