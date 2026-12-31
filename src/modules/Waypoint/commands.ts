@@ -10,7 +10,7 @@ new CustomCommandBuilder()
   .setName("waypoint")
   .setDescription("Manage global waypoints and folders")
   .setPermissionLevel(CommandPermissionLevel.Any)
-  .enum("waypointaction", ["form", "tp", "add", "mkdir", "list", "rm"], true)
+  .enum("waypointaction", ["form", "editor", "tp", "add", "mkdir", "list", "tree", "rm"], true)
   .string("path", true)
   .enum("waypointperm", ["any", "admin"], true)
   .handler((origin, rawAction, rawPath, rawPerm) => {
@@ -34,7 +34,25 @@ new CustomCommandBuilder()
             initialFolderId = resolved.node.id;
           }
         }
-        void waypointForm(player, initialFolderId);
+        void waypointForm(player, initialFolderId, "browse");
+      });
+      return CustomCommandBuilder.success();
+    }
+
+    if (action === "editor") {
+      if (!playerIsAdmin) {
+        return CustomCommandBuilder.failure("Admin permission is required for this action.");
+      }
+      system.run(() => {
+        if (!player.isValid) return;
+        let initialFolderId: string | null = null;
+        if (pathArg.trim().length > 0) {
+          const resolved = WaypointManager.resolvePath(pathArg, true);
+          if (resolved.ok && resolved.node?.type === "folder") {
+            initialFolderId = resolved.node.id;
+          }
+        }
+        void waypointForm(player, initialFolderId, "editor");
       });
       return CustomCommandBuilder.success();
     }
@@ -73,6 +91,24 @@ new CustomCommandBuilder()
             lines.push(`  ...and ${items.length - CHAT_PAGE_SIZE} more (use /waypoint form to browse)`);
           }
         }
+        player.sendMessage(messageBuilder(lines.join("\n"), "Waypoint"));
+      });
+      return CustomCommandBuilder.success();
+    }
+
+    if (action === "tree") {
+      system.run(() => {
+        if (!player.isValid) return;
+        const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
+        if (!resolved.ok) {
+          player.sendMessage(messageBuilder(resolved.error, "Waypoint"));
+          return;
+        }
+        if (resolved.node !== null && resolved.node.type !== "folder") {
+          player.sendMessage(messageBuilder("Specified path is not a folder.", "Waypoint"));
+          return;
+        }
+        const lines = WaypointManager.buildTreeLines(resolved.node?.id ?? null, playerIsAdmin);
         player.sendMessage(messageBuilder(lines.join("\n"), "Waypoint"));
       });
       return CustomCommandBuilder.success();

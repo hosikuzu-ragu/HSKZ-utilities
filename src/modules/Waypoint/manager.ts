@@ -2,6 +2,8 @@ import { CommandPermissionLevel, world } from "@minecraft/server";
 import type { Player, Vector2, Vector3 } from "@minecraft/server";
 import { Logger } from "../../utils/logger.ts";
 import {
+  formatDimensionShort,
+  MAX_TREE_LINES,
   roundCoord,
   roundRot,
   sanitizeDescription,
@@ -187,6 +189,72 @@ export const WaypointManager = {
   countVisibleChildren(folderId: string, playerIsAdmin: boolean): number {
     const { folders, waypoints } = WaypointManager.listChildren(folderId, playerIsAdmin);
     return folders.length + waypoints.length;
+  },
+
+  buildTreeLines(
+    rootFolderId: string | null,
+    playerIsAdmin: boolean,
+    maxLines = MAX_TREE_LINES,
+  ): string[] {
+    const lines: string[] = [WaypointManager.getPath(rootFolderId)];
+    const bodyLines: string[] = [];
+    const visited = new Set<string>();
+    if (rootFolderId !== null) {
+      visited.add(rootFolderId);
+    }
+
+    let totalFolders = 0;
+    let totalWaypoints = 0;
+    let omittedCount = 0;
+
+    const walk = (folderId: string | null, prefix: string): void => {
+      const { folders, waypoints } = WaypointManager.listChildren(folderId, playerIsAdmin);
+      const children: WaypointTreeNode[] = [...folders, ...waypoints];
+
+      for (let i = 0; i < children.length; i++) {
+        const child = children[i];
+        const isLast = i === children.length - 1;
+        const branch = isLast ? "└── " : "├── ";
+        const nextPrefix = prefix + (isLast ? "    " : "│   ");
+
+        if (child.type === "folder") {
+          totalFolders++;
+          if (bodyLines.length < maxLines) {
+            const adminTag = child.permission === "admin" ? " [ADMIN]" : "";
+            bodyLines.push(`${prefix}${branch}[DIR] ${child.name}${adminTag}`);
+          } else {
+            omittedCount++;
+          }
+          if (!visited.has(child.id)) {
+            visited.add(child.id);
+            walk(child.id, nextPrefix);
+          }
+        } else {
+          totalWaypoints++;
+          if (bodyLines.length < maxLines) {
+            const dim = formatDimensionShort(child.dimensionId);
+            const coords = `${Math.round(child.location.x)}, ${Math.round(child.location.y)}, ${Math.round(child.location.z)}`;
+            const adminTag = child.permission === "admin" ? " [ADMIN]" : "";
+            bodyLines.push(`${prefix}${branch}[WP] ${child.name} (${dim} ${coords})${adminTag}`);
+          } else {
+            omittedCount++;
+          }
+        }
+      }
+    };
+
+    walk(rootFolderId, "");
+
+    if (bodyLines.length === 0) {
+      lines.push("  (empty)");
+    } else {
+      lines.push(...bodyLines);
+      if (omittedCount > 0) {
+        lines.push(`...and ${omittedCount} more`);
+      }
+    }
+    lines.push(`${totalFolders} folder(s), ${totalWaypoints} waypoint(s)`);
+    return lines;
   },
 
   search(

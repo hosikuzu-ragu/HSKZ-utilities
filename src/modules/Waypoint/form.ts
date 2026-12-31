@@ -86,12 +86,17 @@ function formatFolderMeta(
   return `${LABEL_INDENT}${text}`;
 }
 
+export type WaypointFormMode = "browse" | "editor";
+
 const showExplorerForm = async (
   player: Player,
   uiState: ExplorerUIState,
   playerIsAdmin: boolean,
+  mode: WaypointFormMode,
 ): Promise<ExplorerAction> => {
   if (!player.isValid) return undefined;
+
+  const isEditor = mode === "editor" && playerIsAdmin;
 
   if (uiState.currentFolderId !== null) {
     const folder = WaypointManager.getNode(uiState.currentFolderId);
@@ -121,73 +126,22 @@ const showExplorerForm = async (
   );
 
   const currentPath = WaypointManager.getPath(uiState.currentFolderId);
-  const form = new CustomForm(player, "Waypoints");
+  const form = new CustomForm(player, isEditor ? "Waypoints (Editor)" : "Waypoints");
   const state: { action: ExplorerAction } = { action: undefined };
 
-  const quickTpObs = new ObservableBoolean(quickTp, { clientWritable: true });
-  const quickTpListener = quickTpObs.subscribe((enabled) => {
-    WaypointStorage.setQuickTp(player, enabled);
-  });
+  const quickTpObs = !isEditor
+    ? new ObservableBoolean(quickTp, { clientWritable: true })
+    : undefined;
+  const quickTpListener = quickTpObs
+    ? quickTpObs.subscribe((enabled) => {
+        WaypointStorage.setQuickTp(player, enabled);
+      })
+    : undefined;
 
+  // Top section: path and folder/waypoint list
   form.label(
     `${LABEL_INDENT}${isSearching ? `Search: "${uiState.searchQuery}"` : `Path: ${currentPath}`}`,
   );
-  form.spacer()
-  form.toggle("Quick TP", quickTpObs);
-
-  const searchObs = new ObservableString(uiState.searchQuery, { clientWritable: true });
-  form.textField("Search (all folders)", searchObs);
-
-  if (isSearching) {
-    form.multiButtonRow([
-      {
-        label: "Search",
-        onClick: () => {
-          state.action = { type: "search", query: searchObs.getData() };
-          form.close();
-        },
-      },
-      {
-        label: "Clear",
-        onClick: () => {
-          state.action = { type: "clearSearch" };
-          form.close();
-        },
-      },
-    ]);
-  } else {
-    form.button("Search", () => {
-      state.action = { type: "search", query: searchObs.getData() };
-      form.close();
-    });
-  }
-
-  if (playerIsAdmin && !isSearching) {
-    form.multiButtonRow([
-      {
-        label: "+ Waypoint",
-        onClick: () => {
-          state.action = { type: "createWaypoint" };
-          form.close();
-        },
-      },
-      {
-        label: "+ Folder",
-        onClick: () => {
-          state.action = { type: "createFolder" };
-          form.close();
-        },
-      },
-    ]);
-    if (uiState.currentFolderId !== null) {
-      form.button("Manage Folder", () => {
-        state.action = { type: "manageFolder" };
-        form.close();
-      });
-    }
-  }
-
-  form.divider();
 
   if (!isSearching && uiState.currentFolderId !== null) {
     form.button(".. (Up)", () => {
@@ -199,7 +153,7 @@ const showExplorerForm = async (
   form.header(`${combined.length} items (Page ${currentPage + 1}/${totalPages})`);
 
   if (pageItems.length === 0) {
-    form.label(isSearching ? "No matching entries." : "Empty folder.");
+    form.label(`${LABEL_INDENT}${isSearching ? "No matching entries." : "Empty folder."}`);
   } else {
     for (let i = 0; i < pageItems.length; i++) {
       if (i > 0) {
@@ -244,6 +198,65 @@ const showExplorerForm = async (
     ]);
   }
 
+  // Bottom section: editor actions, search bar, and browse options
+  form.divider();
+
+  if (isEditor && !isSearching) {
+    form.multiButtonRow([
+      {
+        label: "+ Waypoint",
+        onClick: () => {
+          state.action = { type: "createWaypoint" };
+          form.close();
+        },
+      },
+      {
+        label: "+ Folder",
+        onClick: () => {
+          state.action = { type: "createFolder" };
+          form.close();
+        },
+      },
+    ]);
+    if (uiState.currentFolderId !== null) {
+      form.button("Manage Folder", () => {
+        state.action = { type: "manageFolder" };
+        form.close();
+      });
+    }
+  }
+
+  const searchObs = new ObservableString(uiState.searchQuery, { clientWritable: true });
+  form.textField("Search (all folders)", searchObs);
+
+  if (isSearching) {
+    form.multiButtonRow([
+      {
+        label: "Search",
+        onClick: () => {
+          state.action = { type: "search", query: searchObs.getData() };
+          form.close();
+        },
+      },
+      {
+        label: "Clear",
+        onClick: () => {
+          state.action = { type: "clearSearch" };
+          form.close();
+        },
+      },
+    ]);
+  } else {
+    form.button("Search", () => {
+      state.action = { type: "search", query: searchObs.getData() };
+      form.close();
+    });
+  }
+
+  if (quickTpObs) {
+    form.toggle("Quick TP", quickTpObs);
+  }
+
   form.closeButton();
 
   let closedReason: DataDrivenScreenClosedReason;
@@ -253,7 +266,9 @@ const showExplorerForm = async (
     Logger.warn("[Waypoint] Failed to show explorer form:", err);
     return undefined;
   } finally {
-    quickTpObs.unsubscribe(quickTpListener);
+    if (quickTpObs && quickTpListener) {
+      quickTpObs.unsubscribe(quickTpListener);
+    }
   }
 
   if (closedReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
@@ -269,6 +284,7 @@ const showWaypointDetailForm = async (
   player: Player,
   waypointId: string,
   playerIsAdmin: boolean,
+  allowEdit: boolean,
 ): Promise<WaypointDetailAction> => {
   if (!player.isValid) return "exit";
   const node = WaypointManager.getNode(waypointId);
@@ -303,7 +319,7 @@ const showWaypointDetailForm = async (
     form.close();
   });
 
-  if (playerIsAdmin) {
+  if (allowEdit && playerIsAdmin) {
     form.multiButtonRow([
       {
         label: "Edit",
@@ -788,7 +804,16 @@ const confirmDeleteNode = async (
 export const waypointForm = async (
   player: Player,
   initialFolderId: string | null = null,
+  mode: WaypointFormMode = "browse",
 ): Promise<void> => {
+  if (!player.isValid) return;
+  if (mode === "editor" && !WaypointManager.isAdmin(player)) {
+    player.sendMessage(
+      messageBuilder("Admin permission is required for editor mode.", "Waypoint"),
+    );
+    return;
+  }
+
   const uiState: ExplorerUIState = {
     currentFolderId: initialFolderId,
     searchQuery: "",
@@ -797,7 +822,13 @@ export const waypointForm = async (
 
   while (player.isValid) {
     const playerIsAdmin = WaypointManager.isAdmin(player);
-    const action = await showExplorerForm(player, uiState, playerIsAdmin);
+    if (mode === "editor" && !playerIsAdmin) {
+      player.sendMessage(
+        messageBuilder("Admin permission is required for editor mode.", "Waypoint"),
+      );
+      return;
+    }
+    const action = await showExplorerForm(player, uiState, playerIsAdmin, mode);
     if (!action || !player.isValid) return;
 
     if (action.type === "search") {
@@ -838,7 +869,7 @@ export const waypointForm = async (
     }
 
     if (action.type === "openWaypoint") {
-      if (WaypointStorage.getQuickTp(player)) {
+      if (mode === "browse" && WaypointStorage.getQuickTp(player)) {
         const tpRes = WaypointManager.teleportToWaypoint(player, action.waypointId);
         if (tpRes.ok) {
           player.sendMessage(
@@ -855,10 +886,13 @@ export const waypointForm = async (
 
       let stayInDetail = true;
       while (stayInDetail && player.isValid) {
+        const currentIsAdmin = WaypointManager.isAdmin(player);
+        const allowEdit = mode === "editor" && currentIsAdmin;
         const detailAction = await showWaypointDetailForm(
           player,
           action.waypointId,
-          WaypointManager.isAdmin(player),
+          currentIsAdmin,
+          allowEdit,
         );
         if (detailAction === "exit" || !player.isValid) return;
         if (detailAction === "back") {
@@ -880,7 +914,7 @@ export const waypointForm = async (
           }
           return;
         }
-        if (!WaypointManager.isAdmin(player)) {
+        if (!allowEdit) {
           stayInDetail = false;
           break;
         }
@@ -923,7 +957,7 @@ export const waypointForm = async (
       continue;
     }
 
-    if (!playerIsAdmin) {
+    if (mode !== "editor" || !playerIsAdmin) {
       await system.waitTicks(1);
       continue;
     }
@@ -1009,6 +1043,13 @@ export const waypointForm = async (
 mainFormManager.register({
   title: "Waypoints",
   requiredPermissionLevel: CommandPermissionLevel.Any,
-  callback: (player) => waypointForm(player),
+  callback: (player) => waypointForm(player, null, "browse"),
+  active: true,
+});
+
+mainFormManager.register({
+  title: "Waypoints Editor",
+  requiredPermissionLevel: CommandPermissionLevel.Admin,
+  callback: (player) => waypointForm(player, null, "editor"),
   active: true,
 });

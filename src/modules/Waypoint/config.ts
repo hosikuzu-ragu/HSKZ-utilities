@@ -5,6 +5,7 @@ export const MAX_NAME_LENGTH = 48;
 export const MAX_DESCRIPTION_LENGTH = 200;
 export const FORM_PAGE_SIZE = 10;
 export const CHAT_PAGE_SIZE = 20;
+export const MAX_TREE_LINES = 60;
 
 export function formatDimensionShort(dimensionId: string): string {
   switch (dimensionId) {

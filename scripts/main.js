@@ -593,8 +593,11 @@ import { CommandPermissionLevel, Player, system as system6 } from "@minecraft/se
 // src/utils/getTPS.ts
 import { system as system5 } from "@minecraft/server";
 var MAX_SAMPLES = 20;
+var PAUSE_GAP_MS = 1500;
+var HEALTHY_AVG_DELTA_MS = 1e3 / 15;
 var deltaTimes = [];
 var lastTickAt;
+var resetOnLastTick = false;
 system5.runInterval(() => {
   const now = Date.now();
   if (lastTickAt === void 0) {
@@ -602,9 +605,18 @@ system5.runInterval(() => {
     return;
   }
   const delta = now - lastTickAt;
+  lastTickAt = now;
+  if (delta >= PAUSE_GAP_MS && !resetOnLastTick) {
+    const avgDelta = deltaTimes.length > 0 ? deltaTimes.reduce((a, b) => a + b, 0) / deltaTimes.length : 50;
+    if (avgDelta <= HEALTHY_AVG_DELTA_MS) {
+      deltaTimes.length = 0;
+      resetOnLastTick = true;
+      return;
+    }
+  }
+  resetOnLastTick = false;
   if (deltaTimes.length >= MAX_SAMPLES) deltaTimes.shift();
   deltaTimes.push(delta);
-  lastTickAt = now;
 });
 function getTPS() {
   if (deltaTimes.length === 0) return 20;
@@ -641,21 +653,31 @@ import { world as world3 } from "@minecraft/server";
 
 // src/modules/TPSCaution/config.ts
 var TPSCautionConfig = {
-  /** TPSがこの値を下回ったら警告する */
+  /** TPSがこの値を下回ったら警告対象にする */
   TPS_CAUTION_THRESHOLD: 15,
+  /** 警告を発火するまでの継続時間 (ミリ秒) */
+  TPS_CAUTION_SUSTAIN_MS: 3e3,
+  /** 警告を発火するまでの最小連続 tick 数 (getTPS の 20 tick 窓より大きくする) */
+  TPS_CAUTION_MIN_TICKS: 21,
   /** TPS低下メッセージの再通知間隔 (ミリ秒) */
   TPS_NOTICE_INTERVAL_MS: 6e4
 };
 
 // src/modules/TPSCaution/loop.ts
 var TPS_CAUTION_THRESHOLD = TPSCautionConfig.TPS_CAUTION_THRESHOLD ?? 15;
+var TPS_CAUTION_SUSTAIN_MS = TPSCautionConfig.TPS_CAUTION_SUSTAIN_MS ?? 3e3;
+var TPS_CAUTION_MIN_TICKS = TPSCautionConfig.TPS_CAUTION_MIN_TICKS ?? 21;
 var TPS_NOTICE_INTERVAL_MS = TPSCautionConfig.TPS_NOTICE_INTERVAL_MS ?? 6e4;
 var isTpsLow = false;
 var lastTPSNoticeTimeStamp = 0;
+var lowStartedAt;
+var lowTickCount = 0;
 var tpsCaution = () => {
   const currentTPS = getTPS();
   const now = Date.now();
   if (currentTPS > TPS_CAUTION_THRESHOLD) {
+    lowStartedAt = void 0;
+    lowTickCount = 0;
     if (isTpsLow) {
       isTpsLow = false;
       lastTPSNoticeTimeStamp = 0;
@@ -663,12 +685,16 @@ var tpsCaution = () => {
     }
     return;
   }
+  lowStartedAt ??= now;
+  lowTickCount++;
   if (!isTpsLow) {
-    isTpsLow = true;
-    lastTPSNoticeTimeStamp = now;
-    world3.sendMessage(
-      messageBuilder(`TPS\u304C\u4F4E\u4E0B\u3057\u3066\u3044\u307E\u3059 TPS: ${Math.round(currentTPS)}`)
-    );
+    if (lowTickCount >= TPS_CAUTION_MIN_TICKS && now - lowStartedAt >= TPS_CAUTION_SUSTAIN_MS) {
+      isTpsLow = true;
+      lastTPSNoticeTimeStamp = now;
+      world3.sendMessage(
+        messageBuilder(`TPS\u304C\u4F4E\u4E0B\u3057\u3066\u3044\u307E\u3059 TPS: ${Math.round(currentTPS)}`)
+      );
+    }
     return;
   }
   if (now - lastTPSNoticeTimeStamp >= TPS_NOTICE_INTERVAL_MS) {
@@ -6661,6 +6687,7 @@ var MAX_NAME_LENGTH = 48;
 var MAX_DESCRIPTION_LENGTH = 200;
 var FORM_PAGE_SIZE2 = 10;
 var CHAT_PAGE_SIZE2 = 20;
+var MAX_TREE_LINES = 60;
 function formatDimensionShort(dimensionId) {
   switch (dimensionId) {
     case "minecraft:overworld":
@@ -6991,6 +7018,61 @@ var WaypointManager = {
   countVisibleChildren(folderId, playerIsAdmin) {
     const { folders, waypoints } = WaypointManager.listChildren(folderId, playerIsAdmin);
     return folders.length + waypoints.length;
+  },
+  buildTreeLines(rootFolderId, playerIsAdmin, maxLines = MAX_TREE_LINES) {
+    const lines = [WaypointManager.getPath(rootFolderId)];
+    const bodyLines = [];
+    const visited = /* @__PURE__ */ new Set();
+    if (rootFolderId !== null) {
+      visited.add(rootFolderId);
+    }
+    let totalFolders = 0;
+    let totalWaypoints = 0;
+    let omittedCount = 0;
+    const walk = (folderId, prefix) => {
+      const { folders, waypoints } = WaypointManager.listChildren(folderId, playerIsAdmin);
+      const children = [...folders, ...waypoints];
+      for (let i = 0; i < children.length; i++) {
+        const child = children[i];
+        const isLast = i === children.length - 1;
+        const branch = isLast ? "\u2514\u2500\u2500 " : "\u251C\u2500\u2500 ";
+        const nextPrefix = prefix + (isLast ? "    " : "\u2502   ");
+        if (child.type === "folder") {
+          totalFolders++;
+          if (bodyLines.length < maxLines) {
+            const adminTag = child.permission === "admin" ? " [ADMIN]" : "";
+            bodyLines.push(`${prefix}${branch}[DIR] ${child.name}${adminTag}`);
+          } else {
+            omittedCount++;
+          }
+          if (!visited.has(child.id)) {
+            visited.add(child.id);
+            walk(child.id, nextPrefix);
+          }
+        } else {
+          totalWaypoints++;
+          if (bodyLines.length < maxLines) {
+            const dim = formatDimensionShort(child.dimensionId);
+            const coords = `${Math.round(child.location.x)}, ${Math.round(child.location.y)}, ${Math.round(child.location.z)}`;
+            const adminTag = child.permission === "admin" ? " [ADMIN]" : "";
+            bodyLines.push(`${prefix}${branch}[WP] ${child.name} (${dim} ${coords})${adminTag}`);
+          } else {
+            omittedCount++;
+          }
+        }
+      }
+    };
+    walk(rootFolderId, "");
+    if (bodyLines.length === 0) {
+      lines.push("  (empty)");
+    } else {
+      lines.push(...bodyLines);
+      if (omittedCount > 0) {
+        lines.push(`...and ${omittedCount} more`);
+      }
+    }
+    lines.push(`${totalFolders} folder(s), ${totalWaypoints} waypoint(s)`);
+    return lines;
   },
   search(keyword, playerIsAdmin) {
     const store = WaypointStorage.load();
@@ -7356,8 +7438,9 @@ function formatFolderMeta(folder, playerIsAdmin, includePath) {
   const text = includePath ? `${WaypointManager.getPath(folder.id)} | ${base}` : base;
   return `${LABEL_INDENT}${text}`;
 }
-var showExplorerForm = async (player, uiState, playerIsAdmin) => {
+var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
   if (!player.isValid) return void 0;
+  const isEditor = mode === "editor" && playerIsAdmin;
   if (uiState.currentFolderId !== null) {
     const folder = WaypointManager.getNode(uiState.currentFolderId);
     if (!folder || folder.type !== "folder" || !WaypointManager.canAccess(folder.id, playerIsAdmin)) {
@@ -7377,67 +7460,15 @@ var showExplorerForm = async (player, uiState, playerIsAdmin) => {
     (currentPage + 1) * FORM_PAGE_SIZE2
   );
   const currentPath = WaypointManager.getPath(uiState.currentFolderId);
-  const form = new CustomForm5(player, "Waypoints");
+  const form = new CustomForm5(player, isEditor ? "Waypoints (Editor)" : "Waypoints");
   const state = { action: void 0 };
-  const quickTpObs = new ObservableBoolean4(quickTp, { clientWritable: true });
-  const quickTpListener = quickTpObs.subscribe((enabled) => {
+  const quickTpObs = !isEditor ? new ObservableBoolean4(quickTp, { clientWritable: true }) : void 0;
+  const quickTpListener = quickTpObs ? quickTpObs.subscribe((enabled) => {
     WaypointStorage.setQuickTp(player, enabled);
-  });
+  }) : void 0;
   form.label(
     `${LABEL_INDENT}${isSearching ? `Search: "${uiState.searchQuery}"` : `Path: ${currentPath}`}`
   );
-  form.spacer();
-  form.toggle("Quick TP", quickTpObs);
-  const searchObs = new ObservableString3(uiState.searchQuery, { clientWritable: true });
-  form.textField("Search (all folders)", searchObs);
-  if (isSearching) {
-    form.multiButtonRow([
-      {
-        label: "Search",
-        onClick: () => {
-          state.action = { type: "search", query: searchObs.getData() };
-          form.close();
-        }
-      },
-      {
-        label: "Clear",
-        onClick: () => {
-          state.action = { type: "clearSearch" };
-          form.close();
-        }
-      }
-    ]);
-  } else {
-    form.button("Search", () => {
-      state.action = { type: "search", query: searchObs.getData() };
-      form.close();
-    });
-  }
-  if (playerIsAdmin && !isSearching) {
-    form.multiButtonRow([
-      {
-        label: "+ Waypoint",
-        onClick: () => {
-          state.action = { type: "createWaypoint" };
-          form.close();
-        }
-      },
-      {
-        label: "+ Folder",
-        onClick: () => {
-          state.action = { type: "createFolder" };
-          form.close();
-        }
-      }
-    ]);
-    if (uiState.currentFolderId !== null) {
-      form.button("Manage Folder", () => {
-        state.action = { type: "manageFolder" };
-        form.close();
-      });
-    }
-  }
-  form.divider();
   if (!isSearching && uiState.currentFolderId !== null) {
     form.button(".. (Up)", () => {
       state.action = { type: "parentFolder" };
@@ -7446,7 +7477,7 @@ var showExplorerForm = async (player, uiState, playerIsAdmin) => {
   }
   form.header(`${combined.length} items (Page ${currentPage + 1}/${totalPages})`);
   if (pageItems.length === 0) {
-    form.label(isSearching ? "No matching entries." : "Empty folder.");
+    form.label(`${LABEL_INDENT}${isSearching ? "No matching entries." : "Empty folder."}`);
   } else {
     for (let i = 0; i < pageItems.length; i++) {
       if (i > 0) {
@@ -7489,6 +7520,59 @@ var showExplorerForm = async (player, uiState, playerIsAdmin) => {
       }
     ]);
   }
+  form.divider();
+  if (isEditor && !isSearching) {
+    form.multiButtonRow([
+      {
+        label: "+ Waypoint",
+        onClick: () => {
+          state.action = { type: "createWaypoint" };
+          form.close();
+        }
+      },
+      {
+        label: "+ Folder",
+        onClick: () => {
+          state.action = { type: "createFolder" };
+          form.close();
+        }
+      }
+    ]);
+    if (uiState.currentFolderId !== null) {
+      form.button("Manage Folder", () => {
+        state.action = { type: "manageFolder" };
+        form.close();
+      });
+    }
+  }
+  const searchObs = new ObservableString3(uiState.searchQuery, { clientWritable: true });
+  form.textField("Search (all folders)", searchObs);
+  if (isSearching) {
+    form.multiButtonRow([
+      {
+        label: "Search",
+        onClick: () => {
+          state.action = { type: "search", query: searchObs.getData() };
+          form.close();
+        }
+      },
+      {
+        label: "Clear",
+        onClick: () => {
+          state.action = { type: "clearSearch" };
+          form.close();
+        }
+      }
+    ]);
+  } else {
+    form.button("Search", () => {
+      state.action = { type: "search", query: searchObs.getData() };
+      form.close();
+    });
+  }
+  if (quickTpObs) {
+    form.toggle("Quick TP", quickTpObs);
+  }
   form.closeButton();
   let closedReason;
   try {
@@ -7497,14 +7581,16 @@ var showExplorerForm = async (player, uiState, playerIsAdmin) => {
     Logger.warn("[Waypoint] Failed to show explorer form:", err);
     return void 0;
   } finally {
-    quickTpObs.unsubscribe(quickTpListener);
+    if (quickTpObs && quickTpListener) {
+      quickTpObs.unsubscribe(quickTpListener);
+    }
   }
   if (closedReason === DataDrivenScreenClosedReason4.UserBusy || !player.isValid) {
     return void 0;
   }
   return state.action;
 };
-var showWaypointDetailForm = async (player, waypointId, playerIsAdmin) => {
+var showWaypointDetailForm = async (player, waypointId, playerIsAdmin, allowEdit) => {
   if (!player.isValid) return "exit";
   const node = WaypointManager.getNode(waypointId);
   if (!node || node.type !== "waypoint" || !WaypointManager.canAccess(node.id, playerIsAdmin)) {
@@ -7529,7 +7615,7 @@ var showWaypointDetailForm = async (player, waypointId, playerIsAdmin) => {
     state.action = "teleport";
     form.close();
   });
-  if (playerIsAdmin) {
+  if (allowEdit && playerIsAdmin) {
     form.multiButtonRow([
       {
         label: "Edit",
@@ -7911,7 +7997,14 @@ All contents will be permanently deleted.` : `Delete empty folder "${fullPath}"?
   }
   return res.selection === 0;
 };
-var waypointForm = async (player, initialFolderId = null) => {
+var waypointForm = async (player, initialFolderId = null, mode = "browse") => {
+  if (!player.isValid) return;
+  if (mode === "editor" && !WaypointManager.isAdmin(player)) {
+    player.sendMessage(
+      messageBuilder("Admin permission is required for editor mode.", "Waypoint")
+    );
+    return;
+  }
   const uiState = {
     currentFolderId: initialFolderId,
     searchQuery: "",
@@ -7919,7 +8012,13 @@ var waypointForm = async (player, initialFolderId = null) => {
   };
   while (player.isValid) {
     const playerIsAdmin = WaypointManager.isAdmin(player);
-    const action = await showExplorerForm(player, uiState, playerIsAdmin);
+    if (mode === "editor" && !playerIsAdmin) {
+      player.sendMessage(
+        messageBuilder("Admin permission is required for editor mode.", "Waypoint")
+      );
+      return;
+    }
+    const action = await showExplorerForm(player, uiState, playerIsAdmin, mode);
     if (!action || !player.isValid) return;
     if (action.type === "search") {
       uiState.searchQuery = action.query.trim();
@@ -7953,7 +8052,7 @@ var waypointForm = async (player, initialFolderId = null) => {
       continue;
     }
     if (action.type === "openWaypoint") {
-      if (WaypointStorage.getQuickTp(player)) {
+      if (mode === "browse" && WaypointStorage.getQuickTp(player)) {
         const tpRes = WaypointManager.teleportToWaypoint(player, action.waypointId);
         if (tpRes.ok) {
           player.sendMessage(
@@ -7968,10 +8067,13 @@ var waypointForm = async (player, initialFolderId = null) => {
       if (!player.isValid) return;
       let stayInDetail = true;
       while (stayInDetail && player.isValid) {
+        const currentIsAdmin = WaypointManager.isAdmin(player);
+        const allowEdit = mode === "editor" && currentIsAdmin;
         const detailAction = await showWaypointDetailForm(
           player,
           action.waypointId,
-          WaypointManager.isAdmin(player)
+          currentIsAdmin,
+          allowEdit
         );
         if (detailAction === "exit" || !player.isValid) return;
         if (detailAction === "back") {
@@ -7993,7 +8095,7 @@ var waypointForm = async (player, initialFolderId = null) => {
           }
           return;
         }
-        if (!WaypointManager.isAdmin(player)) {
+        if (!allowEdit) {
           stayInDetail = false;
           break;
         }
@@ -8035,7 +8137,7 @@ var waypointForm = async (player, initialFolderId = null) => {
       }
       continue;
     }
-    if (!playerIsAdmin) {
+    if (mode !== "editor" || !playerIsAdmin) {
       await system21.waitTicks(1);
       continue;
     }
@@ -8115,12 +8217,18 @@ var waypointForm = async (player, initialFolderId = null) => {
 mainFormManager.register({
   title: "Waypoints",
   requiredPermissionLevel: CommandPermissionLevel13.Any,
-  callback: (player) => waypointForm(player),
+  callback: (player) => waypointForm(player, null, "browse"),
+  active: true
+});
+mainFormManager.register({
+  title: "Waypoints Editor",
+  requiredPermissionLevel: CommandPermissionLevel13.Admin,
+  callback: (player) => waypointForm(player, null, "editor"),
   active: true
 });
 
 // src/modules/Waypoint/commands.ts
-new CustomCommandBuilder().setName("waypoint").setDescription("Manage global waypoints and folders").setPermissionLevel(CommandPermissionLevel14.Any).enum("waypointaction", ["form", "tp", "add", "mkdir", "list", "rm"], true).string("path", true).enum("waypointperm", ["any", "admin"], true).handler((origin, rawAction, rawPath, rawPerm) => {
+new CustomCommandBuilder().setName("waypoint").setDescription("Manage global waypoints and folders").setPermissionLevel(CommandPermissionLevel14.Any).enum("waypointaction", ["form", "editor", "tp", "add", "mkdir", "list", "tree", "rm"], true).string("path", true).enum("waypointperm", ["any", "admin"], true).handler((origin, rawAction, rawPath, rawPerm) => {
   if (!(origin.sourceEntity instanceof Player17)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
@@ -8139,7 +8247,24 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
           initialFolderId = resolved.node.id;
         }
       }
-      void waypointForm(player, initialFolderId);
+      void waypointForm(player, initialFolderId, "browse");
+    });
+    return CustomCommandBuilder.success();
+  }
+  if (action === "editor") {
+    if (!playerIsAdmin) {
+      return CustomCommandBuilder.failure("Admin permission is required for this action.");
+    }
+    system22.run(() => {
+      if (!player.isValid) return;
+      let initialFolderId = null;
+      if (pathArg.trim().length > 0) {
+        const resolved = WaypointManager.resolvePath(pathArg, true);
+        if (resolved.ok && resolved.node?.type === "folder") {
+          initialFolderId = resolved.node.id;
+        }
+      }
+      void waypointForm(player, initialFolderId, "editor");
     });
     return CustomCommandBuilder.success();
   }
@@ -8175,6 +8300,23 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
           lines.push(`  ...and ${items.length - CHAT_PAGE_SIZE2} more (use /waypoint form to browse)`);
         }
       }
+      player.sendMessage(messageBuilder(lines.join("\n"), "Waypoint"));
+    });
+    return CustomCommandBuilder.success();
+  }
+  if (action === "tree") {
+    system22.run(() => {
+      if (!player.isValid) return;
+      const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
+      if (!resolved.ok) {
+        player.sendMessage(messageBuilder(resolved.error, "Waypoint"));
+        return;
+      }
+      if (resolved.node !== null && resolved.node.type !== "folder") {
+        player.sendMessage(messageBuilder("Specified path is not a folder.", "Waypoint"));
+        return;
+      }
+      const lines = WaypointManager.buildTreeLines(resolved.node?.id ?? null, playerIsAdmin);
       player.sendMessage(messageBuilder(lines.join("\n"), "Waypoint"));
     });
     return CustomCommandBuilder.success();

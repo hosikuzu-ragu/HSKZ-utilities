@@ -5,16 +5,22 @@ import { messageBuilder } from "../../utils/logger.ts";
 import { TPSCautionConfig } from "./config.ts";
 
 const TPS_CAUTION_THRESHOLD = TPSCautionConfig.TPS_CAUTION_THRESHOLD ?? 15;
+const TPS_CAUTION_SUSTAIN_MS = TPSCautionConfig.TPS_CAUTION_SUSTAIN_MS ?? 3000;
+const TPS_CAUTION_MIN_TICKS = TPSCautionConfig.TPS_CAUTION_MIN_TICKS ?? 21;
 const TPS_NOTICE_INTERVAL_MS = TPSCautionConfig.TPS_NOTICE_INTERVAL_MS ?? 60000;
 
 let isTpsLow = false;
 let lastTPSNoticeTimeStamp = 0;
+let lowStartedAt: number | undefined;
+let lowTickCount = 0;
 
 const tpsCaution = () => {
   const currentTPS = getTPS();
   const now = Date.now();
 
   if (currentTPS > TPS_CAUTION_THRESHOLD) {
+    lowStartedAt = undefined;
+    lowTickCount = 0;
     if (isTpsLow) {
       isTpsLow = false;
       lastTPSNoticeTimeStamp = 0;
@@ -23,12 +29,20 @@ const tpsCaution = () => {
     return;
   }
 
+  lowStartedAt ??= now;
+  lowTickCount++;
+
   if (!isTpsLow) {
-    isTpsLow = true;
-    lastTPSNoticeTimeStamp = now;
-    world.sendMessage(
-      messageBuilder(`TPSが低下しています TPS: ${Math.round(currentTPS)}`),
-    );
+    if (
+      lowTickCount >= TPS_CAUTION_MIN_TICKS &&
+      now - lowStartedAt >= TPS_CAUTION_SUSTAIN_MS
+    ) {
+      isTpsLow = true;
+      lastTPSNoticeTimeStamp = now;
+      world.sendMessage(
+        messageBuilder(`TPSが低下しています TPS: ${Math.round(currentTPS)}`),
+      );
+    }
     return;
   }
 
