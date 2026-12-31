@@ -4540,7 +4540,7 @@ var MainFormManager = class {
   async showMainForm(player) {
     if (!player.isValid) return;
     const form = new CustomForm2(player, "HSKZ Utilities");
-    const state = {};
+    const state2 = {};
     const grouped = /* @__PURE__ */ new Map([
       ["general", []],
       ["tools", []],
@@ -4566,7 +4566,7 @@ var MainFormManager = class {
         form.button(
           formData.title,
           () => {
-            state.callback = formData.callback;
+            state2.callback = formData.callback;
             form.close();
           },
           { disabled: !formData.active }
@@ -4579,10 +4579,10 @@ var MainFormManager = class {
     }
     form.closeButton();
     const closedReason = await showCustomForm(player, form, "MainForm");
-    if (closedReason === void 0 || !state.callback) return;
+    if (closedReason === void 0 || !state2.callback) return;
     if (!await waitNextFormTick(player)) return;
     try {
-      await state.callback(player);
+      await state2.callback(player);
     } catch (err) {
       Logger.warn("[MainForm] Failed to execute form callback:", err);
     }
@@ -4837,7 +4837,7 @@ var restrictionForm = async (player) => {
     clientWritable: true
   });
   const form = new CustomForm3(player, "Restriction");
-  const state = { action: void 0 };
+  const state2 = { action: void 0 };
   form.header("Explosion");
   form.toggle("Prevent Block Damage", preventExplosionBlocksObs);
   form.toggle("Cancel Explosions", cancelExplosionObs);
@@ -4850,17 +4850,17 @@ var restrictionForm = async (player) => {
     form,
     "Save",
     () => {
-      state.action = "save";
+      state2.action = "save";
     },
     "Reset",
     () => {
-      state.action = "reset";
+      state2.action = "reset";
     }
   );
   form.closeButton();
   const closedReason = await showCustomForm(player, form, "Restriction");
   if (closedReason === void 0) return;
-  if (state.action === "save") {
+  if (state2.action === "save") {
     const next = {
       preventExplosionBlocks: preventExplosionBlocksObs.getData(),
       cancelExplosion: cancelExplosionObs.getData(),
@@ -4870,7 +4870,7 @@ var restrictionForm = async (player) => {
     };
     RestrictionStorage.set(next);
     player.sendMessage(messageBuilder("Restriction settings saved.", "Restriction"));
-  } else if (state.action === "reset") {
+  } else if (state2.action === "reset") {
     RestrictionStorage.reset();
     player.sendMessage(
       messageBuilder("Restriction settings reset to defaults.", "Restriction")
@@ -5090,29 +5090,29 @@ var flySpeedForm = async (player) => {
   const current = getFlySpeed(player);
   const speedObs = new ObservableNumber2(current, { clientWritable: true });
   const form = new CustomForm5(player, "Fly Speed");
-  const state = { action: void 0 };
+  const state2 = { action: void 0 };
   form.label(indentLabel(`Current: ${current || "Default"}`));
   form.slider("Speed (0 = Default)", speedObs, 0, 16, { step: 1 });
   addTwoButtonRow(
     form,
     "Save",
     () => {
-      state.action = "save";
+      state2.action = "save";
     },
     "Reset",
     () => {
-      state.action = "reset";
+      state2.action = "reset";
     }
   );
   form.closeButton();
   const closedReason = await showCustomForm(player, form, "FlySpeedChanger");
   if (closedReason === void 0) return;
-  if (state.action === "save") {
+  if (state2.action === "save") {
     const fixed = setFlySpeed(player, speedObs.getData());
     player.sendMessage(
       messageBuilder(`Fly speed set to ${fixed || "default"}.`, "FlySpeed")
     );
-  } else if (state.action === "reset") {
+  } else if (state2.action === "reset") {
     setFlySpeed(player, 0);
     player.sendMessage(messageBuilder("Fly speed reset to default.", "FlySpeed"));
   }
@@ -5367,7 +5367,7 @@ var SpectatingManager = class {
       );
       player.sendMessage(`\xA77${target.name}\u306B\u8996\u70B9\u3092\u56FA\u5B9A\u3057\u307E\u3057\u305F`);
     } else {
-      const state = spectatingMap.get(player);
+      const state2 = spectatingMap.get(player);
       spectatingMap.delete(player);
       system13.run(() => {
         if (!player.isValid) return;
@@ -5377,21 +5377,21 @@ var SpectatingManager = class {
         InputPermissionCategory.Movement,
         true
       );
-      if (state) player.setGameMode(state.previousGameMode);
-      if (!state) return;
+      if (state2) player.setGameMode(state2.previousGameMode);
+      if (!state2) return;
       player.sendMessage("\xA77\u8996\u70B9\u306E\u56FA\u5B9A\u3092\u89E3\u9664\u3057\u307E\u3057\u305F");
     }
   }
   static clearOnLeave(player) {
-    const state = spectatingMap.get(player);
-    if (!state) return;
+    const state2 = spectatingMap.get(player);
+    if (!state2) return;
     spectatingMap.delete(player);
     try {
       player.inputPermissions.setPermissionCategory(
         InputPermissionCategory.Movement,
         true
       );
-      player.setGameMode(state.previousGameMode);
+      player.setGameMode(state2.previousGameMode);
     } catch {
     }
     system13.run(() => {
@@ -5402,7 +5402,7 @@ var SpectatingManager = class {
           InputPermissionCategory.Movement,
           true
         );
-        player.setGameMode(state.previousGameMode);
+        player.setGameMode(state2.previousGameMode);
       } catch {
       }
     });
@@ -5422,14 +5422,14 @@ var spectatingForm = async (player) => {
     const paged = paginate(players, page, PAGE_SIZE);
     page = paged.page;
     const form = new CustomForm6(player, "Spectating");
-    const state = { action: void 0 };
+    const state2 = { action: void 0 };
     form.label(
       indentLabel(
         current && current.target.isValid ? `Target: ${current.target.name}` : "Not spectating"
       )
     );
     form.button("Unbind", () => {
-      state.action = { type: "unbind" };
+      state2.action = { type: "unbind" };
       form.close();
     });
     form.divider();
@@ -5439,27 +5439,27 @@ var spectatingForm = async (player) => {
     } else {
       for (const target2 of paged.pageItems) {
         form.button(target2.name, () => {
-          state.action = { type: "bind", target: target2 };
+          state2.action = { type: "bind", target: target2 };
           form.close();
         });
       }
     }
     addPaginationRow(form, paged.page, paged.totalPages, (nextPage) => {
-      state.action = { type: "page", page: nextPage };
+      state2.action = { type: "page", page: nextPage };
     });
     form.closeButton();
     const closedReason = await showCustomForm(player, form, "Spectating");
-    if (closedReason === void 0 || !state.action) return;
-    if (state.action.type === "page") {
-      page = state.action.page;
+    if (closedReason === void 0 || !state2.action) return;
+    if (state2.action.type === "page") {
+      page = state2.action.page;
       if (!await waitNextFormTick(player)) return;
       continue;
     }
-    if (state.action.type === "unbind") {
+    if (state2.action.type === "unbind") {
       SpectatingManager.setSpectatingState(player);
       return;
     }
-    const target = state.action.target;
+    const target = state2.action.target;
     if (!target.isValid) {
       if (!await waitNextFormTick(player)) return;
       continue;
@@ -5533,22 +5533,22 @@ var MAX_ZOOM = 20;
 TaskScheduler.register(() => {
   world8.getPlayers({ gameMode: GameMode3.Spectator }).forEach((p) => {
     if (!p.isValid) return;
-    const state = SpectatingManager.getSpectatingState(p);
-    if (!state) return;
-    if (!state.target.isValid) {
+    const state2 = SpectatingManager.getSpectatingState(p);
+    if (!state2) return;
+    if (!state2.target.isValid) {
       SpectatingManager.setSpectatingState(p);
       p.sendMessage("\xA7e\u30D7\u30EC\u30A4\u30E4\u30FC\u304C\u9000\u51FA\u3057\u305F\u305F\u3081\u8996\u70B9\u306E\u56FA\u5B9A\u3092\u89E3\u9664\u3057\u307E\u3057\u305F");
       return;
     }
-    if (state.target.dimension.id !== p.dimension.id) {
+    if (state2.target.dimension.id !== p.dimension.id) {
       SpectatingManager.setSpectatingState(p);
       p.sendMessage("\xA7e\u5BFE\u8C61\u304C\u5225\u30C7\u30A3\u30E1\u30F3\u30B7\u30E7\u30F3\u3078\u79FB\u52D5\u3057\u305F\u305F\u3081\u8996\u70B9\u306E\u56FA\u5B9A\u3092\u89E3\u9664\u3057\u307E\u3057\u305F");
       return;
     }
-    const target = state.target;
+    const target = state2.target;
     const center = target.getHeadLocation();
     const viewDirection = p.getViewDirection();
-    const delta = vec3utils.multiplyScalar(viewDirection, -1 * state.zoom);
+    const delta = vec3utils.multiplyScalar(viewDirection, -1 * state2.zoom);
     p.camera.setCamera("minecraft:free", {
       location: vec3utils.add(center, delta),
       rotation: p.getRotation(),
@@ -5558,12 +5558,12 @@ TaskScheduler.register(() => {
       }
     });
     if (p.inputInfo.getButtonState(InputButton2.Sneak) === ButtonState2.Pressed) {
-      state.zoom += 0.1;
+      state2.zoom += 0.1;
     }
     if (p.inputInfo.getButtonState(InputButton2.Jump) === ButtonState2.Pressed) {
-      state.zoom -= 0.1;
+      state2.zoom -= 0.1;
     }
-    state.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.zoom));
+    state2.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state2.zoom));
   });
 });
 
@@ -5608,7 +5608,7 @@ var openBlockStateEditor = async (player, block) => {
     return;
   }
   const form = new CustomForm7(player, "Block State Editor");
-  const state = { action: void 0 };
+  const state2 = { action: void 0 };
   const fields = [];
   form.label(indentLabel(`Block: ${block.typeId}`));
   form.label(
@@ -5643,16 +5643,16 @@ var openBlockStateEditor = async (player, block) => {
     form,
     "Apply",
     () => {
-      state.action = "apply";
+      state2.action = "apply";
     },
     "Cancel",
     () => {
-      state.action = "cancel";
+      state2.action = "cancel";
     }
   );
   form.closeButton();
   const closedReason = await showCustomForm(player, form, "BlockStateEditor");
-  if (closedReason === void 0 || state.action !== "apply") return;
+  if (closedReason === void 0 || state2.action !== "apply") return;
   if (!block.isValid) {
     player.sendMessage(messageBuilder("Target block is no longer valid.", "BlockStateEditor"));
     return;
@@ -6402,9 +6402,9 @@ var SAVE_MODE_ITEMS = [
 ];
 var selectionCache = /* @__PURE__ */ new WeakMap();
 function getSelection(player) {
-  let state = selectionCache.get(player);
-  if (!state) {
-    state = {
+  let state2 = selectionCache.get(player);
+  if (!state2) {
+    state2 = {
       dimensionId: null,
       pos1: null,
       pos2: null,
@@ -6412,40 +6412,40 @@ function getSelection(player) {
       pos2Box: null,
       boundsBox: null
     };
-    selectionCache.set(player, state);
+    selectionCache.set(player, state2);
   }
-  return state;
+  return state2;
 }
-function clearShapes(state) {
-  if (state.pos1Box) {
-    state.pos1Box.remove();
-    state.pos1Box = null;
+function clearShapes(state2) {
+  if (state2.pos1Box) {
+    state2.pos1Box.remove();
+    state2.pos1Box = null;
   }
-  if (state.pos2Box) {
-    state.pos2Box.remove();
-    state.pos2Box = null;
+  if (state2.pos2Box) {
+    state2.pos2Box.remove();
+    state2.pos2Box = null;
   }
-  if (state.boundsBox) {
-    state.boundsBox.remove();
-    state.boundsBox = null;
+  if (state2.boundsBox) {
+    state2.boundsBox.remove();
+    state2.boundsBox = null;
   }
 }
 function clearSelection(player) {
-  const state = selectionCache.get(player);
-  if (state) {
-    clearShapes(state);
+  const state2 = selectionCache.get(player);
+  if (state2) {
+    clearShapes(state2);
     selectionCache.delete(player);
   }
 }
-function resetIfDimensionChanged2(state, dimensionId) {
-  if (state.dimensionId === null || state.dimensionId === dimensionId) {
-    state.dimensionId = dimensionId;
+function resetIfDimensionChanged2(state2, dimensionId) {
+  if (state2.dimensionId === null || state2.dimensionId === dimensionId) {
+    state2.dimensionId = dimensionId;
     return;
   }
-  clearShapes(state);
-  state.pos1 = null;
-  state.pos2 = null;
-  state.dimensionId = dimensionId;
+  clearShapes(state2);
+  state2.pos1 = null;
+  state2.pos2 = null;
+  state2.dimensionId = dimensionId;
 }
 function getBounds(pos1, pos2) {
   const min = {
@@ -6465,13 +6465,13 @@ function getBounds(pos1, pos2) {
   };
   return { min, max, size };
 }
-function updateBoundsVisual(player, state) {
-  if (state.boundsBox) {
-    state.boundsBox.remove();
-    state.boundsBox = null;
+function updateBoundsVisual(player, state2) {
+  if (state2.boundsBox) {
+    state2.boundsBox.remove();
+    state2.boundsBox = null;
   }
-  if (!state.pos1 || !state.pos2) return;
-  const { min, max, size } = getBounds(state.pos1, state.pos2);
+  if (!state2.pos1 || !state2.pos2) return;
+  const { min, max, size } = getBounds(state2.pos1, state2.pos2);
   const center = {
     x: (min.x + max.x + 1) / 2,
     y: (min.y + max.y + 1) / 2,
@@ -6481,23 +6481,23 @@ function updateBoundsVisual(player, state) {
   box.bound = size;
   box.color = { red: 1, green: 1, blue: 1, alpha: 1 };
   debugDrawer3.addShape(box, player.dimension);
-  state.boundsBox = box;
+  state2.boundsBox = box;
 }
-function formatSelectionInfo(state) {
-  if (!state.pos1 || !state.pos2) return "";
-  const { size } = getBounds(state.pos1, state.pos2);
+function formatSelectionInfo(state2) {
+  if (!state2.pos1 || !state2.pos2) return "";
+  const { size } = getBounds(state2.pos1, state2.pos2);
   return ` (size: ${size.x}x${size.y}x${size.z})`;
 }
 var openStructureSaverForm = async (player) => {
   if (!player.isValid) return;
-  const state = getSelection(player);
-  if (!state.pos1 || !state.pos2 || state.dimensionId !== player.dimension.id) {
+  const state2 = getSelection(player);
+  if (!state2.pos1 || !state2.pos2 || state2.dimensionId !== player.dimension.id) {
     player.sendMessage(
       messageBuilder("Set Pos1 (left-click) and Pos2 (right-click) first.", "StructureSaver")
     );
     return;
   }
-  const { min, max, size } = getBounds(state.pos1, state.pos2);
+  const { min, max, size } = getBounds(state2.pos1, state2.pos2);
   const idObs = new ObservableString2("", { clientWritable: true });
   const includeBlocksObs = new ObservableBoolean4(true, { clientWritable: true });
   const includeEntitiesObs = new ObservableBoolean4(true, { clientWritable: true });
@@ -6588,10 +6588,10 @@ var structureSaver = new CustomItemBuilder(
 ).setPermissionLevel(CommandPermissionLevel14.Admin).addEventHandler("playerBreakBlockBefore", (ev) => {
   ev.cancel = true;
   const player = ev.player;
-  const state = getSelection(player);
-  resetIfDimensionChanged2(state, player.dimension.id);
+  const state2 = getSelection(player);
+  resetIfDimensionChanged2(state2, player.dimension.id);
   const pos = ev.block.location;
-  if (state.pos1Box) state.pos1Box.remove();
+  if (state2.pos1Box) state2.pos1Box.remove();
   const box = new DebugBox3({
     dimension: player.dimension,
     ...vec3utils.addScalar(pos, 0.5)
@@ -6599,12 +6599,12 @@ var structureSaver = new CustomItemBuilder(
   box.color = { red: 0, green: 1, blue: 0, alpha: 1 };
   box.scale = 1.05;
   debugDrawer3.addShape(box, player.dimension);
-  state.pos1 = pos;
-  state.pos1Box = box;
-  updateBoundsVisual(player, state);
+  state2.pos1 = pos;
+  state2.pos1Box = box;
+  updateBoundsVisual(player, state2);
   player.sendMessage(
     messageBuilder(
-      `Pos1 set to (${pos.x}, ${pos.y}, ${pos.z})${formatSelectionInfo(state)}`,
+      `Pos1 set to (${pos.x}, ${pos.y}, ${pos.z})${formatSelectionInfo(state2)}`,
       "StructureSaver"
     )
   );
@@ -6612,10 +6612,10 @@ var structureSaver = new CustomItemBuilder(
   ev.cancel = true;
   if (!ev.isFirstEvent) return;
   const player = ev.player;
-  const state = getSelection(player);
-  resetIfDimensionChanged2(state, player.dimension.id);
+  const state2 = getSelection(player);
+  resetIfDimensionChanged2(state2, player.dimension.id);
   const pos = ev.block.location;
-  if (state.pos2Box) state.pos2Box.remove();
+  if (state2.pos2Box) state2.pos2Box.remove();
   const box = new DebugBox3({
     dimension: player.dimension,
     ...vec3utils.addScalar(pos, 0.5)
@@ -6623,12 +6623,12 @@ var structureSaver = new CustomItemBuilder(
   box.color = { red: 1, green: 0, blue: 0, alpha: 1 };
   box.scale = 1.05;
   debugDrawer3.addShape(box, player.dimension);
-  state.pos2 = pos;
-  state.pos2Box = box;
-  updateBoundsVisual(player, state);
+  state2.pos2 = pos;
+  state2.pos2Box = box;
+  updateBoundsVisual(player, state2);
   player.sendMessage(
     messageBuilder(
-      `Pos2 set to (${pos.x}, ${pos.y}, ${pos.z})${formatSelectionInfo(state)}`,
+      `Pos2 set to (${pos.x}, ${pos.y}, ${pos.z})${formatSelectionInfo(state2)}`,
       "StructureSaver"
     )
   );
@@ -6654,14 +6654,14 @@ var customItemToolsForm = async (player) => {
     const paged = paginate(items, page, PAGE_SIZE2);
     page = paged.page;
     const form = new CustomForm9(player, "Custom Items");
-    const state = { action: void 0 };
+    const state2 = { action: void 0 };
     form.header(`${paged.totalItems} items (Page ${paged.page + 1}/${paged.totalPages})`);
     if (paged.pageItems.length === 0) {
       form.label(indentLabel("No custom items available."));
     } else {
       for (const item of paged.pageItems) {
         form.button(item.name, () => {
-          state.action = { type: "give", item };
+          state2.action = { type: "give", item };
           form.close();
         });
         if (item.permissionLevel >= CommandPermissionLevel15.Admin) {
@@ -6670,18 +6670,18 @@ var customItemToolsForm = async (player) => {
       }
     }
     addPaginationRow(form, paged.page, paged.totalPages, (nextPage) => {
-      state.action = { type: "page", page: nextPage };
+      state2.action = { type: "page", page: nextPage };
     });
     form.closeButton();
     const closedReason = await showCustomForm(player, form, "CustomItemTools");
-    if (closedReason === void 0 || !state.action) return;
-    if (state.action.type === "page") {
-      page = state.action.page;
+    if (closedReason === void 0 || !state2.action) return;
+    if (state2.action.type === "page") {
+      page = state2.action.page;
       if (!await waitNextFormTick(player)) return;
       continue;
     }
-    if (state.action.type === "give") {
-      const target = state.action.item;
+    if (state2.action.type === "give") {
+      const target = state2.action.item;
       if (player.commandPermissionLevel >= target.permissionLevel) {
         target.give(player);
         player.sendMessage(messageBuilder(`Given "${target.name}".`, "CustomItems"));
@@ -6911,18 +6911,18 @@ var showEffectListForm = async (player) => {
     }
   }
   const form = new CustomForm10(player, "Effect Manager");
-  const state = { action: void 0 };
+  const state2 = { action: void 0 };
   if (activeEntries.length > 0) {
     form.header("Active Effects");
     for (const entry of activeEntries) {
       const amp = config2[entry.id]?.amplifier ?? DEFAULT_AMPLIFIER;
       form.button(`[ON] ${entry.id} (amp: ${amp})`, () => {
-        state.action = { type: "edit", id: entry.id };
+        state2.action = { type: "edit", id: entry.id };
         form.close();
       });
     }
     form.button("Disable All", () => {
-      state.action = { type: "disableAll" };
+      state2.action = { type: "disableAll" };
       form.close();
     });
     form.divider();
@@ -6934,14 +6934,14 @@ var showEffectListForm = async (player) => {
     const amp = config2[entry.id]?.amplifier ?? DEFAULT_AMPLIFIER;
     const ampSuffix = amp !== DEFAULT_AMPLIFIER ? ` (amp: ${amp})` : "";
     form.button(`[OFF] ${entry.id}${ampSuffix}`, () => {
-      state.action = { type: "edit", id: entry.id };
+      state2.action = { type: "edit", id: entry.id };
       form.close();
     });
   }
   form.closeButton();
   const closedReason = await showCustomForm(player, form, "EffectManager");
   if (closedReason === void 0) return void 0;
-  return state.action;
+  return state2.action;
 };
 var showEditEffectForm = async (player, effectId) => {
   if (!player.isValid) return false;
@@ -6949,7 +6949,7 @@ var showEditEffectForm = async (player, effectId) => {
   const enableObservable = new ObservableBoolean5(before.enable, { clientWritable: true });
   const amplifierObservable = new ObservableNumber5(before.amplifier, { clientWritable: true });
   const form = new CustomForm10(player, effectId);
-  const state = { action: void 0 };
+  const state2 = { action: void 0 };
   form.toggle("Enable", enableObservable);
   form.slider("Amplifier (0-255)", amplifierObservable, MIN_AMPLIFIER, MAX_AMPLIFIER, {
     step: 1
@@ -6958,16 +6958,16 @@ var showEditEffectForm = async (player, effectId) => {
     form,
     "Save",
     () => {
-      state.action = "save";
+      state2.action = "save";
     },
     "Back",
     () => {
-      state.action = "back";
+      state2.action = "back";
     }
   );
   const closedReason = await showCustomForm(player, form, "EffectManager");
   if (closedReason === void 0) return false;
-  if (state.action === "save") {
+  if (state2.action === "save") {
     const nextSetting = {
       enable: enableObservable.getData(),
       amplifier: clampAmplifier(amplifierObservable.getData())
@@ -6981,7 +6981,7 @@ var showEditEffectForm = async (player, effectId) => {
     }
     return true;
   }
-  return state.action === "back";
+  return state2.action === "back";
 };
 var effectManagerForm = async (player) => {
   while (player.isValid) {
@@ -7199,7 +7199,7 @@ var showStructureListForm = async (player, uiState) => {
   const paged = paginate(entries, uiState.page, FORM_PAGE_SIZE);
   uiState.page = paged.page;
   const form = new CustomForm11(player, "Structure List");
-  const state = { action: void 0 };
+  const state2 = { action: void 0 };
   const sourceItems = [
     { label: `World (${counts.world})`, value: 0 },
     { label: `Pack (${counts.pack})`, value: 1 },
@@ -7211,7 +7211,7 @@ var showStructureListForm = async (player, uiState) => {
   const sourceListener = sourceObs.subscribe((value) => {
     const nextSource = SOURCE_VALUES[value] ?? "world";
     if (nextSource === uiState.source) return;
-    state.action = { type: "filter", source: nextSource, keyword: keywordObs.getData() };
+    state2.action = { type: "filter", source: nextSource, keyword: keywordObs.getData() };
     if (form.isShowing()) {
       form.close();
     }
@@ -7220,7 +7220,7 @@ var showStructureListForm = async (player, uiState) => {
   form.textField("Filter", keywordObs);
   form.button("Apply Filter", () => {
     const selectedSource = SOURCE_VALUES[sourceObs.getData()] ?? uiState.source;
-    state.action = { type: "filter", source: selectedSource, keyword: keywordObs.getData() };
+    state2.action = { type: "filter", source: selectedSource, keyword: keywordObs.getData() };
     form.close();
   });
   form.divider();
@@ -7237,20 +7237,20 @@ var showStructureListForm = async (player, uiState) => {
       const prefix = uiState.source === "all" ? `[${entry.source}] ` : "";
       form.label(indentLabel(`${prefix}${entry.id}`));
       form.button("Open", () => {
-        state.action = { type: "detail", entry };
+        state2.action = { type: "detail", entry };
         form.close();
       });
     }
   }
   addPaginationRow(form, paged.page, paged.totalPages, (nextPage) => {
-    state.action = { type: "page", page: nextPage };
+    state2.action = { type: "page", page: nextPage };
   });
   form.closeButton();
   const closedReason = await showCustomForm(player, form, "StructureList", () => {
     sourceObs.unsubscribe(sourceListener);
   });
   if (closedReason === void 0) return void 0;
-  return state.action;
+  return state2.action;
 };
 var showStructureDetailForm = async (player, entry) => {
   if (!player.isValid) return "exit";
@@ -7271,7 +7271,7 @@ var showStructureDetailForm = async (player, entry) => {
   const includeEntitiesObs = new ObservableBoolean6(true, { clientWritable: true });
   const integrityObs = new ObservableNumber6(100, { clientWritable: true });
   const form = new CustomForm11(player, entry.id);
-  const state = { action: void 0 };
+  const state2 = { action: void 0 };
   form.label(indentLabel(`ID: ${detail.id}`));
   form.label(indentLabel(`Source: ${detail.source}`));
   form.label(indentLabel(`Size: ${sizeLabel}`));
@@ -7292,7 +7292,7 @@ var showStructureDetailForm = async (player, entry) => {
   form.toggle("Include Entities", includeEntitiesObs);
   form.slider("Integrity (%)", integrityObs, 1, 100, { step: 1 });
   form.button("Place", () => {
-    state.action = "place";
+    state2.action = "place";
     form.close();
   });
   if (entry.source === "world") {
@@ -7300,22 +7300,22 @@ var showStructureDetailForm = async (player, entry) => {
       form,
       "Delete",
       () => {
-        state.action = "delete";
+        state2.action = "delete";
       },
       "Back",
       () => {
-        state.action = "back";
+        state2.action = "back";
       }
     );
   } else {
     form.button("Back", () => {
-      state.action = "back";
+      state2.action = "back";
       form.close();
     });
   }
   const closedReason = await showCustomForm(player, form, "StructureList");
   if (closedReason === void 0) return "exit";
-  if (state.action === "place") {
+  if (state2.action === "place") {
     const x = parseFiniteNumber(xObs.getData());
     const y = parseFiniteNumber(yObs.getData());
     const z = parseFiniteNumber(zObs.getData());
@@ -7348,7 +7348,7 @@ var showStructureDetailForm = async (player, entry) => {
     }
     return "back";
   }
-  if (state.action === "delete") {
+  if (state2.action === "delete") {
     if (!await waitNextFormTick(player)) return "exit";
     const confirmed = await confirmDialog(player, {
       title: "Delete Structure",
@@ -7369,7 +7369,7 @@ var showStructureDetailForm = async (player, entry) => {
     }
     return "back";
   }
-  return state.action === "back" ? "back" : "exit";
+  return state2.action === "back" ? "back" : "exit";
 };
 var structureListForm = async (player, initialSource = "world", initialKeyword = "") => {
   const uiState = {
@@ -8420,7 +8420,7 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
   uiState.page = paged.page;
   const currentPath = WaypointManager.getPath(uiState.currentFolderId);
   const form = new CustomForm12(player, isEditor ? "Waypoints (Editor)" : "Waypoints");
-  const state = { action: void 0 };
+  const state2 = { action: void 0 };
   const quickTpObs = !isEditor ? new ObservableBoolean7(quickTp, { clientWritable: true }) : void 0;
   const quickTpListener = quickTpObs ? quickTpObs.subscribe((enabled) => {
     WaypointStorage.setQuickTp(player, enabled);
@@ -8432,7 +8432,7 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
     const prevPos = WaypointStorage.getPrevPos(player);
     if (prevPos) {
       form.button("Back to Prev Pos", () => {
-        state.action = { type: "backPos" };
+        state2.action = { type: "backPos" };
         form.close();
       });
     }
@@ -8442,7 +8442,7 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
       form.header("Favorites");
       for (const wp of favorites) {
         form.button(`[FAV] ${wp.name}`, () => {
-          state.action = { type: "openWaypoint", waypointId: wp.id };
+          state2.action = { type: "openWaypoint", waypointId: wp.id };
           form.close();
         });
         form.label(formatWaypointMeta(wp, true));
@@ -8456,7 +8456,7 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
       form.header("Recent");
       for (const wp of recent) {
         form.button(`[REC] ${wp.name}`, () => {
-          state.action = { type: "openWaypoint", waypointId: wp.id };
+          state2.action = { type: "openWaypoint", waypointId: wp.id };
           form.close();
         });
         form.label(formatWaypointMeta(wp, true));
@@ -8466,7 +8466,7 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
   }
   if (!isSearching && uiState.currentFolderId !== null) {
     form.button(".. (Up)", () => {
-      state.action = { type: "parentFolder" };
+      state2.action = { type: "parentFolder" };
       form.close();
     });
   }
@@ -8481,13 +8481,13 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
       const item = paged.pageItems[i];
       if (item.type === "folder") {
         form.button(`[DIR] ${item.name}`, () => {
-          state.action = { type: "openFolder", folderId: item.id };
+          state2.action = { type: "openFolder", folderId: item.id };
           form.close();
         });
         form.label(formatFolderMeta(item, playerIsAdmin, isSearching));
       } else {
         form.button(`[WP] ${item.name}`, () => {
-          state.action = { type: "openWaypoint", waypointId: item.id };
+          state2.action = { type: "openWaypoint", waypointId: item.id };
           form.close();
         });
         form.label(formatWaypointMeta(item, isSearching));
@@ -8495,7 +8495,7 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
     }
   }
   addPaginationRow(form, paged.page, paged.totalPages, (nextPage) => {
-    state.action = { type: "page", page: nextPage };
+    state2.action = { type: "page", page: nextPage };
   });
   form.divider();
   if (isEditor && !isSearching) {
@@ -8503,16 +8503,16 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
       form,
       "+ Waypoint",
       () => {
-        state.action = { type: "createWaypoint" };
+        state2.action = { type: "createWaypoint" };
       },
       "+ Folder",
       () => {
-        state.action = { type: "createFolder" };
+        state2.action = { type: "createFolder" };
       }
     );
     if (uiState.currentFolderId !== null) {
       form.button("Manage Folder", () => {
-        state.action = { type: "manageFolder" };
+        state2.action = { type: "manageFolder" };
         form.close();
       });
     }
@@ -8524,16 +8524,16 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
       form,
       "Search",
       () => {
-        state.action = { type: "search", query: searchObs.getData() };
+        state2.action = { type: "search", query: searchObs.getData() };
       },
       "Clear",
       () => {
-        state.action = { type: "clearSearch" };
+        state2.action = { type: "clearSearch" };
       }
     );
   } else {
     form.button("Search", () => {
-      state.action = { type: "search", query: searchObs.getData() };
+      state2.action = { type: "search", query: searchObs.getData() };
       form.close();
     });
   }
@@ -8547,7 +8547,7 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
     }
   });
   if (closedReason === void 0) return void 0;
-  return state.action;
+  return state2.action;
 };
 var showWaypointDetailForm = async (player, waypointId, playerIsAdmin, allowEdit) => {
   if (!player.isValid) return "exit";
@@ -8556,7 +8556,7 @@ var showWaypointDetailForm = async (player, waypointId, playerIsAdmin, allowEdit
     return "back";
   }
   const form = new CustomForm12(player, node.name);
-  const state = { action: "exit" };
+  const state2 = { action: "exit" };
   form.label(indentLabel(`Path: ${WaypointManager.getPath(node.id)}`));
   form.label(indentLabel(`Dimension: ${formatDimensionShort(node.dimensionId)}`));
   form.label(indentLabel(`Pos: ${node.location.x}, ${node.location.y}, ${node.location.z}`));
@@ -8569,11 +8569,11 @@ var showWaypointDetailForm = async (player, waypointId, playerIsAdmin, allowEdit
   form.divider();
   const isFav = WaypointManager.isFavorite(player, node.id);
   form.button("Teleport", () => {
-    state.action = "teleport";
+    state2.action = "teleport";
     form.close();
   });
   form.button(isFav ? "Remove Favorite" : "Add Favorite", () => {
-    state.action = "toggleFavorite";
+    state2.action = "toggleFavorite";
     form.close();
   });
   if (allowEdit && playerIsAdmin) {
@@ -8581,39 +8581,39 @@ var showWaypointDetailForm = async (player, waypointId, playerIsAdmin, allowEdit
       form,
       "Edit",
       () => {
-        state.action = "edit";
+        state2.action = "edit";
       },
       "Move",
       () => {
-        state.action = "move";
+        state2.action = "move";
       }
     );
     addTwoButtonRow(
       form,
       "Delete",
       () => {
-        state.action = "delete";
+        state2.action = "delete";
       },
       "Back",
       () => {
-        state.action = "back";
+        state2.action = "back";
       }
     );
   } else {
     form.button("Back", () => {
-      state.action = "back";
+      state2.action = "back";
       form.close();
     });
   }
   const closedReason = await showCustomForm(player, form, "Waypoint");
   if (closedReason === void 0) return "exit";
-  return state.action;
+  return state2.action;
 };
 var showWaypointEditorForm = async (player, parentId, existing) => {
   if (!player.isValid) return "exit";
   const isEdit = existing !== void 0;
   const form = new CustomForm12(player, isEdit ? `Edit: ${existing.name}` : "New Waypoint");
-  const state = { action: "exit" };
+  const state2 = { action: "exit" };
   const nameObs = new ObservableString4(existing?.name ?? "", { clientWritable: true });
   const descObs = new ObservableString4(existing?.description ?? "", { clientWritable: true });
   const permObs = new ObservableNumber7(
@@ -8676,16 +8676,16 @@ var showWaypointEditorForm = async (player, parentId, existing) => {
     form,
     "Save",
     () => {
-      state.action = "save";
+      state2.action = "save";
     },
     "Cancel",
     () => {
-      state.action = "cancel";
+      state2.action = "cancel";
     }
   );
   const closedReason = await showCustomForm(player, form, "Waypoint");
   if (closedReason === void 0) return "exit";
-  if (state.action === "save") {
+  if (state2.action === "save") {
     const x = parseFiniteNumber(xObs.getData());
     const y = parseFiniteNumber(yObs.getData());
     const z = parseFiniteNumber(zObs.getData());
@@ -8730,13 +8730,13 @@ var showWaypointEditorForm = async (player, parentId, existing) => {
     player.sendMessage(messageBuilder(result.error, "Waypoint"));
     return "cancel";
   }
-  return state.action === "cancel" ? "cancel" : "exit";
+  return state2.action === "cancel" ? "cancel" : "exit";
 };
 var showFolderEditorForm = async (player, parentId, existing) => {
   if (!player.isValid) return "exit";
   const isEdit = existing !== void 0;
   const form = new CustomForm12(player, isEdit ? `Edit Folder: ${existing.name}` : "New Folder");
-  const state = { action: "exit" };
+  const state2 = { action: "exit" };
   const nameObs = new ObservableString4(existing?.name ?? "", { clientWritable: true });
   const permObs = new ObservableNumber7(
     existing?.permission === "admin" ? 1 : 0,
@@ -8753,16 +8753,16 @@ var showFolderEditorForm = async (player, parentId, existing) => {
     form,
     "Save",
     () => {
-      state.action = "save";
+      state2.action = "save";
     },
     "Cancel",
     () => {
-      state.action = "cancel";
+      state2.action = "cancel";
     }
   );
   const closedReason = await showCustomForm(player, form, "Waypoint");
   if (closedReason === void 0) return "exit";
-  if (state.action === "save") {
+  if (state2.action === "save") {
     const permission = PERMISSION_VALUES[permObs.getData()] ?? "any";
     const result = isEdit ? WaypointManager.updateFolder(existing.id, {
       name: nameObs.getData(),
@@ -8780,7 +8780,7 @@ var showFolderEditorForm = async (player, parentId, existing) => {
     player.sendMessage(messageBuilder(result.error, "Waypoint"));
     return "cancel";
   }
-  return state.action === "cancel" ? "cancel" : "exit";
+  return state2.action === "cancel" ? "cancel" : "exit";
 };
 var showFolderManageForm = async (player, folderId) => {
   if (!player.isValid) return "exit";
@@ -8788,7 +8788,7 @@ var showFolderManageForm = async (player, folderId) => {
   if (!node || node.type !== "folder") return "back";
   const descendants = WaypointManager.countDescendants(folderId);
   const form = new CustomForm12(player, `Folder: ${node.name}`);
-  const state = { action: "exit" };
+  const state2 = { action: "exit" };
   form.label(indentLabel(`Path: ${WaypointManager.getPath(folderId)}`));
   form.label(indentLabel(`Permission: ${formatPermissionText(node)}`));
   form.label(
@@ -8798,27 +8798,27 @@ var showFolderManageForm = async (player, folderId) => {
   );
   form.divider();
   form.button("Edit", () => {
-    state.action = "edit";
+    state2.action = "edit";
     form.close();
   });
   form.button("Move", () => {
-    state.action = "move";
+    state2.action = "move";
     form.close();
   });
   addTwoButtonRow(
     form,
     "Delete",
     () => {
-      state.action = "delete";
+      state2.action = "delete";
     },
     "Back",
     () => {
-      state.action = "back";
+      state2.action = "back";
     }
   );
   const closedReason = await showCustomForm(player, form, "Waypoint");
   if (closedReason === void 0) return "exit";
-  return state.action;
+  return state2.action;
 };
 var showMoveNodeForm = async (player, nodeId) => {
   if (!player.isValid) return "exit";
@@ -8835,23 +8835,23 @@ var showMoveNodeForm = async (player, nodeId) => {
   }));
   const targetObs = new ObservableNumber7(0, { clientWritable: true });
   const form = new CustomForm12(player, `Move: ${node.name}`);
-  const state = { action: "exit" };
+  const state2 = { action: "exit" };
   form.label(indentLabel(`Current: ${WaypointManager.getPath(node.id)}`));
   form.dropdown("Destination", targetObs, targetItems);
   addTwoButtonRow(
     form,
     "Move",
     () => {
-      state.action = "move";
+      state2.action = "move";
     },
     "Cancel",
     () => {
-      state.action = "cancel";
+      state2.action = "cancel";
     }
   );
   const closedReason = await showCustomForm(player, form, "Waypoint");
   if (closedReason === void 0) return "exit";
-  if (state.action !== "move") return state.action;
+  if (state2.action !== "move") return state2.action;
   const selectedTarget = targets[targetObs.getData()];
   if (!selectedTarget) return "cancel";
   const moveResult = WaypointManager.moveNode(nodeId, selectedTarget.id);
@@ -9458,7 +9458,7 @@ var infoBarForm = async (player) => {
   const timeObs = new ObservableBoolean8(current.time, { clientWritable: true });
   const targetBlockObs = new ObservableBoolean8(current.targetBlock, { clientWritable: true });
   const form = new CustomForm13(player, "Info Bar");
-  const state = { action: void 0 };
+  const state2 = { action: void 0 };
   form.toggle("Enabled", enabledObs);
   form.divider();
   form.toggle("Coordinates", coordsObs);
@@ -9472,16 +9472,16 @@ var infoBarForm = async (player) => {
     form,
     "Save",
     () => {
-      state.action = "save";
+      state2.action = "save";
     },
     "Cancel",
     () => {
-      state.action = "cancel";
+      state2.action = "cancel";
     }
   );
   form.closeButton();
   const closedReason = await showCustomForm(player, form, "InfoBar");
-  if (closedReason === void 0 || state.action !== "save") return;
+  if (closedReason === void 0 || state2.action !== "save") return;
   const next = {
     enabled: enabledObs.getData(),
     coords: coordsObs.getData(),
@@ -9737,7 +9737,7 @@ var worldBorderForm = async (player) => {
     clientWritable: true
   });
   const form = new CustomForm14(player, "World Border");
-  const state = { action: void 0 };
+  const state2 = { action: void 0 };
   form.header("Status");
   form.toggle("Enabled", enabledObs);
   form.dropdown("Shape", shapeObs, SHAPE_ITEMS);
@@ -9767,24 +9767,24 @@ var worldBorderForm = async (player) => {
     form,
     "Save",
     () => {
-      state.action = "save";
+      state2.action = "save";
     },
     "Reset",
     () => {
-      state.action = "reset";
+      state2.action = "reset";
     }
   );
   form.closeButton();
   const closedReason = await showCustomForm(player, form, "WorldBorder");
   if (closedReason === void 0) return;
-  if (state.action === "reset") {
+  if (state2.action === "reset") {
     WorldBorderStorage.reset();
     player.sendMessage(
       messageBuilder("World border settings reset to defaults.", "WorldBorder")
     );
     return;
   }
-  if (state.action !== "save") return;
+  if (state2.action !== "save") return;
   const centerX = parseFiniteNumber(centerXObs.getData());
   const centerZ = parseFiniteNumber(centerZObs.getData());
   const radius = parseFiniteNumber(radiusObs.getData());
@@ -10055,22 +10055,22 @@ var showBanReasonForm = async (admin, target) => {
     clientWritable: true
   });
   const form = new CustomForm15(admin, "Ban Player");
-  const state = { confirmed: false };
+  const state2 = { confirmed: false };
   form.label(indentLabel(`Target: ${target.name}`));
   form.textField(`Reason (max ${MAX_REASON_LENGTH} chars)`, reasonObs);
   addTwoButtonRow(
     form,
     "Next",
     () => {
-      state.confirmed = true;
+      state2.confirmed = true;
     },
     "Cancel",
     () => {
-      state.confirmed = false;
+      state2.confirmed = false;
     }
   );
   const closedReason = await showCustomForm(admin, form, "Moderation");
-  if (closedReason === void 0 || !state.confirmed) return void 0;
+  if (closedReason === void 0 || !state2.confirmed) return void 0;
   return reasonObs.getData();
 };
 var showSelectBanTargetForm = async (admin) => {
@@ -10079,7 +10079,7 @@ var showSelectBanTargetForm = async (admin) => {
     (p) => p.isValid && p.id !== admin.id && p.commandPermissionLevel < CommandPermissionLevel29.Admin
   ).sort((a, b) => a.name.localeCompare(b.name));
   const form = new CustomForm15(admin, "Select Player to Ban");
-  const state = {
+  const state2 = {
     target: void 0,
     back: false
   };
@@ -10088,21 +10088,21 @@ var showSelectBanTargetForm = async (admin) => {
   } else {
     for (const target2 of targets) {
       form.button(target2.name, () => {
-        state.target = target2;
+        state2.target = target2;
         form.close();
       });
     }
   }
   form.divider();
   form.button("Back", () => {
-    state.back = true;
+    state2.back = true;
     form.close();
   });
   const closedReason = await showCustomForm(admin, form, "Moderation");
   if (closedReason === void 0) return;
   if (!await waitNextFormTick(admin)) return;
-  if (state.back || !state.target) return;
-  const target = state.target;
+  if (state2.back || !state2.target) return;
+  const target = state2.target;
   if (!target.isValid) {
     admin.sendMessage(
       messageBuilder("Selected player is no longer online.", "Moderation")
@@ -10143,9 +10143,9 @@ var moderationForm = async (player) => {
     const paged = paginate(bans, page, FORM_PAGE_SIZE3);
     page = paged.page;
     const form = new CustomForm15(player, "Moderation");
-    const state = { action: void 0 };
+    const state2 = { action: void 0 };
     form.button("Ban Online Player", () => {
-      state.action = { type: "ban" };
+      state2.action = { type: "ban" };
       form.close();
     });
     form.divider();
@@ -10159,7 +10159,7 @@ var moderationForm = async (player) => {
         }
         const entry = paged.pageItems[i];
         form.button(`[BAN] ${entry.name}`, () => {
-          state.action = { type: "unban", entry };
+          state2.action = { type: "unban", entry };
           form.close();
         });
         form.label(
@@ -10169,24 +10169,24 @@ By: ${entry.bannedBy}`)
       }
     }
     addPaginationRow(form, paged.page, paged.totalPages, (nextPage) => {
-      state.action = { type: "page", page: nextPage };
+      state2.action = { type: "page", page: nextPage };
     });
     form.closeButton();
     const closedReason = await showCustomForm(player, form, "Moderation");
-    if (closedReason === void 0 || !state.action) return;
-    if (state.action.type === "page") {
-      page = state.action.page;
+    if (closedReason === void 0 || !state2.action) return;
+    if (state2.action.type === "page") {
+      page = state2.action.page;
       if (!await waitNextFormTick(player)) return;
       continue;
     }
-    if (state.action.type === "ban") {
+    if (state2.action.type === "ban") {
       if (!await waitNextFormTick(player)) return;
       await showSelectBanTargetForm(player);
       if (!await waitNextFormTick(player)) return;
       continue;
     }
-    if (state.action.type === "unban") {
-      const targetEntry = state.action.entry;
+    if (state2.action.type === "unban") {
+      const targetEntry = state2.action.entry;
       if (!await waitNextFormTick(player)) return;
       const confirmed = await confirmDialog(player, {
         title: "Confirm Unban",
@@ -10240,3 +10240,553 @@ eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
   if (!ban) return;
   ModerationManager.kickPlayer(player, ban.reason);
 });
+
+// src/modules/AdminUtils/commands.ts
+import {
+  CommandPermissionLevel as CommandPermissionLevel32,
+  Entity,
+  EntityComponentTypes as EntityComponentTypes4,
+  ItemStack as ItemStack12,
+  Player as Player23,
+  system as system29,
+  world as world21
+} from "@minecraft/server";
+var MIN_GIVE_AMOUNT = 1;
+var MAX_GIVE_AMOUNT = 2304;
+function isVector3(value) {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value;
+  return typeof v.x === "number" && typeof v.y === "number" && typeof v.z === "number" && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+}
+new CustomCommandBuilder().setName("dimtp").setDescription("Teleport entities to coordinates in a specified dimension").setPermissionLevel(CommandPermissionLevel32.Admin).entitySelector("targets").location("destination").enum("dimtpdimension", ["overworld", "nether", "the_end"], true).handler((origin, rawTargets, rawDestination, rawDimension) => {
+  const targets = Array.isArray(rawTargets) ? rawTargets.filter((e) => e instanceof Entity) : [];
+  if (targets.length === 0) {
+    return CustomCommandBuilder.failure("No valid target entities found.");
+  }
+  if (!isVector3(rawDestination)) {
+    return CustomCommandBuilder.failure("Invalid destination coordinates.");
+  }
+  const dimensionId = typeof rawDimension === "string" ? rawDimension : origin.sourceEntity?.dimension.id ?? "minecraft:overworld";
+  const destination = {
+    x: rawDestination.x,
+    y: rawDestination.y,
+    z: rawDestination.z
+  };
+  const sender = origin.sourceEntity instanceof Player23 ? origin.sourceEntity : void 0;
+  system29.run(() => {
+    let targetDimension;
+    try {
+      targetDimension = world21.getDimension(dimensionId);
+    } catch {
+      sender?.sendMessage(
+        messageBuilder(`Unknown dimension: ${dimensionId}`, "AdminUtils")
+      );
+      return;
+    }
+    let moved = 0;
+    for (const entity of targets) {
+      if (!entity.isValid) continue;
+      try {
+        entity.teleport(destination, {
+          dimension: targetDimension,
+          forceProvidedPositionOnDimensionChange: true
+        });
+        moved++;
+      } catch {
+      }
+    }
+    sender?.sendMessage(
+      messageBuilder(
+        `Teleported ${moved}/${targets.length} entity(ies) to ${targetDimension.id} (${destination.x.toFixed(1)}, ${destination.y.toFixed(1)}, ${destination.z.toFixed(1)}).`,
+        "AdminUtils"
+      )
+    );
+  });
+  return CustomCommandBuilder.success();
+}).register();
+new CustomCommandBuilder().setName("giveid").setDescription("Give an item by string ID to target players").setPermissionLevel(CommandPermissionLevel32.Admin).playerSelector("targets").string("itemid").integer("amount", true).handler((origin, rawTargets, rawItemId, rawAmount) => {
+  const targets = Array.isArray(rawTargets) ? rawTargets.filter((p) => p instanceof Player23) : [];
+  if (targets.length === 0) {
+    return CustomCommandBuilder.failure("No valid target players found.");
+  }
+  const itemId = typeof rawItemId === "string" ? rawItemId.trim() : "";
+  if (itemId.length === 0) {
+    return CustomCommandBuilder.failure("Item ID is required.");
+  }
+  const amount = rawAmount === void 0 ? 1 : Number(rawAmount);
+  if (!Number.isInteger(amount) || amount < MIN_GIVE_AMOUNT || amount > MAX_GIVE_AMOUNT) {
+    return CustomCommandBuilder.failure(
+      `Amount must be an integer between ${MIN_GIVE_AMOUNT} and ${MAX_GIVE_AMOUNT}.`
+    );
+  }
+  const sender = origin.sourceEntity instanceof Player23 ? origin.sourceEntity : void 0;
+  system29.run(() => {
+    let probeStack;
+    try {
+      probeStack = new ItemStack12(itemId, 1);
+    } catch {
+      sender?.sendMessage(
+        messageBuilder(`Invalid item ID: "${itemId}".`, "AdminUtils")
+      );
+      return;
+    }
+    const maxStack = Math.max(1, probeStack.maxAmount);
+    let playersGiven = 0;
+    let totalFailed = 0;
+    for (const target of targets) {
+      if (!target.isValid) continue;
+      const container = target.getComponent(EntityComponentTypes4.Inventory)?.container;
+      if (!container) continue;
+      let remaining = amount;
+      while (remaining > 0) {
+        const stackCount = Math.min(remaining, maxStack);
+        const stack = new ItemStack12(itemId, stackCount);
+        const leftover = container.addItem(stack);
+        if (leftover) {
+          totalFailed += leftover.amount;
+        }
+        remaining -= stackCount;
+      }
+      playersGiven++;
+    }
+    const overflowNote = totalFailed > 0 ? ` (${totalFailed} could not fit)` : "";
+    sender?.sendMessage(
+      messageBuilder(
+        `Gave ${amount}x ${itemId} to ${playersGiven} player(s)${overflowNote}.`,
+        "AdminUtils"
+      )
+    );
+  });
+  return CustomCommandBuilder.success();
+}).register();
+
+// src/modules/AdminUtils/form.ts
+import { CommandPermissionLevel as CommandPermissionLevel33, system as system30, world as world22 } from "@minecraft/server";
+import { collectPluginStats, collectRuntimeStats } from "@minecraft/debug-utilities";
+import { CustomForm as CustomForm16 } from "@minecraft/server-ui";
+var DP_LIST_PREVIEW_LIMIT = 40;
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+function printRuntimeStats(player) {
+  const lines = [];
+  try {
+    const rt = collectRuntimeStats();
+    lines.push(
+      `Memory Used: ${formatBytes(rt.memoryUsedSize)} / Allocated: ${formatBytes(rt.memoryAllocatedSize)} (limit: ${formatBytes(rt.memoryAllocatedLimit)})`,
+      `Objects: ${rt.objectCount} (${formatBytes(rt.objectSize)}), Props: ${rt.propertyCount}, Strings: ${rt.stringCount} (${formatBytes(rt.stringSize)})`,
+      `Functions: ${rt.functionCount} (${formatBytes(rt.functionSize)}), Arrays: ${rt.arrayCount}, FastArrays: ${rt.fastArrayCount}`
+    );
+  } catch (err) {
+    lines.push(`Runtime stats unavailable: ${String(err)}`);
+  }
+  try {
+    const pluginStats = collectPluginStats();
+    lines.push(`Active Plugins: ${pluginStats.plugins.length}`);
+    for (const plugin of pluginStats.plugins) {
+      const totalHandles = Object.values(plugin.handleCounts).reduce(
+        (sum, count) => sum + count,
+        0
+      );
+      lines.push(`  - ${plugin.name}: ${totalHandles} handle(s)`);
+    }
+  } catch (err) {
+    lines.push(`Plugin stats unavailable: ${String(err)}`);
+  }
+  player.sendMessage(messageBuilder(lines.join("\n"), "Diagnostics"));
+}
+function listWorldDpKeys(player) {
+  const ids = world22.getDynamicPropertyIds().sort();
+  if (ids.length === 0) {
+    player.sendMessage(messageBuilder("No world dynamic properties found.", "Diagnostics"));
+    return;
+  }
+  const shown = ids.slice(0, DP_LIST_PREVIEW_LIMIT);
+  const lines = [
+    `World DP Keys (${ids.length}, total ${formatBytes(world22.getDynamicPropertyTotalByteCount())}):`,
+    ...shown.map((id) => `  - ${id}`)
+  ];
+  if (ids.length > DP_LIST_PREVIEW_LIMIT) {
+    lines.push(`  ...and ${ids.length - DP_LIST_PREVIEW_LIMIT} more`);
+  }
+  player.sendMessage(messageBuilder(lines.join("\n"), "Diagnostics"));
+}
+var adminDiagnosticsForm = async (player) => {
+  if (!player.isValid) return;
+  while (player.isValid) {
+    const tps = getTPS();
+    const tick = system30.currentTick;
+    const onlineCount = world22.getPlayers().length;
+    const worldDpIds = world22.getDynamicPropertyIds();
+    const worldDpBytes = world22.getDynamicPropertyTotalByteCount();
+    const selfDpIds = player.getDynamicPropertyIds();
+    const selfDpBytes = player.getDynamicPropertyTotalByteCount();
+    const form = new CustomForm16(player, "Admin Diagnostics");
+    const state2 = { action: void 0 };
+    form.header("Server");
+    form.label(
+      indentLabel(
+        `TPS: ${tps.toFixed(2)}
+Tick: ${tick}
+Online Players: ${onlineCount}`
+      )
+    );
+    form.divider();
+    form.header("Dynamic Properties");
+    form.label(
+      indentLabel(
+        `World: ${worldDpIds.length} keys (${formatBytes(worldDpBytes)})
+Self: ${selfDpIds.length} keys (${formatBytes(selfDpBytes)})`
+      )
+    );
+    form.divider();
+    form.button("Refresh", () => {
+      state2.action = "refresh";
+      form.close();
+    });
+    form.button("Print Runtime Stats", () => {
+      state2.action = "stats";
+      form.close();
+    });
+    form.button("List World DP Keys", () => {
+      state2.action = "dpKeys";
+      form.close();
+    });
+    form.closeButton();
+    const closedReason = await showCustomForm(player, form, "AdminUtils");
+    if (closedReason === void 0 || !state2.action) return;
+    if (state2.action === "stats") {
+      printRuntimeStats(player);
+      return;
+    }
+    if (state2.action === "dpKeys") {
+      listWorldDpKeys(player);
+      return;
+    }
+    if (!await waitNextFormTick(player)) return;
+  }
+};
+mainFormManager.register({
+  title: "Admin Diagnostics",
+  requiredPermissionLevel: CommandPermissionLevel33.Admin,
+  callback: adminDiagnosticsForm,
+  active: true,
+  category: "admin",
+  order: 70
+});
+
+// src/modules/Timer/commands.ts
+import { CommandPermissionLevel as CommandPermissionLevel35, Player as Player24, system as system31 } from "@minecraft/server";
+
+// src/modules/Timer/form.ts
+import { CommandPermissionLevel as CommandPermissionLevel34 } from "@minecraft/server";
+import {
+  CustomForm as CustomForm17,
+  ObservableBoolean as ObservableBoolean10,
+  ObservableString as ObservableString7
+} from "@minecraft/server-ui";
+
+// src/modules/Timer/manager.ts
+var DEFAULT_LABEL = "Timer";
+function createInitialState() {
+  return {
+    mode: "countdown",
+    running: false,
+    elapsedMs: 0,
+    durationMs: 0,
+    lastUpdatedMs: 0,
+    label: DEFAULT_LABEL,
+    showActionBar: true
+  };
+}
+var state = createInitialState();
+function normalizeLabel(raw) {
+  const trimmed = raw.trim().replace(/[\r\n]+/g, " ");
+  return trimmed.length > 0 ? trimmed.slice(0, 40) : DEFAULT_LABEL;
+}
+function getEffectiveElapsedMs(now) {
+  if (!state.running) return state.elapsedMs;
+  const elapsed = state.elapsedMs + Math.max(0, now - state.lastUpdatedMs);
+  if (state.mode === "countdown") {
+    return Math.min(elapsed, state.durationMs);
+  }
+  return elapsed;
+}
+function getDisplayMs(elapsedMs) {
+  if (state.mode === "countdown") {
+    return Math.max(0, state.durationMs - elapsedMs);
+  }
+  return elapsedMs;
+}
+var TimerManager = {
+  formatMs(ms) {
+    const totalSeconds = Math.floor(Math.max(0, ms) / 1e3);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor(totalSeconds % 3600 / 60);
+    const seconds = totalSeconds % 60;
+    const mm = String(minutes).padStart(2, "0");
+    const ss = String(seconds).padStart(2, "0");
+    if (hours > 0) {
+      return `${hours}:${mm}:${ss}`;
+    }
+    return `${mm}:${ss}`;
+  },
+  isRunning() {
+    return state.running;
+  },
+  getSnapshot() {
+    const elapsedMs = getEffectiveElapsedMs(Date.now());
+    const displayMs = getDisplayMs(elapsedMs);
+    const active = state.running || state.elapsedMs > 0 || state.durationMs > 0;
+    return {
+      mode: state.mode,
+      running: state.running,
+      active,
+      label: state.label,
+      showActionBar: state.showActionBar,
+      elapsedMs,
+      durationMs: state.durationMs,
+      displayMs,
+      displayText: this.formatMs(displayMs)
+    };
+  },
+  startCountdown(durationMs, label, showActionBar) {
+    const safeDuration = Math.max(1e3, Math.round(durationMs));
+    state = {
+      mode: "countdown",
+      running: true,
+      elapsedMs: 0,
+      durationMs: safeDuration,
+      lastUpdatedMs: Date.now(),
+      label: normalizeLabel(label),
+      showActionBar
+    };
+  },
+  startStopwatch(label, showActionBar) {
+    state = {
+      mode: "stopwatch",
+      running: true,
+      elapsedMs: 0,
+      durationMs: 0,
+      lastUpdatedMs: Date.now(),
+      label: normalizeLabel(label),
+      showActionBar
+    };
+  },
+  pause() {
+    if (!state.running) return false;
+    state.elapsedMs = getEffectiveElapsedMs(Date.now());
+    state.running = false;
+    return true;
+  },
+  resume() {
+    if (state.running) return false;
+    if (state.mode === "countdown" && state.durationMs <= state.elapsedMs) {
+      return false;
+    }
+    state.lastUpdatedMs = Date.now();
+    state.running = true;
+    return true;
+  },
+  reset() {
+    state = createInitialState();
+  },
+  tick() {
+    if (!state.running) return void 0;
+    const now = Date.now();
+    state.elapsedMs = getEffectiveElapsedMs(now);
+    state.lastUpdatedMs = now;
+    if (state.mode === "countdown" && state.elapsedMs >= state.durationMs) {
+      state.running = false;
+      return {
+        finished: true,
+        label: state.label,
+        mode: state.mode,
+        displayText: this.formatMs(0),
+        showActionBar: state.showActionBar
+      };
+    }
+    const displayMs = getDisplayMs(state.elapsedMs);
+    return {
+      finished: false,
+      label: state.label,
+      mode: state.mode,
+      displayText: this.formatMs(displayMs),
+      showActionBar: state.showActionBar
+    };
+  }
+};
+
+// src/modules/Timer/form.ts
+var timerForm = async (player) => {
+  if (!player.isValid) return;
+  while (player.isValid) {
+    const snap = TimerManager.getSnapshot();
+    const labelObs = new ObservableString7(snap.active ? snap.label : "Timer", {
+      clientWritable: true
+    });
+    const minutesObs = new ObservableString7("5", { clientWritable: true });
+    const secondsObs = new ObservableString7("0", { clientWritable: true });
+    const actionBarObs = new ObservableBoolean10(snap.showActionBar, {
+      clientWritable: true
+    });
+    const form = new CustomForm17(player, "Timer");
+    const state2 = { action: void 0 };
+    const statusText = snap.running ? "Running" : snap.active ? "Paused / Finished" : "Idle";
+    const modeText = snap.mode === "countdown" ? "Countdown" : "Stopwatch";
+    form.header("Status");
+    form.label(
+      indentLabel(
+        `State: ${statusText}
+Mode: ${modeText}
+Label: ${snap.label}
+Time: ${snap.displayText}`
+      )
+    );
+    if (snap.active) {
+      addTwoButtonRow(
+        form,
+        snap.running ? "Pause" : "Resume",
+        () => {
+          state2.action = "toggleRun";
+        },
+        "Reset",
+        () => {
+          state2.action = "reset";
+        }
+      );
+    }
+    form.button("Refresh", () => {
+      state2.action = "refresh";
+      form.close();
+    });
+    form.divider();
+    form.header("Start New");
+    form.textField("Label", labelObs);
+    form.textField("Minutes (Countdown)", minutesObs);
+    form.textField("Seconds (Countdown)", secondsObs);
+    form.toggle("Show Action Bar", actionBarObs);
+    addTwoButtonRow(
+      form,
+      "Countdown",
+      () => {
+        state2.action = "startCountdown";
+      },
+      "Stopwatch",
+      () => {
+        state2.action = "startStopwatch";
+      }
+    );
+    form.closeButton();
+    const closedReason = await showCustomForm(player, form, "Timer");
+    if (closedReason === void 0 || !state2.action) return;
+    if (state2.action === "toggleRun") {
+      if (snap.running) {
+        TimerManager.pause();
+        player.sendMessage(messageBuilder("Timer paused.", "Timer"));
+      } else if (TimerManager.resume()) {
+        player.sendMessage(messageBuilder("Timer resumed.", "Timer"));
+      } else {
+        player.sendMessage(messageBuilder("Cannot resume a finished countdown.", "Timer"));
+      }
+    } else if (state2.action === "reset") {
+      TimerManager.reset();
+      player.sendMessage(messageBuilder("Timer reset.", "Timer"));
+    } else if (state2.action === "startStopwatch") {
+      TimerManager.startStopwatch(labelObs.getData(), actionBarObs.getData());
+      player.sendMessage(
+        messageBuilder(`Stopwatch "${TimerManager.getSnapshot().label}" started.`, "Timer")
+      );
+    } else if (state2.action === "startCountdown") {
+      const minutes = parseFiniteNumber(minutesObs.getData());
+      const seconds = parseFiniteNumber(secondsObs.getData());
+      if (minutes === void 0 || seconds === void 0 || minutes < 0 || seconds < 0) {
+        player.sendMessage(
+          messageBuilder("Invalid minutes or seconds value.", "Timer")
+        );
+      } else {
+        const totalMs = Math.round((minutes * 60 + seconds) * 1e3);
+        if (totalMs < 1e3) {
+          player.sendMessage(
+            messageBuilder("Countdown duration must be at least 1 second.", "Timer")
+          );
+        } else {
+          TimerManager.startCountdown(
+            totalMs,
+            labelObs.getData(),
+            actionBarObs.getData()
+          );
+          const next = TimerManager.getSnapshot();
+          player.sendMessage(
+            messageBuilder(
+              `Countdown "${next.label}" started (${next.displayText}).`,
+              "Timer"
+            )
+          );
+        }
+      }
+    }
+    if (!await waitNextFormTick(player)) return;
+  }
+};
+mainFormManager.register({
+  title: "Timer",
+  requiredPermissionLevel: CommandPermissionLevel34.Admin,
+  callback: timerForm,
+  active: true,
+  category: "admin",
+  order: 80
+});
+
+// src/modules/Timer/commands.ts
+new CustomCommandBuilder().setName("timer").setDescription("Manage global countdown timer and stopwatch").setPermissionLevel(CommandPermissionLevel35.Admin).handler((origin) => {
+  if (!(origin.sourceEntity instanceof Player24)) {
+    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+  }
+  const player = origin.sourceEntity;
+  system31.run(() => {
+    if (!player.isValid) return;
+    void timerForm(player);
+  });
+  return CustomCommandBuilder.success();
+}).register();
+
+// src/modules/Timer/loop.ts
+import { system as system32, world as world23 } from "@minecraft/server";
+var TIMER_UPDATE_INTERVAL_TICKS = 4;
+var updateTimer = () => {
+  if (!TimerManager.isRunning()) return;
+  if (system32.currentTick % TIMER_UPDATE_INTERVAL_TICKS !== 0) return;
+  const result = TimerManager.tick();
+  if (!result) return;
+  if (result.finished) {
+    world23.sendMessage(
+      messageBuilder(`Timer "${result.label}" finished.`, "Timer")
+    );
+    for (const player of world23.getPlayers()) {
+      if (!player.isValid) continue;
+      try {
+        player.onScreenDisplay.setTitle("\xA7eTimer Finished", {
+          subtitle: result.label,
+          fadeInDuration: 5,
+          stayDuration: 40,
+          fadeOutDuration: 10
+        });
+      } catch {
+      }
+    }
+    return;
+  }
+  if (!result.showActionBar) return;
+  const text = `\xA7e${result.label}\xA7r \xA7f${result.displayText}`;
+  for (const player of world23.getPlayers()) {
+    if (!player.isValid) continue;
+    try {
+      player.onScreenDisplay.setActionBar(text);
+    } catch {
+    }
+  }
+};
+TaskScheduler.register(updateTimer);

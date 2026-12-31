@@ -27,3 +27,5 @@ import "./modules/test.ts";
 import "./modules/InfoBar/main.ts";
 import "./modules/WorldBorder/main.ts";
 import "./modules/Moderation/main.ts";
+import "./modules/AdminUtils/main.ts";
+import "./modules/Timer/main.ts";
