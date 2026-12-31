@@ -1,11 +1,16 @@
-import { system, world } from "@minecraft/server";
+import { EntityComponentTypes, EquipmentSlot, system, world } from "@minecraft/server";
 import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
 import { getTPS } from "../../utils/getTPS.ts";
 import { getStandardFormattedTime } from "../../utils/time.ts";
-import { INFOBAR_UPDATE_INTERVAL_TICKS, TARGET_BLOCK_MAX_DISTANCE } from "./config.ts";
+import {
+  CONFLICTING_ACTIONBAR_ITEMS,
+  INFOBAR_UPDATE_INTERVAL_TICKS,
+  TARGET_BLOCK_MAX_DISTANCE,
+} from "./config.ts";
 import { InfoBarStorage } from "./storage.ts";
 
 const COMPASS_LABELS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
+const CHUNK_SIZE = 16;
 
 function getCardinalFromView(dx: number, dz: number): string {
   // Minecraft: -Z = N, +X = E, +Z = S, -X = W
@@ -13,6 +18,10 @@ function getCardinalFromView(dx: number, dz: number): string {
   const normalized = ((angle * 180) / Math.PI + 360) % 360;
   const index = Math.round(normalized / 45) % 8;
   return COMPASS_LABELS[index];
+}
+
+function stripMinecraftPrefix(id: string): string {
+  return id.startsWith("minecraft:") ? id.slice("minecraft:".length) : id;
 }
 
 function formatTps(tps: number): string {
@@ -31,6 +40,13 @@ const updateInfoBars = (): void => {
     const settings = InfoBarStorage.get(player);
     if (!settings.enabled) continue;
 
+    const heldItem = player
+      .getComponent(EntityComponentTypes.Equippable)
+      ?.getEquipment(EquipmentSlot.Mainhand);
+    if (heldItem && CONFLICTING_ACTIONBAR_ITEMS.has(heldItem.typeId)) {
+      continue;
+    }
+
     const segments: string[] = [];
 
     if (settings.coords) {
@@ -38,11 +54,25 @@ const updateInfoBars = (): void => {
       segments.push(`${Math.floor(x)}, ${Math.floor(y)}, ${Math.floor(z)}`);
     }
 
+    if (settings.chunk) {
+      const fx = Math.floor(player.location.x);
+      const fz = Math.floor(player.location.z);
+      const cx = Math.floor(fx / CHUNK_SIZE);
+      const cz = Math.floor(fz / CHUNK_SIZE);
+      const lx = ((fx % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+      const lz = ((fz % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+      segments.push(`Chunk ${cx}, ${cz} (${lx}, ${lz})`);
+    }
+
     if (settings.facing) {
       const dir = player.getViewDirection();
       const rot = player.getRotation();
       const cardinal = getCardinalFromView(dir.x, dir.z);
       segments.push(`${cardinal} (${Math.round(rot.y)}/${Math.round(rot.x)})`);
+    }
+
+    if (settings.heldItem) {
+      segments.push(heldItem ? stripMinecraftPrefix(heldItem.typeId) : "air");
     }
 
     if (settings.tps) {
@@ -59,10 +89,7 @@ const updateInfoBars = (): void => {
           maxDistance: TARGET_BLOCK_MAX_DISTANCE,
         });
         if (hit?.block) {
-          const id = hit.block.typeId.startsWith("minecraft:")
-            ? hit.block.typeId.slice("minecraft:".length)
-            : hit.block.typeId;
-          segments.push(id);
+          segments.push(stripMinecraftPrefix(hit.block.typeId));
         }
       } catch {
         // 視線レイキャスト失敗時は無視

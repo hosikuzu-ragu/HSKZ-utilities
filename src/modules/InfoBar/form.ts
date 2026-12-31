@@ -14,6 +14,8 @@ export const infoBarForm = async (player: Player): Promise<void> => {
   const enabledObs = new ObservableBoolean(current.enabled, { clientWritable: true });
   const coordsObs = new ObservableBoolean(current.coords, { clientWritable: true });
   const facingObs = new ObservableBoolean(current.facing, { clientWritable: true });
+  const chunkObs = new ObservableBoolean(current.chunk, { clientWritable: true });
+  const heldItemObs = new ObservableBoolean(current.heldItem, { clientWritable: true });
   const tpsObs = new ObservableBoolean(current.tps, { clientWritable: true });
   const timeObs = new ObservableBoolean(current.time, { clientWritable: true });
   const targetBlockObs = new ObservableBoolean(current.targetBlock, { clientWritable: true });
@@ -24,7 +26,9 @@ export const infoBarForm = async (player: Player): Promise<void> => {
   form.toggle("Enabled", enabledObs);
   form.divider();
   form.toggle("Coordinates", coordsObs);
+  form.toggle("Chunk", chunkObs);
   form.toggle("Facing", facingObs);
+  form.toggle("Held Item", heldItemObs);
   form.toggle("TPS", tpsObs);
   form.toggle("Time (JST)", timeObs);
   form.toggle("Target Block", targetBlockObs);
@@ -48,6 +52,8 @@ export const infoBarForm = async (player: Player): Promise<void> => {
     enabled: enabledObs.getData(),
     coords: coordsObs.getData(),
     facing: facingObs.getData(),
+    chunk: chunkObs.getData(),
+    heldItem: heldItemObs.getData(),
     tps: tpsObs.getData(),
     time: timeObs.getData(),
     targetBlock: targetBlockObs.getData(),

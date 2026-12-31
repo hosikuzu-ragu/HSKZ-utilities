@@ -8,7 +8,14 @@ export const DEFAULT_INFOBAR_SETTINGS: Readonly<InfoBarSettings> = {
   enabled: false,
   coords: true,
   facing: true,
+  chunk: false,
+  heldItem: false,
   tps: true,
   time: true,
   targetBlock: false,
 };
+
+export const CONFLICTING_ACTIONBAR_ITEMS = new Set<string>([
+  "minecraft:wooden_axe",
+  "mc:debug_stick",
+]);

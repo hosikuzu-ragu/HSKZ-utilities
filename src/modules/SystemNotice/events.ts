@@ -28,6 +28,11 @@ eventManager.worldBeforeEvent.on("playerLeave", (ev) => {
   );
 });
 
+eventManager.worldAfterEvent.on("gameRuleChange", (ev) => {
+  Logger.info("gameRule change", ev.rule, ev.value);
+  world.sendMessage(messageBuilder(`GameRule ${ev.rule} => ${ev.value}`, "RULE"));
+});
+
 eventManager.systemBeforeEvent.on("watchdogTerminate", (ev) => {
   Logger.info("watchdog terminate", ev.terminateReason);
   world.sendMessage(

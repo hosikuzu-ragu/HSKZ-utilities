@@ -15,6 +15,9 @@ function sanitizeSettings(raw: unknown): InfoBarSettings {
     enabled: typeof obj.enabled === "boolean" ? obj.enabled : DEFAULT_INFOBAR_SETTINGS.enabled,
     coords: typeof obj.coords === "boolean" ? obj.coords : DEFAULT_INFOBAR_SETTINGS.coords,
     facing: typeof obj.facing === "boolean" ? obj.facing : DEFAULT_INFOBAR_SETTINGS.facing,
+    chunk: typeof obj.chunk === "boolean" ? obj.chunk : DEFAULT_INFOBAR_SETTINGS.chunk,
+    heldItem:
+      typeof obj.heldItem === "boolean" ? obj.heldItem : DEFAULT_INFOBAR_SETTINGS.heldItem,
     tps: typeof obj.tps === "boolean" ? obj.tps : DEFAULT_INFOBAR_SETTINGS.tps,
     time: typeof obj.time === "boolean" ? obj.time : DEFAULT_INFOBAR_SETTINGS.time,
     targetBlock:

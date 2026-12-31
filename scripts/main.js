@@ -574,6 +574,10 @@ eventManager.worldBeforeEvent.on("playerLeave", (ev) => {
     messageBuilder(`<${ev.player.name}\xA7r> \xA78|\xA7r ${getStandardFormattedDate()}`, "LEFT")
   );
 });
+eventManager.worldAfterEvent.on("gameRuleChange", (ev) => {
+  Logger.info("gameRule change", ev.rule, ev.value);
+  world2.sendMessage(messageBuilder(`GameRule ${ev.rule} => ${ev.value}`, "RULE"));
+});
 eventManager.systemBeforeEvent.on("watchdogTerminate", (ev) => {
   Logger.info("watchdog terminate", ev.terminateReason);
   world2.sendMessage(
@@ -5580,19 +5584,122 @@ var blockStateChecker = new CustomItemBuilder(
 });
 blockStateChecker.register();
 
+// src/modules/CustomItemTools/tools/blockStateEditor.ts
+import {
+  BlockPermutation,
+  BlockStates,
+  CommandPermissionLevel as CommandPermissionLevel12,
+  ItemStack as ItemStack4,
+  system as system15
+} from "@minecraft/server";
+import {
+  CustomForm as CustomForm7,
+  ObservableBoolean as ObservableBoolean3,
+  ObservableNumber as ObservableNumber3
+} from "@minecraft/server-ui";
+var openBlockStateEditor = async (player, block) => {
+  if (!player.isValid || !block.isValid) return;
+  const currentStates = block.permutation.getAllStates();
+  const entries = Object.entries(currentStates);
+  if (entries.length === 0) {
+    player.sendMessage(
+      messageBuilder(`"${block.typeId}" has no editable states.`, "BlockStateEditor")
+    );
+    return;
+  }
+  const form = new CustomForm7(player, "Block State Editor");
+  const state = { action: void 0 };
+  const fields = [];
+  form.label(indentLabel(`Block: ${block.typeId}`));
+  form.label(
+    indentLabel(`Pos: ${block.location.x}, ${block.location.y}, ${block.location.z}`)
+  );
+  form.divider();
+  for (const [key, currentVal] of entries) {
+    if (typeof currentVal === "boolean") {
+      const obs = new ObservableBoolean3(currentVal, { clientWritable: true });
+      form.toggle(key, obs);
+      fields.push({ key, read: () => obs.getData() });
+      continue;
+    }
+    const validValues = BlockStates.get(key)?.validValues;
+    if (validValues && validValues.length > 0) {
+      const items = validValues.map((value, index) => ({
+        label: String(value),
+        value: index
+      }));
+      const initIndex = Math.max(0, validValues.indexOf(currentVal));
+      const obs = new ObservableNumber3(initIndex, { clientWritable: true });
+      form.dropdown(key, obs, items);
+      fields.push({
+        key,
+        read: () => validValues[obs.getData()] ?? currentVal
+      });
+      continue;
+    }
+    form.label(indentLabel(`${key}: ${String(currentVal)} (read-only)`));
+  }
+  addTwoButtonRow(
+    form,
+    "Apply",
+    () => {
+      state.action = "apply";
+    },
+    "Cancel",
+    () => {
+      state.action = "cancel";
+    }
+  );
+  form.closeButton();
+  const closedReason = await showCustomForm(player, form, "BlockStateEditor");
+  if (closedReason === void 0 || state.action !== "apply") return;
+  if (!block.isValid) {
+    player.sendMessage(messageBuilder("Target block is no longer valid.", "BlockStateEditor"));
+    return;
+  }
+  const nextStates = { ...currentStates };
+  for (const field of fields) {
+    nextStates[field.key] = field.read();
+  }
+  try {
+    const permutation = BlockPermutation.resolve(block.typeId, nextStates);
+    block.setPermutation(permutation);
+    player.sendMessage(
+      messageBuilder(`Updated states for "${block.typeId}".`, "BlockStateEditor")
+    );
+  } catch (err) {
+    player.sendMessage(
+      messageBuilder(`Failed to update block states: ${String(err)}`, "BlockStateEditor")
+    );
+  }
+};
+var blockStateEditor = new CustomItemBuilder(
+  "blockStateEditor",
+  () => new ItemStack4(MinecraftItemTypes.BlazeRod)
+).setPermissionLevel(CommandPermissionLevel12.Admin).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+  if (!ev.isFirstEvent) return;
+  ev.cancel = true;
+  const player = ev.player;
+  const block = ev.block;
+  system15.run(() => {
+    void openBlockStateEditor(player, block);
+  });
+});
+blockStateEditor.register();
+
 // src/modules/CustomItemTools/tools/signEditor.ts
 import {
   BlockComponentTypes,
   DyeColor,
-  ItemStack as ItemStack4,
+  ItemStack as ItemStack5,
   PlayerPermissionLevel,
   SignSide,
-  system as system15
+  system as system16
 } from "@minecraft/server";
 import { ModalFormData as ModalFormData2 } from "@minecraft/server-ui";
 var signEditor = new CustomItemBuilder(
   "signEditor",
-  () => new ItemStack4(MinecraftItemTypes.Stick)
+  () => new ItemStack5(MinecraftItemTypes.Stick)
 ).addEventHandler("playerInteractWithBlockBefore", (ev) => {
   if (!ev.isFirstEvent) return;
   const component = ev.block.getComponent(BlockComponentTypes.Sign);
@@ -5651,7 +5758,7 @@ var signEditor = new CustomItemBuilder(
       );
     }
   };
-  system15.run(() => {
+  system16.run(() => {
     void openSignEditor(ev.player);
   });
 });
@@ -5659,8 +5766,8 @@ signEditor.register();
 
 // src/modules/CustomItemTools/tools/teleporter.ts
 import {
-  ItemStack as ItemStack5,
-  system as system16
+  ItemStack as ItemStack6,
+  system as system17
 } from "@minecraft/server";
 var MAX_DISTANCE = 200;
 var unstuck = (player) => {
@@ -5688,11 +5795,11 @@ var unstuck = (player) => {
 };
 var teleporter = new CustomItemBuilder(
   "teleporter",
-  () => new ItemStack5(MinecraftItemTypes.Compass)
+  () => new ItemStack6(MinecraftItemTypes.Compass)
 ).addEventHandler("itemUseBefore", (ev) => {
   ev.cancel = true;
   const player = ev.source;
-  system16.run(() => {
+  system17.run(() => {
     if (!player.isValid) return;
     const headLocation = player.getHeadLocation();
     const viewDirection = player.getViewDirection();
@@ -5724,7 +5831,7 @@ var teleporter = new CustomItemBuilder(
     } catch {
       return;
     }
-    system16.run(() => {
+    system17.run(() => {
       unstuck(player);
     });
   });
@@ -5733,12 +5840,12 @@ teleporter.register();
 
 // src/modules/CustomItemTools/tools/chainDestruction.ts
 import {
-  CommandPermissionLevel as CommandPermissionLevel12,
+  CommandPermissionLevel as CommandPermissionLevel13,
   EntityComponentTypes as EntityComponentTypes2,
   EquipmentSlot,
-  ItemStack as ItemStack6,
+  ItemStack as ItemStack7,
   Player as Player13,
-  system as system17,
+  system as system18,
   world as world9
 } from "@minecraft/server";
 var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) => {
@@ -5759,8 +5866,8 @@ var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) =
     if (tempInterrupter.id !== ev.player.id) return;
     if (jobId === void 0) return;
     interrupted = true;
-    system17.clearJob(jobId);
-    system17.run(() => {
+    system18.clearJob(jobId);
+    system18.run(() => {
       world9.beforeEvents.itemUse.unsubscribe(interrupt);
       if (tempInterrupter.isValid) {
         tempInterrupter.sendMessage(
@@ -5769,7 +5876,7 @@ var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) =
       }
     });
   };
-  jobId = system17.runJob(
+  jobId = system18.runJob(
     (function* () {
       world9.beforeEvents.itemUse.subscribe(interrupt);
       try {
@@ -5815,7 +5922,7 @@ var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) =
   );
 };
 var superAxe = new CustomItemBuilder("superAxe", () => {
-  const itemStack = new ItemStack6(MinecraftItemTypes.StoneAxe);
+  const itemStack = new ItemStack7(MinecraftItemTypes.StoneAxe);
   itemStack.setLore(["\u53F3\u30AF\u30EA\u30C3\u30AF\u3067\u4E2D\u65AD"]);
   return itemStack;
 }).addEventHandler("playerBreakBlockAfter", (ev) => {
@@ -5850,7 +5957,7 @@ var superAxe = new CustomItemBuilder("superAxe", () => {
 });
 superAxe.register();
 var superPickaxe = new CustomItemBuilder("superPickaxe", () => {
-  const itemStack = new ItemStack6(MinecraftItemTypes.StonePickaxe);
+  const itemStack = new ItemStack7(MinecraftItemTypes.StonePickaxe);
   itemStack.setLore(["\u53F3\u30AF\u30EA\u30C3\u30AF\u3067\u4E2D\u65AD"]);
   return itemStack;
 }).addEventHandler("playerBreakBlockAfter", (ev) => {
@@ -5885,19 +5992,19 @@ var superPickaxe = new CustomItemBuilder("superPickaxe", () => {
 });
 superPickaxe.register();
 var hyperPickaxe = new CustomItemBuilder("hyperPickaxe", () => {
-  const itemStack = new ItemStack6(MinecraftItemTypes.NetheritePickaxe);
+  const itemStack = new ItemStack7(MinecraftItemTypes.NetheritePickaxe);
   itemStack.setLore(["\u53F3\u30AF\u30EA\u30C3\u30AF\u3067\u4E2D\u65AD"]);
   return itemStack;
-}).setPermissionLevel(CommandPermissionLevel12.Admin).addEventHandler("playerBreakBlockAfter", (ev) => {
+}).setPermissionLevel(CommandPermissionLevel13.Admin).addEventHandler("playerBreakBlockAfter", (ev) => {
   chainDestruction(ev, null, hyperPickaxe);
 });
 hyperPickaxe.register();
 
 // src/modules/CustomItemTools/tools/ironDoorUnlocker.ts
-import { ItemStack as ItemStack7, system as system18 } from "@minecraft/server";
+import { ItemStack as ItemStack8, system as system19 } from "@minecraft/server";
 var ironDoorUnlocker = new CustomItemBuilder(
   "ironDoorUnlocker",
-  () => new ItemStack7(MinecraftItemTypes.TripwireHook)
+  () => new ItemStack8(MinecraftItemTypes.TripwireHook)
 ).addEventHandler("playerInteractWithBlockBefore", (ev) => {
   if (!ev.isFirstEvent) return;
   let { block } = ev;
@@ -5914,7 +6021,7 @@ var ironDoorUnlocker = new CustomItemBuilder(
       "open_bit",
       !block.permutation.getState("open_bit")
     );
-    system18.run(() => {
+    system19.run(() => {
       if (!block.isValid) return;
       block.setPermutation(updated);
     });
@@ -5926,7 +6033,7 @@ ironDoorUnlocker.register();
 import {
   ButtonState as ButtonState3,
   InputButton as InputButton3,
-  ItemStack as ItemStack8
+  ItemStack as ItemStack9
 } from "@minecraft/server";
 import {
   DebugBox,
@@ -6079,7 +6186,7 @@ var measureAndRendering = (player) => {
 };
 var measure = new CustomItemBuilder(
   "measure",
-  () => new ItemStack8(MinecraftItemTypes.IronChain)
+  () => new ItemStack9(MinecraftItemTypes.IronChain)
 ).addEventHandler("playerBreakBlockBefore", (ev) => {
   ev.cancel = true;
   const player = ev.player;
@@ -6145,7 +6252,7 @@ import {
   ButtonState as ButtonState4,
   EntitySwingSource,
   InputButton as InputButton4,
-  ItemStack as ItemStack9
+  ItemStack as ItemStack10
 } from "@minecraft/server";
 var MarkerData = class {
   mode = "both";
@@ -6205,7 +6312,7 @@ var drawLine = (player, location) => {
 };
 var marker = new CustomItemBuilder(
   "marker",
-  () => new ItemStack9(MinecraftItemTypes.RedstoneTorch)
+  () => new ItemStack10(MinecraftItemTypes.RedstoneTorch)
 ).addEventHandler("playerInteractWithBlockBefore", (ev) => {
   ev.cancel = true;
   if (!ev.isFirstEvent) return;
@@ -6269,9 +6376,276 @@ var marker = new CustomItemBuilder(
 });
 marker.register();
 
+// src/modules/CustomItemTools/tools/structureSaver.ts
+import {
+  DebugBox as DebugBox3,
+  debugDrawer as debugDrawer3
+} from "@minecraft/debug-utilities";
+import {
+  ButtonState as ButtonState5,
+  CommandPermissionLevel as CommandPermissionLevel14,
+  InputButton as InputButton5,
+  ItemStack as ItemStack11,
+  StructureSaveMode,
+  system as system20,
+  world as world10
+} from "@minecraft/server";
+import {
+  CustomForm as CustomForm8,
+  ObservableBoolean as ObservableBoolean4,
+  ObservableNumber as ObservableNumber4,
+  ObservableString as ObservableString2
+} from "@minecraft/server-ui";
+var SAVE_MODE_ITEMS = [
+  { label: "World (Persistent)", value: 0 },
+  { label: "Memory (Session)", value: 1 }
+];
+var selectionCache = /* @__PURE__ */ new WeakMap();
+function getSelection(player) {
+  let state = selectionCache.get(player);
+  if (!state) {
+    state = {
+      dimensionId: null,
+      pos1: null,
+      pos2: null,
+      pos1Box: null,
+      pos2Box: null,
+      boundsBox: null
+    };
+    selectionCache.set(player, state);
+  }
+  return state;
+}
+function clearShapes(state) {
+  if (state.pos1Box) {
+    state.pos1Box.remove();
+    state.pos1Box = null;
+  }
+  if (state.pos2Box) {
+    state.pos2Box.remove();
+    state.pos2Box = null;
+  }
+  if (state.boundsBox) {
+    state.boundsBox.remove();
+    state.boundsBox = null;
+  }
+}
+function clearSelection(player) {
+  const state = selectionCache.get(player);
+  if (state) {
+    clearShapes(state);
+    selectionCache.delete(player);
+  }
+}
+function resetIfDimensionChanged2(state, dimensionId) {
+  if (state.dimensionId === null || state.dimensionId === dimensionId) {
+    state.dimensionId = dimensionId;
+    return;
+  }
+  clearShapes(state);
+  state.pos1 = null;
+  state.pos2 = null;
+  state.dimensionId = dimensionId;
+}
+function getBounds(pos1, pos2) {
+  const min = {
+    x: Math.min(pos1.x, pos2.x),
+    y: Math.min(pos1.y, pos2.y),
+    z: Math.min(pos1.z, pos2.z)
+  };
+  const max = {
+    x: Math.max(pos1.x, pos2.x),
+    y: Math.max(pos1.y, pos2.y),
+    z: Math.max(pos1.z, pos2.z)
+  };
+  const size = {
+    x: max.x - min.x + 1,
+    y: max.y - min.y + 1,
+    z: max.z - min.z + 1
+  };
+  return { min, max, size };
+}
+function updateBoundsVisual(player, state) {
+  if (state.boundsBox) {
+    state.boundsBox.remove();
+    state.boundsBox = null;
+  }
+  if (!state.pos1 || !state.pos2) return;
+  const { min, max, size } = getBounds(state.pos1, state.pos2);
+  const center = {
+    x: (min.x + max.x + 1) / 2,
+    y: (min.y + max.y + 1) / 2,
+    z: (min.z + max.z + 1) / 2
+  };
+  const box = new DebugBox3({ dimension: player.dimension, ...center });
+  box.bound = size;
+  box.color = { red: 1, green: 1, blue: 1, alpha: 1 };
+  debugDrawer3.addShape(box, player.dimension);
+  state.boundsBox = box;
+}
+function formatSelectionInfo(state) {
+  if (!state.pos1 || !state.pos2) return "";
+  const { size } = getBounds(state.pos1, state.pos2);
+  return ` (size: ${size.x}x${size.y}x${size.z})`;
+}
+var openStructureSaverForm = async (player) => {
+  if (!player.isValid) return;
+  const state = getSelection(player);
+  if (!state.pos1 || !state.pos2 || state.dimensionId !== player.dimension.id) {
+    player.sendMessage(
+      messageBuilder("Set Pos1 (left-click) and Pos2 (right-click) first.", "StructureSaver")
+    );
+    return;
+  }
+  const { min, max, size } = getBounds(state.pos1, state.pos2);
+  const idObs = new ObservableString2("", { clientWritable: true });
+  const includeBlocksObs = new ObservableBoolean4(true, { clientWritable: true });
+  const includeEntitiesObs = new ObservableBoolean4(true, { clientWritable: true });
+  const saveModeObs = new ObservableNumber4(0, { clientWritable: true });
+  const form = new CustomForm8(player, "Structure Saver");
+  const formState = { action: void 0 };
+  form.label(indentLabel(`From: ${min.x}, ${min.y}, ${min.z}`));
+  form.label(indentLabel(`To: ${max.x}, ${max.y}, ${max.z}`));
+  form.label(indentLabel(`Size: ${size.x} x ${size.y} x ${size.z}`));
+  form.divider();
+  form.textField("Structure ID", idObs);
+  form.toggle("Include Blocks", includeBlocksObs);
+  form.toggle("Include Entities", includeEntitiesObs);
+  form.dropdown("Save Mode", saveModeObs, SAVE_MODE_ITEMS);
+  addTwoButtonRow(
+    form,
+    "Save",
+    () => {
+      formState.action = "save";
+    },
+    "Clear",
+    () => {
+      formState.action = "clear";
+    }
+  );
+  form.closeButton();
+  const closedReason = await showCustomForm(player, form, "StructureSaver");
+  if (closedReason === void 0) return;
+  if (formState.action === "clear") {
+    clearSelection(player);
+    player.sendMessage(messageBuilder("Selection cleared.", "StructureSaver"));
+    return;
+  }
+  if (formState.action !== "save") return;
+  const rawId = idObs.getData().trim();
+  if (rawId.length === 0) {
+    player.sendMessage(messageBuilder("Structure ID cannot be empty.", "StructureSaver"));
+    return;
+  }
+  const fullId = rawId.includes(":") ? rawId : `mystructure:${rawId}`;
+  let exists = false;
+  try {
+    exists = world10.structureManager.get(fullId) !== void 0;
+  } catch {
+    exists = false;
+  }
+  if (exists) {
+    if (!await waitNextFormTick(player)) return;
+    const confirmed = await confirmDialog(player, {
+      title: "Overwrite Structure",
+      body: `Overwrite existing structure "${fullId}"?`,
+      confirmLabel: "Overwrite",
+      cancelLabel: "Cancel",
+      logTag: "StructureSaver"
+    });
+    if (!confirmed || !player.isValid) return;
+    try {
+      world10.structureManager.delete(fullId);
+    } catch (err) {
+      player.sendMessage(
+        messageBuilder(`Failed to replace "${fullId}": ${String(err)}`, "StructureSaver")
+      );
+      return;
+    }
+  }
+  const saveMode = saveModeObs.getData() === 1 ? StructureSaveMode.Memory : StructureSaveMode.World;
+  try {
+    world10.structureManager.createFromWorld(fullId, player.dimension, min, max, {
+      includeBlocks: includeBlocksObs.getData(),
+      includeEntities: includeEntitiesObs.getData(),
+      saveMode
+    });
+    player.sendMessage(
+      messageBuilder(
+        `Saved "${fullId}" (${size.x}x${size.y}x${size.z}, ${saveMode}).`,
+        "StructureSaver"
+      )
+    );
+  } catch (err) {
+    player.sendMessage(
+      messageBuilder(`Failed to save "${fullId}": ${String(err)}`, "StructureSaver")
+    );
+  }
+};
+var structureSaver = new CustomItemBuilder(
+  "structureSaver",
+  () => new ItemStack11(MinecraftItemTypes.EchoShard)
+).setPermissionLevel(CommandPermissionLevel14.Admin).addEventHandler("playerBreakBlockBefore", (ev) => {
+  ev.cancel = true;
+  const player = ev.player;
+  const state = getSelection(player);
+  resetIfDimensionChanged2(state, player.dimension.id);
+  const pos = ev.block.location;
+  if (state.pos1Box) state.pos1Box.remove();
+  const box = new DebugBox3({
+    dimension: player.dimension,
+    ...vec3utils.addScalar(pos, 0.5)
+  });
+  box.color = { red: 0, green: 1, blue: 0, alpha: 1 };
+  box.scale = 1.05;
+  debugDrawer3.addShape(box, player.dimension);
+  state.pos1 = pos;
+  state.pos1Box = box;
+  updateBoundsVisual(player, state);
+  player.sendMessage(
+    messageBuilder(
+      `Pos1 set to (${pos.x}, ${pos.y}, ${pos.z})${formatSelectionInfo(state)}`,
+      "StructureSaver"
+    )
+  );
+}).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+  ev.cancel = true;
+  if (!ev.isFirstEvent) return;
+  const player = ev.player;
+  const state = getSelection(player);
+  resetIfDimensionChanged2(state, player.dimension.id);
+  const pos = ev.block.location;
+  if (state.pos2Box) state.pos2Box.remove();
+  const box = new DebugBox3({
+    dimension: player.dimension,
+    ...vec3utils.addScalar(pos, 0.5)
+  });
+  box.color = { red: 1, green: 0, blue: 0, alpha: 1 };
+  box.scale = 1.05;
+  debugDrawer3.addShape(box, player.dimension);
+  state.pos2 = pos;
+  state.pos2Box = box;
+  updateBoundsVisual(player, state);
+  player.sendMessage(
+    messageBuilder(
+      `Pos2 set to (${pos.x}, ${pos.y}, ${pos.z})${formatSelectionInfo(state)}`,
+      "StructureSaver"
+    )
+  );
+}).addEventHandler("itemUseBefore", (ev) => {
+  ev.cancel = true;
+  const player = ev.source;
+  if (player.inputInfo.getButtonState(InputButton5.Sneak) === ButtonState5.Pressed) {
+    system20.run(() => {
+      void openStructureSaverForm(player);
+    });
+  }
+});
+structureSaver.register();
+
 // src/modules/CustomItemTools/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel13 } from "@minecraft/server";
-import { CustomForm as CustomForm7 } from "@minecraft/server-ui";
+import { CommandPermissionLevel as CommandPermissionLevel15 } from "@minecraft/server";
+import { CustomForm as CustomForm9 } from "@minecraft/server-ui";
 var PAGE_SIZE2 = 10;
 var customItemToolsForm = async (player) => {
   let page = 0;
@@ -6279,7 +6653,7 @@ var customItemToolsForm = async (player) => {
     const items = CustomItemBuilder.getAll().filter((item) => player.commandPermissionLevel >= item.permissionLevel).sort((a, b) => a.name.localeCompare(b.name));
     const paged = paginate(items, page, PAGE_SIZE2);
     page = paged.page;
-    const form = new CustomForm7(player, "Custom Items");
+    const form = new CustomForm9(player, "Custom Items");
     const state = { action: void 0 };
     form.header(`${paged.totalItems} items (Page ${paged.page + 1}/${paged.totalPages})`);
     if (paged.pageItems.length === 0) {
@@ -6290,7 +6664,7 @@ var customItemToolsForm = async (player) => {
           state.action = { type: "give", item };
           form.close();
         });
-        if (item.permissionLevel >= CommandPermissionLevel13.Admin) {
+        if (item.permissionLevel >= CommandPermissionLevel15.Admin) {
           form.label(indentLabel("[ADMIN]"));
         }
       }
@@ -6318,7 +6692,7 @@ var customItemToolsForm = async (player) => {
 };
 mainFormManager.register({
   title: "Custom Items",
-  requiredPermissionLevel: CommandPermissionLevel13.Any,
+  requiredPermissionLevel: CommandPermissionLevel15.Any,
   callback: customItemToolsForm,
   active: true,
   category: "tools",
@@ -6326,7 +6700,7 @@ mainFormManager.register({
 });
 
 // src/modules/TimeSignal/loop.ts
-import { world as world10 } from "@minecraft/server";
+import { world as world11 } from "@minecraft/server";
 
 // src/modules/TimeSignal/config.ts
 var TimeSignalConfig = {
@@ -6344,13 +6718,13 @@ var loop2 = () => {
     const key = `${jst.getUTCFullYear()}-${jst.getUTCMonth()}-${jst.getUTCDate()}-${jst.getUTCHours()}:${minutes}`;
     if (lastNotifiedKey === key) return;
     lastNotifiedKey = key;
-    world10.sendMessage(messageBuilder(getStandardFormattedTime(now), "\u6642\u5831"));
+    world11.sendMessage(messageBuilder(getStandardFormattedTime(now), "\u6642\u5831"));
   }
 };
 TaskScheduler.register(loop2);
 
 // src/modules/EffectManager/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel15, Player as Player16, system as system19 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel17, Player as Player17, system as system21 } from "@minecraft/server";
 
 // src/modules/EffectManager/config.ts
 import { EffectTypes } from "@minecraft/server";
@@ -6401,11 +6775,11 @@ function getAvailableEffectEntries() {
 }
 
 // src/modules/EffectManager/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel14 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel16 } from "@minecraft/server";
 import {
-  CustomForm as CustomForm8,
-  ObservableBoolean as ObservableBoolean3,
-  ObservableNumber as ObservableNumber3
+  CustomForm as CustomForm10,
+  ObservableBoolean as ObservableBoolean5,
+  ObservableNumber as ObservableNumber5
 } from "@minecraft/server-ui";
 
 // src/modules/EffectManager/storage.ts
@@ -6536,7 +6910,7 @@ var showEffectListForm = async (player) => {
       inactiveEntries.push(entry);
     }
   }
-  const form = new CustomForm8(player, "Effect Manager");
+  const form = new CustomForm10(player, "Effect Manager");
   const state = { action: void 0 };
   if (activeEntries.length > 0) {
     form.header("Active Effects");
@@ -6572,9 +6946,9 @@ var showEffectListForm = async (player) => {
 var showEditEffectForm = async (player, effectId) => {
   if (!player.isValid) return false;
   const before = EffectStorage.get(player, effectId) ?? { enable: false, amplifier: DEFAULT_AMPLIFIER };
-  const enableObservable = new ObservableBoolean3(before.enable, { clientWritable: true });
-  const amplifierObservable = new ObservableNumber3(before.amplifier, { clientWritable: true });
-  const form = new CustomForm8(player, effectId);
+  const enableObservable = new ObservableBoolean5(before.enable, { clientWritable: true });
+  const amplifierObservable = new ObservableNumber5(before.amplifier, { clientWritable: true });
+  const form = new CustomForm10(player, effectId);
   const state = { action: void 0 };
   form.toggle("Enable", enableObservable);
   form.slider("Amplifier (0-255)", amplifierObservable, MIN_AMPLIFIER, MAX_AMPLIFIER, {
@@ -6628,7 +7002,7 @@ var effectManagerForm = async (player) => {
 };
 mainFormManager.register({
   title: "Effect Manager",
-  requiredPermissionLevel: CommandPermissionLevel14.Any,
+  requiredPermissionLevel: CommandPermissionLevel16.Any,
   callback: effectManagerForm,
   active: true,
   category: "general",
@@ -6636,13 +7010,13 @@ mainFormManager.register({
 });
 
 // src/modules/EffectManager/commands.ts
-new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persistent player effects").setPermissionLevel(CommandPermissionLevel15.Any).enum("effectid", EFFECT_IDS, true).boolean("enable", true).integer("amplifier", true).handler((origin, rawEffectId, rawEnable, rawAmplifier) => {
-  if (!(origin.sourceEntity instanceof Player16)) {
+new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persistent player effects").setPermissionLevel(CommandPermissionLevel17.Any).enum("effectid", EFFECT_IDS, true).boolean("enable", true).integer("amplifier", true).handler((origin, rawEffectId, rawEnable, rawAmplifier) => {
+  if (!(origin.sourceEntity instanceof Player17)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
   const player = origin.sourceEntity;
   if (rawEffectId === void 0) {
-    system19.run(() => {
+    system21.run(() => {
       if (!player.isValid) return;
       void effectManagerForm(player);
     });
@@ -6668,7 +7042,7 @@ new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persi
     enable: typeof rawEnable === "boolean" ? rawEnable : prev?.enable ?? true,
     amplifier: rawAmplifier !== void 0 ? rawAmplifier : prev?.amplifier ?? DEFAULT_AMPLIFIER
   };
-  system19.run(() => {
+  system21.run(() => {
     if (!player.isValid) return;
     EffectStorage.set(player, effectId, nextSetting);
     EffectManager.applySingle(player, effectId, nextSetting, true);
@@ -6685,23 +7059,23 @@ eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
 });
 
 // src/modules/StructureList/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel17, Player as Player17, system as system20 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel19, Player as Player18, system as system22 } from "@minecraft/server";
 
 // src/modules/StructureList/form.ts
 import {
-  CommandPermissionLevel as CommandPermissionLevel16,
+  CommandPermissionLevel as CommandPermissionLevel18,
   StructureMirrorAxis,
   StructureRotation
 } from "@minecraft/server";
 import {
-  CustomForm as CustomForm9,
-  ObservableBoolean as ObservableBoolean4,
-  ObservableNumber as ObservableNumber4,
-  ObservableString as ObservableString2
+  CustomForm as CustomForm11,
+  ObservableBoolean as ObservableBoolean6,
+  ObservableNumber as ObservableNumber6,
+  ObservableString as ObservableString3
 } from "@minecraft/server-ui";
 
 // src/modules/StructureList/manager.ts
-import { world as world11 } from "@minecraft/server";
+import { world as world12 } from "@minecraft/server";
 function getIdsSafe(getter, label) {
   try {
     return [...getter()].sort((a, b) => a.localeCompare(b));
@@ -6712,8 +7086,8 @@ function getIdsSafe(getter, label) {
 }
 var StructureService = {
   getCounts() {
-    const worldIds = getIdsSafe(() => world11.structureManager.getWorldStructureIds(), "world");
-    const packIds = getIdsSafe(() => world11.structureManager.getPackStructureIds(), "pack");
+    const worldIds = getIdsSafe(() => world12.structureManager.getWorldStructureIds(), "world");
+    const packIds = getIdsSafe(() => world12.structureManager.getPackStructureIds(), "pack");
     const unique = /* @__PURE__ */ new Set([...worldIds, ...packIds]);
     return {
       world: worldIds.length,
@@ -6724,17 +7098,17 @@ var StructureService = {
   list(source, keyword) {
     let entries;
     if (source === "world") {
-      entries = getIdsSafe(() => world11.structureManager.getWorldStructureIds(), "world").map(
+      entries = getIdsSafe(() => world12.structureManager.getWorldStructureIds(), "world").map(
         (id) => ({ id, source: "world" })
       );
     } else if (source === "pack") {
-      entries = getIdsSafe(() => world11.structureManager.getPackStructureIds(), "pack").map(
+      entries = getIdsSafe(() => world12.structureManager.getPackStructureIds(), "pack").map(
         (id) => ({ id, source: "pack" })
       );
     } else {
-      const worldIds = getIdsSafe(() => world11.structureManager.getWorldStructureIds(), "world");
+      const worldIds = getIdsSafe(() => world12.structureManager.getWorldStructureIds(), "world");
       const worldIdSet = new Set(worldIds);
-      const packIds = getIdsSafe(() => world11.structureManager.getPackStructureIds(), "pack");
+      const packIds = getIdsSafe(() => world12.structureManager.getPackStructureIds(), "pack");
       entries = [
         ...worldIds.map((id) => ({ id, source: "world" })),
         ...packIds.filter((id) => !worldIdSet.has(id)).map((id) => ({ id, source: "pack" }))
@@ -6746,7 +7120,7 @@ var StructureService = {
   },
   getDetail(entry) {
     try {
-      const structure = world11.structureManager.get(entry.id);
+      const structure = world12.structureManager.get(entry.id);
       return {
         ...entry,
         size: structure?.isValid ? structure.size : void 0
@@ -6766,7 +7140,7 @@ var StructureService = {
       z: Math.floor(location.z)
     };
     try {
-      world11.structureManager.place(id, player.dimension, floored, options);
+      world12.structureManager.place(id, player.dimension, floored, options);
       return { ok: true, location: floored };
     } catch (err) {
       Logger.warn(`[StructureList] Failed to place structure "${id}":`, err);
@@ -6781,7 +7155,7 @@ var StructureService = {
   },
   deleteWorldStructure(id) {
     try {
-      const removed = world11.structureManager.delete(id);
+      const removed = world12.structureManager.delete(id);
       if (removed) return { ok: true };
       return { ok: false, error: `Structure "${id}" could not be deleted (not found or read-only).` };
     } catch (err) {
@@ -6824,7 +7198,7 @@ var showStructureListForm = async (player, uiState) => {
   const entries = StructureService.list(uiState.source, uiState.keyword);
   const paged = paginate(entries, uiState.page, FORM_PAGE_SIZE);
   uiState.page = paged.page;
-  const form = new CustomForm9(player, "Structure List");
+  const form = new CustomForm11(player, "Structure List");
   const state = { action: void 0 };
   const sourceItems = [
     { label: `World (${counts.world})`, value: 0 },
@@ -6832,8 +7206,8 @@ var showStructureListForm = async (player, uiState) => {
     { label: `All (${counts.all})`, value: 2 }
   ];
   const initialSourceIndex = Math.max(0, SOURCE_VALUES.indexOf(uiState.source));
-  const sourceObs = new ObservableNumber4(initialSourceIndex, { clientWritable: true });
-  const keywordObs = new ObservableString2(uiState.keyword, { clientWritable: true });
+  const sourceObs = new ObservableNumber6(initialSourceIndex, { clientWritable: true });
+  const keywordObs = new ObservableString3(uiState.keyword, { clientWritable: true });
   const sourceListener = sourceObs.subscribe((value) => {
     const nextSource = SOURCE_VALUES[value] ?? "world";
     if (nextSource === uiState.source) return;
@@ -6882,21 +7256,21 @@ var showStructureDetailForm = async (player, entry) => {
   if (!player.isValid) return "exit";
   const detail = StructureService.getDetail(entry);
   const sizeLabel = detail.size ? `${detail.size.x} x ${detail.size.y} x ${detail.size.z}` : "N/A (pack)";
-  const xObs = new ObservableString2(String(Math.floor(player.location.x)), {
+  const xObs = new ObservableString3(String(Math.floor(player.location.x)), {
     clientWritable: true
   });
-  const yObs = new ObservableString2(String(Math.floor(player.location.y)), {
+  const yObs = new ObservableString3(String(Math.floor(player.location.y)), {
     clientWritable: true
   });
-  const zObs = new ObservableString2(String(Math.floor(player.location.z)), {
+  const zObs = new ObservableString3(String(Math.floor(player.location.z)), {
     clientWritable: true
   });
-  const rotationObs = new ObservableNumber4(0, { clientWritable: true });
-  const mirrorObs = new ObservableNumber4(0, { clientWritable: true });
-  const includeBlocksObs = new ObservableBoolean4(true, { clientWritable: true });
-  const includeEntitiesObs = new ObservableBoolean4(true, { clientWritable: true });
-  const integrityObs = new ObservableNumber4(100, { clientWritable: true });
-  const form = new CustomForm9(player, entry.id);
+  const rotationObs = new ObservableNumber6(0, { clientWritable: true });
+  const mirrorObs = new ObservableNumber6(0, { clientWritable: true });
+  const includeBlocksObs = new ObservableBoolean6(true, { clientWritable: true });
+  const includeEntitiesObs = new ObservableBoolean6(true, { clientWritable: true });
+  const integrityObs = new ObservableNumber6(100, { clientWritable: true });
+  const form = new CustomForm11(player, entry.id);
   const state = { action: void 0 };
   form.label(indentLabel(`ID: ${detail.id}`));
   form.label(indentLabel(`Source: ${detail.source}`));
@@ -7028,7 +7402,7 @@ var structureListForm = async (player, initialSource = "world", initialKeyword =
 };
 mainFormManager.register({
   title: "Structure List",
-  requiredPermissionLevel: CommandPermissionLevel16.Admin,
+  requiredPermissionLevel: CommandPermissionLevel18.Admin,
   callback: (player) => structureListForm(player),
   active: true,
   category: "admin",
@@ -7037,8 +7411,8 @@ mainFormManager.register({
 
 // src/modules/StructureList/commands.ts
 var CHAT_PAGE_SIZE = 20;
-new CustomCommandBuilder().setName("structurelist").setDescription("List, inspect, place, or delete structures").setPermissionLevel(CommandPermissionLevel17.Admin).enum("structurelistmode", ["form", "world", "pack", "all"], true).string("filter", true).integer("page", true).handler((origin, rawMode, rawFilter, rawPage) => {
-  if (!(origin.sourceEntity instanceof Player17)) {
+new CustomCommandBuilder().setName("structurelist").setDescription("List, inspect, place, or delete structures").setPermissionLevel(CommandPermissionLevel19.Admin).enum("structurelistmode", ["form", "world", "pack", "all"], true).string("filter", true).integer("page", true).handler((origin, rawMode, rawFilter, rawPage) => {
+  if (!(origin.sourceEntity instanceof Player18)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
   const player = origin.sourceEntity;
@@ -7052,14 +7426,14 @@ new CustomCommandBuilder().setName("structurelist").setDescription("List, inspec
   const requestedPage = typeof rawPage === "number" ? rawPage : 1;
   const keyword = typeof rawFilter === "string" ? rawFilter.trim() : "";
   if (mode === "form") {
-    system20.run(() => {
+    system22.run(() => {
       if (!player.isValid) return;
       void structureListForm(player, "world", keyword);
     });
     return CustomCommandBuilder.success();
   }
   const source = mode;
-  system20.run(() => {
+  system22.run(() => {
     if (!player.isValid) return;
     const entries = StructureService.list(source, keyword);
     const totalPages = Math.max(1, Math.ceil(entries.length / CHAT_PAGE_SIZE));
@@ -7088,7 +7462,7 @@ new CustomCommandBuilder().setName("structurelist").setDescription("List, inspec
 }).register();
 
 // src/modules/Waypoint/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel20, Player as Player18, system as system21 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel22, Player as Player19, system as system23 } from "@minecraft/server";
 
 // src/modules/Waypoint/config.ts
 var WAYPOINT_STORE_KEY = "WAYPOINT_STORE";
@@ -7146,19 +7520,19 @@ function clampPitch(pitch) {
 }
 
 // src/modules/Waypoint/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel19 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel21 } from "@minecraft/server";
 import {
-  CustomForm as CustomForm10,
-  ObservableBoolean as ObservableBoolean5,
-  ObservableNumber as ObservableNumber5,
-  ObservableString as ObservableString3
+  CustomForm as CustomForm12,
+  ObservableBoolean as ObservableBoolean7,
+  ObservableNumber as ObservableNumber7,
+  ObservableString as ObservableString4
 } from "@minecraft/server-ui";
 
 // src/modules/Waypoint/manager.ts
-import { CommandPermissionLevel as CommandPermissionLevel18, world as world13 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel20, world as world14 } from "@minecraft/server";
 
 // src/modules/Waypoint/storage.ts
-import { world as world12 } from "@minecraft/server";
+import { world as world13 } from "@minecraft/server";
 var storeProp = new WorldChunkedJsonProperty(WAYPOINT_STORE_KEY);
 var quickTpProp = new PlayerDynamicProperty(WAYPOINT_QUICK_TP_KEY, "boolean");
 var prevPosProp = new PlayerDynamicProperty(WAYPOINT_PREV_POS_KEY, "string");
@@ -7281,13 +7655,13 @@ function repairStore(raw) {
 var WaypointStorage = {
   load() {
     if (cachedStore) return cachedStore;
-    const raw = storeProp.getRaw(world12);
+    const raw = storeProp.getRaw(world13);
     cachedStore = repairStore(raw);
     return cachedStore;
   },
   save(store) {
     cachedStore = store;
-    storeProp.set(world12, store);
+    storeProp.set(world13, store);
   },
   getQuickTp(player) {
     if (!player.isValid) return false;
@@ -7427,7 +7801,7 @@ function buildPathInStore(store, nodeId) {
 }
 var WaypointManager = {
   isAdmin(player) {
-    return player.commandPermissionLevel >= CommandPermissionLevel18.Admin;
+    return player.commandPermissionLevel >= CommandPermissionLevel20.Admin;
   },
   getNode(nodeId) {
     return WaypointStorage.load().nodes[nodeId];
@@ -7942,7 +8316,7 @@ var WaypointManager = {
       rotation: { x: roundRot(rot.x), y: roundRot(rot.y) }
     };
     try {
-      const dimension = world13.getDimension(node.dimensionId);
+      const dimension = world14.getDimension(node.dimensionId);
       player.teleport(node.location, {
         dimension,
         rotation: node.rotation,
@@ -7979,7 +8353,7 @@ var WaypointManager = {
       rotation: { x: roundRot(rot.x), y: roundRot(rot.y) }
     };
     try {
-      const dimension = world13.getDimension(prevPos.dimensionId);
+      const dimension = world14.getDimension(prevPos.dimensionId);
       player.teleport(prevPos.location, {
         dimension,
         rotation: prevPos.rotation,
@@ -8045,9 +8419,9 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
   const paged = paginate(combined, uiState.page, FORM_PAGE_SIZE2);
   uiState.page = paged.page;
   const currentPath = WaypointManager.getPath(uiState.currentFolderId);
-  const form = new CustomForm10(player, isEditor ? "Waypoints (Editor)" : "Waypoints");
+  const form = new CustomForm12(player, isEditor ? "Waypoints (Editor)" : "Waypoints");
   const state = { action: void 0 };
-  const quickTpObs = !isEditor ? new ObservableBoolean5(quickTp, { clientWritable: true }) : void 0;
+  const quickTpObs = !isEditor ? new ObservableBoolean7(quickTp, { clientWritable: true }) : void 0;
   const quickTpListener = quickTpObs ? quickTpObs.subscribe((enabled) => {
     WaypointStorage.setQuickTp(player, enabled);
   }) : void 0;
@@ -8143,7 +8517,7 @@ var showExplorerForm = async (player, uiState, playerIsAdmin, mode) => {
       });
     }
   }
-  const searchObs = new ObservableString3(uiState.searchQuery, { clientWritable: true });
+  const searchObs = new ObservableString4(uiState.searchQuery, { clientWritable: true });
   form.textField("Search (all folders)", searchObs);
   if (isSearching) {
     addTwoButtonRow(
@@ -8181,7 +8555,7 @@ var showWaypointDetailForm = async (player, waypointId, playerIsAdmin, allowEdit
   if (!node || node.type !== "waypoint" || !WaypointManager.canAccess(node.id, playerIsAdmin)) {
     return "back";
   }
-  const form = new CustomForm10(player, node.name);
+  const form = new CustomForm12(player, node.name);
   const state = { action: "exit" };
   form.label(indentLabel(`Path: ${WaypointManager.getPath(node.id)}`));
   form.label(indentLabel(`Dimension: ${formatDimensionShort(node.dimensionId)}`));
@@ -8238,11 +8612,11 @@ var showWaypointDetailForm = async (player, waypointId, playerIsAdmin, allowEdit
 var showWaypointEditorForm = async (player, parentId, existing) => {
   if (!player.isValid) return "exit";
   const isEdit = existing !== void 0;
-  const form = new CustomForm10(player, isEdit ? `Edit: ${existing.name}` : "New Waypoint");
+  const form = new CustomForm12(player, isEdit ? `Edit: ${existing.name}` : "New Waypoint");
   const state = { action: "exit" };
-  const nameObs = new ObservableString3(existing?.name ?? "", { clientWritable: true });
-  const descObs = new ObservableString3(existing?.description ?? "", { clientWritable: true });
-  const permObs = new ObservableNumber5(
+  const nameObs = new ObservableString4(existing?.name ?? "", { clientWritable: true });
+  const descObs = new ObservableString4(existing?.description ?? "", { clientWritable: true });
+  const permObs = new ObservableNumber7(
     existing?.permission === "admin" ? 1 : 0,
     { clientWritable: true }
   );
@@ -8261,14 +8635,14 @@ var showWaypointEditorForm = async (player, parentId, existing) => {
     label: formatDimensionShort(dimId),
     value: index
   }));
-  const dimObs = new ObservableNumber5(Math.max(0, dimValues.indexOf(initDimId)), {
+  const dimObs = new ObservableNumber7(Math.max(0, dimValues.indexOf(initDimId)), {
     clientWritable: true
   });
-  const xObs = new ObservableString3(String(initLoc.x), { clientWritable: true });
-  const yObs = new ObservableString3(String(initLoc.y), { clientWritable: true });
-  const zObs = new ObservableString3(String(initLoc.z), { clientWritable: true });
-  const pitchObs = new ObservableString3(String(initRot.x), { clientWritable: true });
-  const yawObs = new ObservableString3(String(initRot.y), { clientWritable: true });
+  const xObs = new ObservableString4(String(initLoc.x), { clientWritable: true });
+  const yObs = new ObservableString4(String(initLoc.y), { clientWritable: true });
+  const zObs = new ObservableString4(String(initLoc.z), { clientWritable: true });
+  const pitchObs = new ObservableString4(String(initRot.x), { clientWritable: true });
+  const yawObs = new ObservableString4(String(initRot.y), { clientWritable: true });
   form.label(
     indentLabel(
       isEdit ? `Path: ${WaypointManager.getPath(existing.id)}` : `Folder: ${WaypointManager.getPath(parentId)}`
@@ -8361,10 +8735,10 @@ var showWaypointEditorForm = async (player, parentId, existing) => {
 var showFolderEditorForm = async (player, parentId, existing) => {
   if (!player.isValid) return "exit";
   const isEdit = existing !== void 0;
-  const form = new CustomForm10(player, isEdit ? `Edit Folder: ${existing.name}` : "New Folder");
+  const form = new CustomForm12(player, isEdit ? `Edit Folder: ${existing.name}` : "New Folder");
   const state = { action: "exit" };
-  const nameObs = new ObservableString3(existing?.name ?? "", { clientWritable: true });
-  const permObs = new ObservableNumber5(
+  const nameObs = new ObservableString4(existing?.name ?? "", { clientWritable: true });
+  const permObs = new ObservableNumber7(
     existing?.permission === "admin" ? 1 : 0,
     { clientWritable: true }
   );
@@ -8413,7 +8787,7 @@ var showFolderManageForm = async (player, folderId) => {
   const node = WaypointManager.getNode(folderId);
   if (!node || node.type !== "folder") return "back";
   const descendants = WaypointManager.countDescendants(folderId);
-  const form = new CustomForm10(player, `Folder: ${node.name}`);
+  const form = new CustomForm12(player, `Folder: ${node.name}`);
   const state = { action: "exit" };
   form.label(indentLabel(`Path: ${WaypointManager.getPath(folderId)}`));
   form.label(indentLabel(`Permission: ${formatPermissionText(node)}`));
@@ -8459,8 +8833,8 @@ var showMoveNodeForm = async (player, nodeId) => {
     label: t.path,
     value: index
   }));
-  const targetObs = new ObservableNumber5(0, { clientWritable: true });
-  const form = new CustomForm10(player, `Move: ${node.name}`);
+  const targetObs = new ObservableNumber7(0, { clientWritable: true });
+  const form = new CustomForm12(player, `Move: ${node.name}`);
   const state = { action: "exit" };
   form.label(indentLabel(`Current: ${WaypointManager.getPath(node.id)}`));
   form.dropdown("Destination", targetObs, targetItems);
@@ -8749,7 +9123,7 @@ var waypointForm = async (player, initialFolderId = null, mode = "browse") => {
 };
 mainFormManager.register({
   title: "Waypoints",
-  requiredPermissionLevel: CommandPermissionLevel19.Any,
+  requiredPermissionLevel: CommandPermissionLevel21.Any,
   callback: (player) => waypointForm(player, null, "browse"),
   active: true,
   category: "general",
@@ -8757,7 +9131,7 @@ mainFormManager.register({
 });
 mainFormManager.register({
   title: "Waypoints Editor",
-  requiredPermissionLevel: CommandPermissionLevel19.Admin,
+  requiredPermissionLevel: CommandPermissionLevel21.Admin,
   callback: (player) => waypointForm(player, null, "editor"),
   active: true,
   category: "admin",
@@ -8765,8 +9139,8 @@ mainFormManager.register({
 });
 
 // src/modules/Waypoint/commands.ts
-new CustomCommandBuilder().setName("waypoint").setDescription("Manage global waypoints and folders").setPermissionLevel(CommandPermissionLevel20.Any).enum("waypointaction", ["form", "editor", "tp", "back", "add", "mkdir", "list", "tree", "rm"], true).string("path", true).enum("waypointperm", ["any", "admin"], true).handler((origin, rawAction, rawPath, rawPerm) => {
-  if (!(origin.sourceEntity instanceof Player18)) {
+new CustomCommandBuilder().setName("waypoint").setDescription("Manage global waypoints and folders").setPermissionLevel(CommandPermissionLevel22.Any).enum("waypointaction", ["form", "editor", "tp", "back", "add", "mkdir", "list", "tree", "rm"], true).string("path", true).enum("waypointperm", ["any", "admin"], true).handler((origin, rawAction, rawPath, rawPerm) => {
+  if (!(origin.sourceEntity instanceof Player19)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
   const player = origin.sourceEntity;
@@ -8775,7 +9149,7 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
   const pathArg = typeof rawPath === "string" ? rawPath : "";
   const permission = rawPerm === "admin" ? "admin" : "any";
   if (action === "form") {
-    system21.run(() => {
+    system23.run(() => {
       if (!player.isValid) return;
       let initialFolderId = null;
       if (pathArg.trim().length > 0) {
@@ -8792,7 +9166,7 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
     if (!playerIsAdmin) {
       return CustomCommandBuilder.failure("Admin permission is required for this action.");
     }
-    system21.run(() => {
+    system23.run(() => {
       if (!player.isValid) return;
       let initialFolderId = null;
       if (pathArg.trim().length > 0) {
@@ -8806,7 +9180,7 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
     return CustomCommandBuilder.success();
   }
   if (action === "list") {
-    system21.run(() => {
+    system23.run(() => {
       if (!player.isValid) return;
       const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
       if (!resolved.ok) {
@@ -8842,7 +9216,7 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
     return CustomCommandBuilder.success();
   }
   if (action === "tree") {
-    system21.run(() => {
+    system23.run(() => {
       if (!player.isValid) return;
       const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
       if (!resolved.ok) {
@@ -8859,7 +9233,7 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
     return CustomCommandBuilder.success();
   }
   if (action === "back") {
-    system21.run(() => {
+    system23.run(() => {
       if (!player.isValid) return;
       const backRes = WaypointManager.teleportBack(player);
       if (backRes.ok) {
@@ -8880,7 +9254,7 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
     if (!pathArg.trim()) {
       return CustomCommandBuilder.failure("Path is required for tp.");
     }
-    system21.run(() => {
+    system23.run(() => {
       if (!player.isValid) return;
       const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
       if (!resolved.ok) {
@@ -8913,7 +9287,7 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
     }
     const leafName = parsed.segments[parsed.segments.length - 1];
     const folderSegments = parsed.segments.slice(0, -1);
-    system21.run(() => {
+    system23.run(() => {
       if (!player.isValid) return;
       const ensureRes = WaypointManager.ensureFolderPath(folderSegments, "any", player.name);
       if (!ensureRes.ok) {
@@ -8949,7 +9323,7 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
     if (parsed.segments.length === 0) {
       return CustomCommandBuilder.failure("Folder path is required for mkdir.");
     }
-    system21.run(() => {
+    system23.run(() => {
       if (!player.isValid) return;
       const ensureRes = WaypointManager.ensureFolderPath(parsed.segments, permission, player.name);
       if (!ensureRes.ok) {
@@ -8971,7 +9345,7 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
     if (!pathArg.trim()) {
       return CustomCommandBuilder.failure("Path is required for rm.");
     }
-    system21.run(() => {
+    system23.run(() => {
       if (!player.isValid) return;
       const resolved = WaypointManager.resolvePath(pathArg, true);
       if (!resolved.ok) {
@@ -9001,11 +9375,11 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
 }).register();
 
 // src/modules/InfoBar/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel22, Player as Player19, system as system22 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel24, Player as Player20, system as system24 } from "@minecraft/server";
 
 // src/modules/InfoBar/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel21 } from "@minecraft/server";
-import { CustomForm as CustomForm11, ObservableBoolean as ObservableBoolean6 } from "@minecraft/server-ui";
+import { CommandPermissionLevel as CommandPermissionLevel23 } from "@minecraft/server";
+import { CustomForm as CustomForm13, ObservableBoolean as ObservableBoolean8 } from "@minecraft/server-ui";
 
 // src/modules/InfoBar/config.ts
 var INFOBAR_CONFIG_KEY = "INFOBAR_CONFIG";
@@ -9015,10 +9389,16 @@ var DEFAULT_INFOBAR_SETTINGS = {
   enabled: false,
   coords: true,
   facing: true,
+  chunk: false,
+  heldItem: false,
   tps: true,
   time: true,
   targetBlock: false
 };
+var CONFLICTING_ACTIONBAR_ITEMS = /* @__PURE__ */ new Set([
+  "minecraft:wooden_axe",
+  "mc:debug_stick"
+]);
 
 // src/modules/InfoBar/storage.ts
 var infoBarProp = new PlayerDynamicProperty(INFOBAR_CONFIG_KEY, "string");
@@ -9032,6 +9412,8 @@ function sanitizeSettings2(raw) {
     enabled: typeof obj.enabled === "boolean" ? obj.enabled : DEFAULT_INFOBAR_SETTINGS.enabled,
     coords: typeof obj.coords === "boolean" ? obj.coords : DEFAULT_INFOBAR_SETTINGS.coords,
     facing: typeof obj.facing === "boolean" ? obj.facing : DEFAULT_INFOBAR_SETTINGS.facing,
+    chunk: typeof obj.chunk === "boolean" ? obj.chunk : DEFAULT_INFOBAR_SETTINGS.chunk,
+    heldItem: typeof obj.heldItem === "boolean" ? obj.heldItem : DEFAULT_INFOBAR_SETTINGS.heldItem,
     tps: typeof obj.tps === "boolean" ? obj.tps : DEFAULT_INFOBAR_SETTINGS.tps,
     time: typeof obj.time === "boolean" ? obj.time : DEFAULT_INFOBAR_SETTINGS.time,
     targetBlock: typeof obj.targetBlock === "boolean" ? obj.targetBlock : DEFAULT_INFOBAR_SETTINGS.targetBlock
@@ -9067,18 +9449,22 @@ var InfoBarStorage = {
 var infoBarForm = async (player) => {
   if (!player.isValid) return;
   const current = InfoBarStorage.get(player);
-  const enabledObs = new ObservableBoolean6(current.enabled, { clientWritable: true });
-  const coordsObs = new ObservableBoolean6(current.coords, { clientWritable: true });
-  const facingObs = new ObservableBoolean6(current.facing, { clientWritable: true });
-  const tpsObs = new ObservableBoolean6(current.tps, { clientWritable: true });
-  const timeObs = new ObservableBoolean6(current.time, { clientWritable: true });
-  const targetBlockObs = new ObservableBoolean6(current.targetBlock, { clientWritable: true });
-  const form = new CustomForm11(player, "Info Bar");
+  const enabledObs = new ObservableBoolean8(current.enabled, { clientWritable: true });
+  const coordsObs = new ObservableBoolean8(current.coords, { clientWritable: true });
+  const facingObs = new ObservableBoolean8(current.facing, { clientWritable: true });
+  const chunkObs = new ObservableBoolean8(current.chunk, { clientWritable: true });
+  const heldItemObs = new ObservableBoolean8(current.heldItem, { clientWritable: true });
+  const tpsObs = new ObservableBoolean8(current.tps, { clientWritable: true });
+  const timeObs = new ObservableBoolean8(current.time, { clientWritable: true });
+  const targetBlockObs = new ObservableBoolean8(current.targetBlock, { clientWritable: true });
+  const form = new CustomForm13(player, "Info Bar");
   const state = { action: void 0 };
   form.toggle("Enabled", enabledObs);
   form.divider();
   form.toggle("Coordinates", coordsObs);
+  form.toggle("Chunk", chunkObs);
   form.toggle("Facing", facingObs);
+  form.toggle("Held Item", heldItemObs);
   form.toggle("TPS", tpsObs);
   form.toggle("Time (JST)", timeObs);
   form.toggle("Target Block", targetBlockObs);
@@ -9100,6 +9486,8 @@ var infoBarForm = async (player) => {
     enabled: enabledObs.getData(),
     coords: coordsObs.getData(),
     facing: facingObs.getData(),
+    chunk: chunkObs.getData(),
+    heldItem: heldItemObs.getData(),
     tps: tpsObs.getData(),
     time: timeObs.getData(),
     targetBlock: targetBlockObs.getData()
@@ -9117,7 +9505,7 @@ var infoBarForm = async (player) => {
 };
 mainFormManager.register({
   title: "Info Bar",
-  requiredPermissionLevel: CommandPermissionLevel21.Any,
+  requiredPermissionLevel: CommandPermissionLevel23.Any,
   callback: infoBarForm,
   active: true,
   category: "general",
@@ -9125,14 +9513,14 @@ mainFormManager.register({
 });
 
 // src/modules/InfoBar/commands.ts
-new CustomCommandBuilder().setName("infobar").setDescription("Configure action bar info display").setPermissionLevel(CommandPermissionLevel22.Any).enum("infobaraction", ["form", "toggle"], true).handler((origin, rawAction) => {
-  if (!(origin.sourceEntity instanceof Player19)) {
+new CustomCommandBuilder().setName("infobar").setDescription("Configure action bar info display").setPermissionLevel(CommandPermissionLevel24.Any).enum("infobaraction", ["form", "toggle"], true).handler((origin, rawAction) => {
+  if (!(origin.sourceEntity instanceof Player20)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
   const player = origin.sourceEntity;
   const action = typeof rawAction === "string" ? rawAction : "form";
   if (action === "toggle") {
-    system22.run(() => {
+    system24.run(() => {
       if (!player.isValid) return;
       const current = InfoBarStorage.get(player);
       const nextEnabled = !current.enabled;
@@ -9149,7 +9537,7 @@ new CustomCommandBuilder().setName("infobar").setDescription("Configure action b
     });
     return CustomCommandBuilder.success();
   }
-  system22.run(() => {
+  system24.run(() => {
     if (!player.isValid) return;
     void infoBarForm(player);
   });
@@ -9157,36 +9545,56 @@ new CustomCommandBuilder().setName("infobar").setDescription("Configure action b
 }).register();
 
 // src/modules/InfoBar/loop.ts
-import { system as system23, world as world14 } from "@minecraft/server";
+import { EntityComponentTypes as EntityComponentTypes3, EquipmentSlot as EquipmentSlot2, system as system25, world as world15 } from "@minecraft/server";
 var COMPASS_LABELS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+var CHUNK_SIZE = 16;
 function getCardinalFromView(dx, dz) {
   const angle = Math.atan2(dx, -dz);
   const normalized = (angle * 180 / Math.PI + 360) % 360;
   const index = Math.round(normalized / 45) % 8;
   return COMPASS_LABELS[index];
 }
+function stripMinecraftPrefix(id) {
+  return id.startsWith("minecraft:") ? id.slice("minecraft:".length) : id;
+}
 function formatTps(tps) {
   const color = tps >= 18 ? "\xA7a" : tps >= 15 ? "\xA7e" : "\xA7c";
   return `TPS ${color}${tps.toFixed(1)}\xA7r`;
 }
 var updateInfoBars = () => {
-  if (system23.currentTick % INFOBAR_UPDATE_INTERVAL_TICKS !== 0) return;
+  if (system25.currentTick % INFOBAR_UPDATE_INTERVAL_TICKS !== 0) return;
   const currentTps = getTPS();
   const formattedTime = getStandardFormattedTime();
-  for (const player of world14.getPlayers()) {
+  for (const player of world15.getPlayers()) {
     if (!player.isValid) continue;
     const settings = InfoBarStorage.get(player);
     if (!settings.enabled) continue;
+    const heldItem = player.getComponent(EntityComponentTypes3.Equippable)?.getEquipment(EquipmentSlot2.Mainhand);
+    if (heldItem && CONFLICTING_ACTIONBAR_ITEMS.has(heldItem.typeId)) {
+      continue;
+    }
     const segments = [];
     if (settings.coords) {
       const { x, y, z } = player.location;
       segments.push(`${Math.floor(x)}, ${Math.floor(y)}, ${Math.floor(z)}`);
+    }
+    if (settings.chunk) {
+      const fx = Math.floor(player.location.x);
+      const fz = Math.floor(player.location.z);
+      const cx = Math.floor(fx / CHUNK_SIZE);
+      const cz = Math.floor(fz / CHUNK_SIZE);
+      const lx = (fx % CHUNK_SIZE + CHUNK_SIZE) % CHUNK_SIZE;
+      const lz = (fz % CHUNK_SIZE + CHUNK_SIZE) % CHUNK_SIZE;
+      segments.push(`Chunk ${cx}, ${cz} (${lx}, ${lz})`);
     }
     if (settings.facing) {
       const dir = player.getViewDirection();
       const rot = player.getRotation();
       const cardinal = getCardinalFromView(dir.x, dir.z);
       segments.push(`${cardinal} (${Math.round(rot.y)}/${Math.round(rot.x)})`);
+    }
+    if (settings.heldItem) {
+      segments.push(heldItem ? stripMinecraftPrefix(heldItem.typeId) : "air");
     }
     if (settings.tps) {
       segments.push(formatTps(currentTps));
@@ -9200,8 +9608,7 @@ var updateInfoBars = () => {
           maxDistance: TARGET_BLOCK_MAX_DISTANCE
         });
         if (hit?.block) {
-          const id = hit.block.typeId.startsWith("minecraft:") ? hit.block.typeId.slice("minecraft:".length) : hit.block.typeId;
-          segments.push(id);
+          segments.push(stripMinecraftPrefix(hit.block.typeId));
         }
       } catch {
       }
