@@ -1,5 +1,4 @@
-import { world } from "@minecraft/server";
-import { WorldDynamicProperty } from "../../utils/DynamicPropertyBuilder/main.ts";
+import { CachedWorldJsonStore } from "../../utils/DynamicPropertyBuilder/main.ts";
 import {
   DEFAULT_WORLD_BORDER_SETTINGS,
   MAX_HARD_MARGIN,
@@ -9,9 +8,6 @@ import {
   WORLD_BORDER_CONFIG_KEY,
 } from "./config.ts";
 import type { WorldBorderSettings } from "./types.ts";
-
-const worldBorderProp = new WorldDynamicProperty(WORLD_BORDER_CONFIG_KEY, "string");
-let cached: WorldBorderSettings | null = null;
 
 function clampNumber(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -58,33 +54,18 @@ function sanitizeSettings(raw: unknown): WorldBorderSettings {
   };
 }
 
+const worldBorderStore = new CachedWorldJsonStore(WORLD_BORDER_CONFIG_KEY, sanitizeSettings);
+
 export const WorldBorderStorage = {
   get(): WorldBorderSettings {
-    if (cached) return cached;
-    const raw = worldBorderProp.get(world);
-    let parsed: unknown;
-    if (raw) {
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        parsed = undefined;
-      }
-    }
-    cached = sanitizeSettings(parsed);
-    return cached;
+    return worldBorderStore.get();
   },
 
   set(settings: WorldBorderSettings): WorldBorderSettings {
-    const normalized = sanitizeSettings(settings);
-    cached = normalized;
-    worldBorderProp.set(world, JSON.stringify(normalized));
-    return normalized;
+    return worldBorderStore.set(settings);
   },
 
   reset(): WorldBorderSettings {
-    const defaults = { ...DEFAULT_WORLD_BORDER_SETTINGS };
-    cached = defaults;
-    worldBorderProp.delete(world);
-    return defaults;
+    return worldBorderStore.reset();
   },
 };

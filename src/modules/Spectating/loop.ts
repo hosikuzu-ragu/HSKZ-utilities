@@ -3,7 +3,6 @@ import {
   EasingType,
   GameMode,
   InputButton,
-  world,
 } from "@minecraft/server";
 import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
 import { vec3utils } from "../../utils/Math/vec3utils.ts";
@@ -13,21 +12,27 @@ const MIN_ZOOM = 1.0;
 const MAX_ZOOM = 20.0;
 
 TaskScheduler.register(() => {
-  world.getPlayers({ gameMode: GameMode.Spectator }).forEach((p) => {
-    if (!p.isValid) return;
+  if (!SpectatingManager.hasActiveSpectators()) return;
+
+  for (const p of SpectatingManager.getActiveSpectators()) {
+    if (!p.isValid) {
+      SpectatingManager.clearOnLeave(p);
+      continue;
+    }
+    if (p.getGameMode() !== GameMode.Spectator) continue;
     const state = SpectatingManager.getSpectatingState(p);
-    if (!state) return;
+    if (!state) continue;
 
     if (!state.target.isValid) {
       SpectatingManager.setSpectatingState(p);
       p.sendMessage("§eプレイヤーが退出したため視点の固定を解除しました");
-      return;
+      continue;
     }
 
     if (state.target.dimension.id !== p.dimension.id) {
       SpectatingManager.setSpectatingState(p);
       p.sendMessage("§e対象が別ディメンションへ移動したため視点の固定を解除しました");
-      return;
+      continue;
     }
 
     const target = state.target;
@@ -51,5 +56,5 @@ TaskScheduler.register(() => {
       state.zoom -= 0.1;
     }
     state.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.zoom));
-  });
+  }
 });

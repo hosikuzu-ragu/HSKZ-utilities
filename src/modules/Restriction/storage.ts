@@ -1,10 +1,6 @@
-import { world } from "@minecraft/server";
-import { WorldDynamicProperty } from "../../utils/DynamicPropertyBuilder/main.ts";
+import { CachedWorldJsonStore } from "../../utils/DynamicPropertyBuilder/main.ts";
 import { DEFAULT_RESTRICTION_SETTINGS, RESTRICTION_CONFIG_KEY } from "./config.ts";
 import type { RestrictionSettings } from "./types.ts";
-
-const restrictionProp = new WorldDynamicProperty(RESTRICTION_CONFIG_KEY, "string");
-let cached: RestrictionSettings | null = null;
 
 function sanitizeSettings(raw: unknown): RestrictionSettings {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
@@ -43,32 +39,18 @@ function sanitizeSettings(raw: unknown): RestrictionSettings {
   };
 }
 
+const restrictionStore = new CachedWorldJsonStore(RESTRICTION_CONFIG_KEY, sanitizeSettings);
+
 export const RestrictionStorage = {
   get(): RestrictionSettings {
-    if (cached) return cached;
-    const raw = restrictionProp.get(world);
-    let parsed: unknown;
-    if (raw) {
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        parsed = undefined;
-      }
-    }
-    cached = sanitizeSettings(parsed);
-    return cached;
+    return restrictionStore.get();
   },
 
   set(settings: RestrictionSettings): void {
-    const normalized = sanitizeSettings(settings);
-    cached = normalized;
-    restrictionProp.set(world, JSON.stringify(normalized));
+    restrictionStore.set(settings);
   },
 
   reset(): RestrictionSettings {
-    const defaults = { ...DEFAULT_RESTRICTION_SETTINGS };
-    cached = defaults;
-    restrictionProp.delete(world);
-    return defaults;
+    return restrictionStore.reset();
   },
 };

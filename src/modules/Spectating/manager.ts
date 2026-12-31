@@ -7,8 +7,17 @@ export interface SpectatingState {
 }
 
 const spectatingMap = new WeakMap<Player, SpectatingState>();
+const activeSpectators = new Set<Player>();
 
 export class SpectatingManager {
+  static hasActiveSpectators(): boolean {
+    return activeSpectators.size > 0;
+  }
+
+  static getActiveSpectators(): Player[] {
+    return [...activeSpectators];
+  }
+
   static setSpectatingState(
     player: Player,
     target?: Player,
@@ -26,6 +35,7 @@ export class SpectatingManager {
           options.previousGameMode ??
           (prevState ? prevState.previousGameMode : player.getGameMode()),
       });
+      activeSpectators.add(player);
       player.setGameMode(GameMode.Spectator);
       player.inputPermissions.setPermissionCategory(
         InputPermissionCategory.Movement,
@@ -35,6 +45,7 @@ export class SpectatingManager {
     } else {
       const state = spectatingMap.get(player);
       spectatingMap.delete(player);
+      activeSpectators.delete(player);
       system.run(() => {
         if (!player.isValid) return;
         player.camera.clear();
@@ -51,6 +62,7 @@ export class SpectatingManager {
 
   static clearOnLeave(player: Player): void {
     const state = spectatingMap.get(player);
+    activeSpectators.delete(player);
     if (!state) return;
     spectatingMap.delete(player);
     try {

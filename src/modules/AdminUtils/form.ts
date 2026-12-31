@@ -4,6 +4,10 @@ import { collectPluginStats, collectRuntimeStats } from "@minecraft/debug-utilit
 import { CustomForm } from "@minecraft/server-ui";
 import { mainFormManager } from "../../core/MainForm/main.ts";
 import {
+  invalidatePlayerDpCaches,
+  invalidateWorldDpCaches,
+} from "../../utils/DynamicPropertyBuilder/main.ts";
+import {
   addPaginationRow,
   confirmDialog,
   indentLabel,
@@ -134,13 +138,14 @@ const showWorldDpManagerForm = async (player: Player): Promise<void> => {
       if (!(await waitNextFormTick(player))) return;
       const confirmed = await confirmDialog(player, {
         title: "Delete World DP",
-        body: `Delete world DP "${targetKey}"?\nWarning: Active modules with in-memory caches may still retain previous values until reload.`,
+        body: `Delete world DP "${targetKey}"?`,
         confirmLabel: "Delete",
         cancelLabel: "Cancel",
         logTag: "AdminUtils",
       });
       if (confirmed) {
         world.setDynamicProperty(targetKey, undefined);
+        invalidateWorldDpCaches();
         player.sendMessage(
           messageBuilder(`Deleted world DP "${targetKey}".`, "Diagnostics"),
         );
@@ -249,6 +254,7 @@ export const adminDiagnosticsForm = async (player: Player): Promise<void> => {
       });
       if (confirmed && player.isValid) {
         player.clearDynamicProperties();
+        invalidatePlayerDpCaches(player);
         player.sendMessage(
           messageBuilder(`Cleared ${count} dynamic properties on yourself.`, "Diagnostics"),
         );

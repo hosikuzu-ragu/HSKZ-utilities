@@ -1,10 +1,7 @@
 import type { Player } from "@minecraft/server";
-import { PlayerDynamicProperty } from "../../utils/DynamicPropertyBuilder/main.ts";
+import { CachedPlayerJsonStore } from "../../utils/DynamicPropertyBuilder/main.ts";
 import { DEFAULT_INFOBAR_SETTINGS, INFOBAR_CONFIG_KEY } from "./config.ts";
 import type { InfoBarSettings } from "./types.ts";
-
-const infoBarProp = new PlayerDynamicProperty(INFOBAR_CONFIG_KEY, "string");
-const cache = new WeakMap<Player, InfoBarSettings>();
 
 function sanitizeSettings(raw: unknown): InfoBarSettings {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
@@ -35,30 +32,14 @@ function sanitizeSettings(raw: unknown): InfoBarSettings {
   };
 }
 
+const infoBarStore = new CachedPlayerJsonStore(INFOBAR_CONFIG_KEY, sanitizeSettings);
+
 export const InfoBarStorage = {
   get(player: Player): InfoBarSettings {
-    if (!player.isValid) return { ...DEFAULT_INFOBAR_SETTINGS };
-    const cached = cache.get(player);
-    if (cached) return cached;
-
-    const raw = infoBarProp.get(player);
-    let parsed: unknown;
-    if (raw) {
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        parsed = undefined;
-      }
-    }
-    const settings = sanitizeSettings(parsed);
-    cache.set(player, settings);
-    return settings;
+    return infoBarStore.get(player);
   },
 
   set(player: Player, settings: InfoBarSettings): void {
-    if (!player.isValid) return;
-    const normalized = sanitizeSettings(settings);
-    cache.set(player, normalized);
-    infoBarProp.set(player, JSON.stringify(normalized));
+    infoBarStore.set(player, settings);
   },
 };

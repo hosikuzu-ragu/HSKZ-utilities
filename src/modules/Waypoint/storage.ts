@@ -1,8 +1,7 @@
-import { world } from "@minecraft/server";
 import type { Player, Vector2, Vector3 } from "@minecraft/server";
 import {
+  CachedWorldJsonStore,
   PlayerDynamicProperty,
-  WorldChunkedJsonProperty,
 } from "../../utils/DynamicPropertyBuilder/main.ts";
 import {
   MAX_FAVORITES,
@@ -26,13 +25,10 @@ import type {
   WaypointTreeNode,
 } from "./types.ts";
 
-const storeProp = new WorldChunkedJsonProperty<WaypointStoreData>(WAYPOINT_STORE_KEY);
 const quickTpProp = new PlayerDynamicProperty(WAYPOINT_QUICK_TP_KEY, "boolean");
 const prevPosProp = new PlayerDynamicProperty(WAYPOINT_PREV_POS_KEY, "string");
 const favoritesProp = new PlayerDynamicProperty(WAYPOINT_FAVORITES_KEY, "string");
 const recentProp = new PlayerDynamicProperty(WAYPOINT_RECENT_KEY, "string");
-
-let cachedStore: WaypointStoreData | null = null;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -195,17 +191,17 @@ function repairStore(raw: unknown): WaypointStoreData {
   };
 }
 
+const waypointStore = new CachedWorldJsonStore(WAYPOINT_STORE_KEY, repairStore, {
+  chunked: true,
+});
+
 export const WaypointStorage = {
   load(): WaypointStoreData {
-    if (cachedStore) return cachedStore;
-    const raw = storeProp.getRaw(world);
-    cachedStore = repairStore(raw);
-    return cachedStore;
+    return waypointStore.get();
   },
 
   save(store: WaypointStoreData): void {
-    cachedStore = store;
-    storeProp.set(world, store);
+    waypointStore.set(store);
   },
 
   getQuickTp(player: Player): boolean {

@@ -73,3 +73,13 @@ export class WorldChunkedJsonProperty<DataT> extends ChunkedJsonDynamicProperty<
     super(World, identifier);
   }
 }
+
+export {
+  CachedPlayerJsonStore,
+  CachedWorldJsonStore,
+  invalidatePlayerDpCaches,
+  invalidateWorldDpCaches,
+  registerPlayerCacheInvalidator,
+  registerWorldCacheInvalidator,
+} from "./cachedStore.ts";
+export type { CachedJsonStoreOptions } from "./cachedStore.ts";
