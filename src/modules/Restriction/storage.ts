@@ -32,6 +32,14 @@ function sanitizeSettings(raw: unknown): RestrictionSettings {
       typeof obj.preventHazardUseForNonAdmin === "boolean"
         ? obj.preventHazardUseForNonAdmin
         : DEFAULT_RESTRICTION_SETTINGS.preventHazardUseForNonAdmin,
+    invisibilityMode:
+      obj.invisibilityMode === "reveal" || obj.invisibilityMode === "block"
+        ? obj.invisibilityMode
+        : DEFAULT_RESTRICTION_SETTINGS.invisibilityMode,
+    revealSpectator:
+      typeof obj.revealSpectator === "boolean"
+        ? obj.revealSpectator
+        : DEFAULT_RESTRICTION_SETTINGS.revealSpectator,
   };
 }
 

@@ -24,6 +24,14 @@ function sanitizeSettings(raw: unknown): InfoBarSettings {
       typeof obj.targetBlock === "boolean"
         ? obj.targetBlock
         : DEFAULT_INFOBAR_SETTINGS.targetBlock,
+    preciseCoords:
+      typeof obj.preciseCoords === "boolean"
+        ? obj.preciseCoords
+        : DEFAULT_INFOBAR_SETTINGS.preciseCoords,
+    fullItemId:
+      typeof obj.fullItemId === "boolean"
+        ? obj.fullItemId
+        : DEFAULT_INFOBAR_SETTINGS.fullItemId,
   };
 }
 

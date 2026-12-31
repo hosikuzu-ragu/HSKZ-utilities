@@ -4,7 +4,10 @@ import { collectPluginStats, collectRuntimeStats } from "@minecraft/debug-utilit
 import { CustomForm } from "@minecraft/server-ui";
 import { mainFormManager } from "../../core/MainForm/main.ts";
 import {
+  addPaginationRow,
+  confirmDialog,
   indentLabel,
+  paginate,
   showCustomForm,
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
@@ -12,6 +15,7 @@ import { getTPS } from "../../utils/getTPS.ts";
 import { messageBuilder } from "../../utils/logger.ts";
 
 const DP_LIST_PREVIEW_LIMIT = 40;
+const DP_MANAGER_PAGE_SIZE = 10;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -67,7 +71,92 @@ function listWorldDpKeys(player: Player): void {
   player.sendMessage(messageBuilder(lines.join("\n"), "Diagnostics"));
 }
 
-type DiagnosticsAction = "refresh" | "stats" | "dpKeys" | undefined;
+type WorldDpAction =
+  | { type: "delete"; key: string }
+  | { type: "page"; page: number }
+  | { type: "back" }
+  | undefined;
+
+const showWorldDpManagerForm = async (player: Player): Promise<void> => {
+  if (!player.isValid) return;
+
+  let page = 0;
+
+  while (player.isValid) {
+    const ids = world.getDynamicPropertyIds().sort();
+    const paged = paginate(ids, page, DP_MANAGER_PAGE_SIZE);
+    page = paged.page;
+
+    const form = new CustomForm(player, "Manage World DPs");
+    const state: { action: WorldDpAction } = { action: undefined };
+
+    form.label(
+      indentLabel(
+        `World DP Keys: ${paged.totalItems} (Page ${paged.page + 1}/${paged.totalPages})`,
+      ),
+    );
+    form.divider();
+
+    if (paged.pageItems.length === 0) {
+      form.label(indentLabel("No world dynamic properties found."));
+    } else {
+      for (const key of paged.pageItems) {
+        form.button(key, () => {
+          state.action = { type: "delete", key };
+          form.close();
+        });
+      }
+    }
+
+    addPaginationRow(form, paged.page, paged.totalPages, (nextPage) => {
+      state.action = { type: "page", page: nextPage };
+    });
+
+    form.divider();
+    form.button("Back", () => {
+      state.action = { type: "back" };
+      form.close();
+    });
+
+    const closedReason = await showCustomForm(player, form, "AdminUtils");
+    if (closedReason === undefined || !state.action || state.action.type === "back") {
+      return;
+    }
+
+    if (state.action.type === "page") {
+      page = state.action.page;
+      if (!(await waitNextFormTick(player))) return;
+      continue;
+    }
+
+    if (state.action.type === "delete") {
+      const targetKey = state.action.key;
+      if (!(await waitNextFormTick(player))) return;
+      const confirmed = await confirmDialog(player, {
+        title: "Delete World DP",
+        body: `Delete world DP "${targetKey}"?\nWarning: Active modules with in-memory caches may still retain previous values until reload.`,
+        confirmLabel: "Delete",
+        cancelLabel: "Cancel",
+        logTag: "AdminUtils",
+      });
+      if (confirmed) {
+        world.setDynamicProperty(targetKey, undefined);
+        player.sendMessage(
+          messageBuilder(`Deleted world DP "${targetKey}".`, "Diagnostics"),
+        );
+      }
+      if (!(await waitNextFormTick(player))) return;
+    }
+  }
+};
+
+type DiagnosticsAction =
+  | "refresh"
+  | "stats"
+  | "dpKeys"
+  | "manageWorldDps"
+  | "clearSelfDps"
+  | undefined;
 
 export const adminDiagnosticsForm = async (player: Player): Promise<void> => {
   if (!player.isValid) return;
@@ -100,6 +189,17 @@ export const adminDiagnosticsForm = async (player: Player): Promise<void> => {
     );
 
     form.divider();
+    form.header("DP Management");
+    form.button("Manage World DPs", () => {
+      state.action = "manageWorldDps";
+      form.close();
+    });
+    form.button("Clear Self DPs", () => {
+      state.action = "clearSelfDps";
+      form.close();
+    });
+
+    form.divider();
     form.button("Refresh", () => {
       state.action = "refresh";
       form.close();
@@ -123,6 +223,36 @@ export const adminDiagnosticsForm = async (player: Player): Promise<void> => {
     }
     if (state.action === "dpKeys") {
       listWorldDpKeys(player);
+      return;
+    }
+    if (state.action === "manageWorldDps") {
+      if (!(await waitNextFormTick(player))) return;
+      await showWorldDpManagerForm(player);
+      if (!(await waitNextFormTick(player))) return;
+      continue;
+    }
+    if (state.action === "clearSelfDps") {
+      const count = player.getDynamicPropertyIds().length;
+      if (count === 0) {
+        player.sendMessage(
+          messageBuilder("No dynamic properties found on your player.", "Diagnostics"),
+        );
+        return;
+      }
+      if (!(await waitNextFormTick(player))) return;
+      const confirmed = await confirmDialog(player, {
+        title: "Clear Self DPs",
+        body: `Clear all ${count} dynamic properties on yourself?\nThis only removes HSKZ-utilities data stored on your player.`,
+        confirmLabel: "Clear",
+        cancelLabel: "Cancel",
+        logTag: "AdminUtils",
+      });
+      if (confirmed && player.isValid) {
+        player.clearDynamicProperties();
+        player.sendMessage(
+          messageBuilder(`Cleared ${count} dynamic properties on yourself.`, "Diagnostics"),
+        );
+      }
       return;
     }
 

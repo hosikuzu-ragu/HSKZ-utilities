@@ -1,8 +1,23 @@
-import { CommandPermissionLevel, system, world } from "@minecraft/server";
+import {
+  CommandPermissionLevel,
+  Entity,
+  EntityComponentTypes,
+  Player,
+  system,
+  world,
+} from "@minecraft/server";
 import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
 import { Logger } from "../../utils/logger.ts";
 import { WORLD_BORDER_CHECK_INTERVAL_TICKS } from "./config.ts";
 import { WorldBorderStorage } from "./storage.ts";
+
+function ejectPlayerFromMount(mount: Entity, player: Player): void {
+  try {
+    mount.getComponent(EntityComponentTypes.Rideable)?.ejectRider(player);
+  } catch {
+    // 降車失敗時は無視
+  }
+}
 
 const checkWorldBorder = (): void => {
   if (system.currentTick % WORLD_BORDER_CHECK_INTERVAL_TICKS !== 0) return;
@@ -57,12 +72,29 @@ const checkWorldBorder = (): void => {
 
     if (overshoot <= 0) continue;
 
+    const mount = player.getComponent(EntityComponentTypes.Riding)?.entityRidingOn;
+
     if (overshoot > hardMargin) {
+      const safeTarget = { x: safeX, y: loc.y, z: safeZ };
+      const tpOptions = { dimension: player.dimension, checkForBlocks: true };
+
+      if (mount && mount.isValid) {
+        let mountMoved = false;
+        if (mount.dimension.id === player.dimension.id) {
+          try {
+            mount.teleport(safeTarget, tpOptions);
+            mountMoved = true;
+          } catch {
+            mountMoved = false;
+          }
+        }
+        if (mountMoved) continue;
+
+        ejectPlayerFromMount(mount, player);
+      }
+
       try {
-        player.teleport(
-          { x: safeX, y: loc.y, z: safeZ },
-          { dimension: player.dimension, checkForBlocks: true },
-        );
+        player.teleport(safeTarget, tpOptions);
       } catch (err) {
         Logger.warn("[WorldBorder] Failed to teleport player inside border:", err);
       }
@@ -70,14 +102,40 @@ const checkWorldBorder = (): void => {
     }
 
     try {
-      player.applyKnockback({ x: inX * 2.5, z: inZ * 2.5 }, 0.3);
       player.onScreenDisplay.setTitle("§cOutside World Border", {
         fadeInDuration: 0,
         stayDuration: 15,
         fadeOutDuration: 5,
       });
     } catch {
-      // 表示・ノックバック失敗時は無視
+      // 表示失敗時は無視
+    }
+
+    if (mount && mount.isValid) {
+      let pushed = false;
+      try {
+        mount.applyKnockback({ x: inX * 2.5, z: inZ * 2.5 }, 0.3);
+        pushed = true;
+      } catch {
+        // 非モブ騎乗物などは impulse へフォールバック
+      }
+      if (!pushed) {
+        try {
+          mount.applyImpulse({ x: inX * 1.2, y: 0.15, z: inZ * 1.2 });
+          pushed = true;
+        } catch {
+          pushed = false;
+        }
+      }
+      if (pushed) continue;
+
+      ejectPlayerFromMount(mount, player);
+    }
+
+    try {
+      player.applyKnockback({ x: inX * 2.5, z: inZ * 2.5 }, 0.3);
+    } catch {
+      // ノックバック失敗時は無視
     }
   }
 };

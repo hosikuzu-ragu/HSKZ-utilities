@@ -1,5 +1,8 @@
+export type BanMatchType = "id" | "name";
+
 export interface BanEntry {
   id: string;
+  matchType: BanMatchType;
   name: string;
   reason: string;
   bannedBy: string;

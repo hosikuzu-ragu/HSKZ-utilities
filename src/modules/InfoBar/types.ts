@@ -7,4 +7,6 @@ export interface InfoBarSettings {
   tps: boolean;
   time: boolean;
   targetBlock: boolean;
+  preciseCoords: boolean;
+  fullItemId: boolean;
 }

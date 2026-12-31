@@ -17,7 +17,8 @@ import { ModerationManager } from "./manager.ts";
 import type { BanEntry } from "./types.ts";
 
 type MainAction =
-  | { type: "ban" }
+  | { type: "banOnline" }
+  | { type: "banByName" }
   | { type: "unban"; entry: BanEntry }
   | { type: "page"; page: number }
   | undefined;
@@ -52,6 +53,71 @@ const showBanReasonForm = async (
   const closedReason = await showCustomForm(admin, form, "Moderation");
   if (closedReason === undefined || !state.confirmed) return undefined;
   return reasonObs.getData();
+};
+
+const showBanByNameForm = async (admin: Player): Promise<void> => {
+  if (!admin.isValid) return;
+
+  const nameObs = new ObservableString("", { clientWritable: true });
+  const reasonObs = new ObservableString(DEFAULT_BAN_REASON, {
+    clientWritable: true,
+  });
+
+  const form = new CustomForm(admin, "Ban by Name");
+  const state: { confirmed: boolean } = { confirmed: false };
+
+  form.textField("Player Name", nameObs);
+  form.textField(`Reason (max ${MAX_REASON_LENGTH} chars)`, reasonObs);
+
+  addTwoButtonRow(
+    form,
+    "Next",
+    () => {
+      state.confirmed = true;
+    },
+    "Cancel",
+    () => {
+      state.confirmed = false;
+    },
+  );
+
+  const closedReason = await showCustomForm(admin, form, "Moderation");
+  if (closedReason === undefined || !state.confirmed) return;
+
+  const targetName = nameObs.getData().trim();
+  if (targetName.length === 0) {
+    admin.sendMessage(messageBuilder("Player name is required.", "Moderation"));
+    return;
+  }
+
+  const reason = reasonObs.getData().trim() || DEFAULT_BAN_REASON;
+  if (!(await waitNextFormTick(admin))) return;
+
+  const approved = await confirmDialog(admin, {
+    title: "Confirm Ban",
+    body: `Ban "${targetName}"?\nReason: ${reason.slice(0, MAX_REASON_LENGTH)}`,
+    confirmLabel: "Ban",
+    cancelLabel: "Cancel",
+    logTag: "Moderation",
+  });
+  if (!approved) return;
+
+  const res = ModerationManager.banByName(targetName, reason, admin.name);
+  if (res.ok) {
+    const suffix = res.offline
+      ? " (offline name ban; binds to ID on join)"
+      : res.kicked
+        ? ""
+        : " (kick command failed; enforced on rejoin)";
+    admin.sendMessage(
+      messageBuilder(
+        `Banned "${res.entry.name}": ${res.entry.reason}${suffix}`,
+        "Moderation",
+      ),
+    );
+  } else {
+    admin.sendMessage(messageBuilder(res.error, "Moderation"));
+  }
 };
 
 const showSelectBanTargetForm = async (admin: Player): Promise<void> => {
@@ -145,10 +211,17 @@ export const moderationForm = async (player: Player): Promise<void> => {
     const form = new CustomForm(player, "Moderation");
     const state: { action: MainAction } = { action: undefined };
 
-    form.button("Ban Online Player", () => {
-      state.action = { type: "ban" };
-      form.close();
-    });
+    addTwoButtonRow(
+      form,
+      "Ban Online",
+      () => {
+        state.action = { type: "banOnline" };
+      },
+      "Ban by Name",
+      () => {
+        state.action = { type: "banByName" };
+      },
+    );
 
     form.divider();
     form.header(`Banned Players (${paged.totalItems})`);
@@ -161,12 +234,17 @@ export const moderationForm = async (player: Player): Promise<void> => {
           form.divider();
         }
         const entry = paged.pageItems[i];
-        form.button(`[BAN] ${entry.name}`, () => {
+        const prefix = entry.matchType === "name" ? "[BAN/NAME]" : "[BAN]";
+        const matchLabel =
+          entry.matchType === "name" ? "Offline name" : "Player ID";
+        form.button(`${prefix} ${entry.name}`, () => {
           state.action = { type: "unban", entry };
           form.close();
         });
         form.label(
-          indentLabel(`${entry.reason}\nBy: ${entry.bannedBy}`),
+          indentLabel(
+            `${entry.reason}\nBy: ${entry.bannedBy} (${matchLabel})`,
+          ),
         );
       }
     }
@@ -186,9 +264,16 @@ export const moderationForm = async (player: Player): Promise<void> => {
       continue;
     }
 
-    if (state.action.type === "ban") {
+    if (state.action.type === "banOnline") {
       if (!(await waitNextFormTick(player))) return;
       await showSelectBanTargetForm(player);
+      if (!(await waitNextFormTick(player))) return;
+      continue;
+    }
+
+    if (state.action.type === "banByName") {
+      if (!(await waitNextFormTick(player))) return;
+      await showBanByNameForm(player);
       if (!(await waitNextFormTick(player))) return;
       continue;
     }

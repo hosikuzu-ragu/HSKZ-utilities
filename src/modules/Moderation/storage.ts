@@ -26,8 +26,11 @@ function sanitizeEntry(raw: unknown): BanEntry | undefined {
       ? obj.bannedAt
       : 0;
 
+  const matchType = obj.matchType === "name" ? "name" : "id";
+
   return {
     id: obj.id,
+    matchType,
     name: obj.name,
     reason,
     bannedBy,

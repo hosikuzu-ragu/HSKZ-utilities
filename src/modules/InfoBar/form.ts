@@ -19,6 +19,37 @@ export const infoBarForm = async (player: Player): Promise<void> => {
   const tpsObs = new ObservableBoolean(current.tps, { clientWritable: true });
   const timeObs = new ObservableBoolean(current.time, { clientWritable: true });
   const targetBlockObs = new ObservableBoolean(current.targetBlock, { clientWritable: true });
+  const preciseCoordsObs = new ObservableBoolean(current.preciseCoords, {
+    clientWritable: true,
+  });
+  const fullItemIdObs = new ObservableBoolean(current.fullItemId, {
+    clientWritable: true,
+  });
+  const detailedAllObs = new ObservableBoolean(
+    current.preciseCoords && current.fullItemId,
+    { clientWritable: true },
+  );
+
+  let syncing = false;
+  const detailedAllListener = detailedAllObs.subscribe((all) => {
+    if (syncing) return;
+    syncing = true;
+    preciseCoordsObs.setData(all);
+    fullItemIdObs.setData(all);
+    syncing = false;
+  });
+  const preciseListener = preciseCoordsObs.subscribe(() => {
+    if (syncing) return;
+    syncing = true;
+    detailedAllObs.setData(preciseCoordsObs.getData() && fullItemIdObs.getData());
+    syncing = false;
+  });
+  const fullIdListener = fullItemIdObs.subscribe(() => {
+    if (syncing) return;
+    syncing = true;
+    detailedAllObs.setData(preciseCoordsObs.getData() && fullItemIdObs.getData());
+    syncing = false;
+  });
 
   const form = new CustomForm(player, "Info Bar");
   const state: { action: "save" | "cancel" | undefined } = { action: undefined };
@@ -32,6 +63,11 @@ export const infoBarForm = async (player: Player): Promise<void> => {
   form.toggle("TPS", tpsObs);
   form.toggle("Time (JST)", timeObs);
   form.toggle("Target Block", targetBlockObs);
+  form.divider();
+  form.header("Detail Mode");
+  form.toggle("Detailed Mode (All)", detailedAllObs);
+  form.toggle("Precise Coords & Facing", preciseCoordsObs);
+  form.toggle("Full Item / Block ID", fullItemIdObs);
   addTwoButtonRow(
     form,
     "Save",
@@ -45,7 +81,11 @@ export const infoBarForm = async (player: Player): Promise<void> => {
   );
   form.closeButton();
 
-  const closedReason = await showCustomForm(player, form, "InfoBar");
+  const closedReason = await showCustomForm(player, form, "InfoBar", () => {
+    detailedAllObs.unsubscribe(detailedAllListener);
+    preciseCoordsObs.unsubscribe(preciseListener);
+    fullItemIdObs.unsubscribe(fullIdListener);
+  });
   if (closedReason === undefined || state.action !== "save") return;
 
   const next: InfoBarSettings = {
@@ -57,6 +97,8 @@ export const infoBarForm = async (player: Player): Promise<void> => {
     tps: tpsObs.getData(),
     time: timeObs.getData(),
     targetBlock: targetBlockObs.getData(),
+    preciseCoords: preciseCoordsObs.getData(),
+    fullItemId: fullItemIdObs.getData(),
   };
 
   InfoBarStorage.set(player, next);

@@ -8,7 +8,7 @@ eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
   if (!player.isValid) return;
   if (player.commandPermissionLevel >= CommandPermissionLevel.Admin) return;
 
-  const ban = ModerationManager.getBan(player.id);
+  const ban = ModerationManager.findBanForPlayer(player);
   if (!ban) return;
 
   ModerationManager.kickPlayer(player, ban.reason);

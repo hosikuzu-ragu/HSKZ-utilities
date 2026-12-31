@@ -13,6 +13,8 @@ export const DEFAULT_INFOBAR_SETTINGS: Readonly<InfoBarSettings> = {
   tps: true,
   time: true,
   targetBlock: false,
+  preciseCoords: false,
+  fullItemId: false,
 };
 
 export const CONFLICTING_ACTIONBAR_ITEMS = new Set<string>([

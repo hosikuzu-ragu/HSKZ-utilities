@@ -51,7 +51,11 @@ const updateInfoBars = (): void => {
 
     if (settings.coords) {
       const { x, y, z } = player.location;
-      segments.push(`${Math.floor(x)}, ${Math.floor(y)}, ${Math.floor(z)}`);
+      if (settings.preciseCoords) {
+        segments.push(`${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`);
+      } else {
+        segments.push(`${Math.floor(x)}, ${Math.floor(y)}, ${Math.floor(z)}`);
+      }
     }
 
     if (settings.chunk) {
@@ -68,11 +72,19 @@ const updateInfoBars = (): void => {
       const dir = player.getViewDirection();
       const rot = player.getRotation();
       const cardinal = getCardinalFromView(dir.x, dir.z);
-      segments.push(`${cardinal} (${Math.round(rot.y)}/${Math.round(rot.x)})`);
+      if (settings.preciseCoords) {
+        segments.push(`${cardinal} (${rot.y.toFixed(1)}/${rot.x.toFixed(1)})`);
+      } else {
+        segments.push(`${cardinal} (${Math.round(rot.y)}/${Math.round(rot.x)})`);
+      }
     }
 
     if (settings.heldItem) {
-      segments.push(heldItem ? stripMinecraftPrefix(heldItem.typeId) : "air");
+      if (settings.fullItemId) {
+        segments.push(heldItem ? heldItem.typeId : "minecraft:air");
+      } else {
+        segments.push(heldItem ? stripMinecraftPrefix(heldItem.typeId) : "air");
+      }
     }
 
     if (settings.tps) {
@@ -89,7 +101,11 @@ const updateInfoBars = (): void => {
           maxDistance: TARGET_BLOCK_MAX_DISTANCE,
         });
         if (hit?.block) {
-          segments.push(stripMinecraftPrefix(hit.block.typeId));
+          segments.push(
+            settings.fullItemId
+              ? hit.block.typeId
+              : stripMinecraftPrefix(hit.block.typeId),
+          );
         }
       } catch {
         // 視線レイキャスト失敗時は無視
