@@ -3,6 +3,8 @@ import type { Player, Vector2, Vector3 } from "@minecraft/server";
 import { Logger } from "../../utils/logger.ts";
 import {
   formatDimensionShort,
+  MAX_FAVORITES,
+  MAX_RECENT,
   MAX_TREE_LINES,
   roundCoord,
   roundRot,
@@ -13,6 +15,7 @@ import { WaypointStorage } from "./storage.ts";
 import type {
   ActionResult,
   FolderNode,
+  SavedPosition,
   WaypointNode,
   WaypointPermission,
   WaypointStoreData,
@@ -652,6 +655,67 @@ export const WaypointManager = {
     return { ok: true, deletedFolders, deletedWaypoints };
   },
 
+  isFavorite(player: Player, waypointId: string): boolean {
+    return WaypointStorage.getFavorites(player).includes(waypointId);
+  },
+
+  toggleFavorite(
+    player: Player,
+    waypointId: string,
+  ): ActionResult<{ isFavorite: boolean }> {
+    if (!player.isValid) {
+      return { ok: false, error: "Player is no longer valid." };
+    }
+    const store = WaypointStorage.load();
+    const node = store.nodes[waypointId];
+    if (!node || node.type !== "waypoint") {
+      return { ok: false, error: "Waypoint not found." };
+    }
+    if (!canAccessInStore(store, node.id, WaypointManager.isAdmin(player))) {
+      return { ok: false, error: "You do not have permission to access this waypoint." };
+    }
+
+    const favorites = WaypointStorage.getFavorites(player);
+    const index = favorites.indexOf(waypointId);
+    if (index >= 0) {
+      favorites.splice(index, 1);
+      WaypointStorage.setFavorites(player, favorites);
+      return { ok: true, isFavorite: false };
+    }
+    if (favorites.length >= MAX_FAVORITES) {
+      return { ok: false, error: `Maximum ${MAX_FAVORITES} favorites reached.` };
+    }
+    favorites.push(waypointId);
+    WaypointStorage.setFavorites(player, favorites);
+    return { ok: true, isFavorite: true };
+  },
+
+  getFavoriteWaypoints(player: Player): WaypointNode[] {
+    const store = WaypointStorage.load();
+    const playerIsAdmin = WaypointManager.isAdmin(player);
+    const result: WaypointNode[] = [];
+    for (const id of WaypointStorage.getFavorites(player)) {
+      const node = store.nodes[id];
+      if (node && node.type === "waypoint" && canAccessInStore(store, id, playerIsAdmin)) {
+        result.push(node);
+      }
+    }
+    return result;
+  },
+
+  getRecentWaypoints(player: Player): WaypointNode[] {
+    const store = WaypointStorage.load();
+    const playerIsAdmin = WaypointManager.isAdmin(player);
+    const result: WaypointNode[] = [];
+    for (const id of WaypointStorage.getRecent(player)) {
+      const node = store.nodes[id];
+      if (node && node.type === "waypoint" && canAccessInStore(store, id, playerIsAdmin)) {
+        result.push(node);
+      }
+    }
+    return result;
+  },
+
   teleportToWaypoint(
     player: Player,
     waypointId: string,
@@ -668,6 +732,17 @@ export const WaypointManager = {
       return { ok: false, error: "You do not have permission to access this waypoint." };
     }
 
+    const rot = player.getRotation();
+    const prevPos: SavedPosition = {
+      dimensionId: player.dimension.id,
+      location: {
+        x: roundCoord(player.location.x),
+        y: roundCoord(player.location.y),
+        z: roundCoord(player.location.z),
+      },
+      rotation: { x: roundRot(rot.x), y: roundRot(rot.y) },
+    };
+
     try {
       const dimension = world.getDimension(node.dimensionId);
       player.teleport(node.location, {
@@ -675,9 +750,50 @@ export const WaypointManager = {
         rotation: node.rotation,
         forceProvidedPositionOnDimensionChange: true,
       });
+      WaypointStorage.setPrevPos(player, prevPos);
+      const nextRecent = [
+        waypointId,
+        ...WaypointStorage.getRecent(player).filter((id) => id !== waypointId),
+      ].slice(0, MAX_RECENT);
+      WaypointStorage.setRecent(player, nextRecent);
       return { ok: true, waypoint: node };
     } catch (err) {
       Logger.warn(`[Waypoint] Failed to teleport to "${node.name}":`, err);
+      return { ok: false, error: String(err) };
+    }
+  },
+
+  teleportBack(player: Player): ActionResult<{ position: SavedPosition }> {
+    if (!player.isValid) {
+      return { ok: false, error: "Player is no longer valid." };
+    }
+    const prevPos = WaypointStorage.getPrevPos(player);
+    if (!prevPos) {
+      return { ok: false, error: "No previous position saved." };
+    }
+
+    const rot = player.getRotation();
+    const currentPos: SavedPosition = {
+      dimensionId: player.dimension.id,
+      location: {
+        x: roundCoord(player.location.x),
+        y: roundCoord(player.location.y),
+        z: roundCoord(player.location.z),
+      },
+      rotation: { x: roundRot(rot.x), y: roundRot(rot.y) },
+    };
+
+    try {
+      const dimension = world.getDimension(prevPos.dimensionId);
+      player.teleport(prevPos.location, {
+        dimension,
+        rotation: prevPos.rotation,
+        forceProvidedPositionOnDimensionChange: true,
+      });
+      WaypointStorage.setPrevPos(player, currentPos);
+      return { ok: true, position: prevPos };
+    } catch (err) {
+      Logger.warn("[Waypoint] Failed to teleport back:", err);
       return { ok: false, error: String(err) };
     }
   },

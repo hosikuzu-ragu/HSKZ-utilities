@@ -1,1 +1,45 @@
-// 元の JS は0行の空ファイルだった（未実装）。
+import { CommandPermissionLevel, Player, system } from "@minecraft/server";
+import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
+import { messageBuilder } from "../../utils/logger.ts";
+import { infoBarForm } from "./form.ts";
+import { InfoBarStorage } from "./storage.ts";
+
+new CustomCommandBuilder()
+  .setName("infobar")
+  .setDescription("Configure action bar info display")
+  .setPermissionLevel(CommandPermissionLevel.Any)
+  .enum("infobaraction", ["form", "toggle"], true)
+  .handler((origin, rawAction) => {
+    if (!(origin.sourceEntity instanceof Player)) {
+      return CustomCommandBuilder.failure("This command can only be executed by a player.");
+    }
+    const player = origin.sourceEntity;
+    const action = typeof rawAction === "string" ? rawAction : "form";
+
+    if (action === "toggle") {
+      system.run(() => {
+        if (!player.isValid) return;
+        const current = InfoBarStorage.get(player);
+        const nextEnabled = !current.enabled;
+        InfoBarStorage.set(player, { ...current, enabled: nextEnabled });
+        if (!nextEnabled) {
+          try {
+            player.onScreenDisplay.setActionBar("");
+          } catch {
+            // 無視
+          }
+        }
+        player.sendMessage(
+          messageBuilder(`Info bar ${nextEnabled ? "enabled" : "disabled"}.`, "InfoBar"),
+        );
+      });
+      return CustomCommandBuilder.success();
+    }
+
+    system.run(() => {
+      if (!player.isValid) return;
+      void infoBarForm(player);
+    });
+    return CustomCommandBuilder.success();
+  })
+  .register();

@@ -37,3 +37,9 @@ export interface WaypointStoreData {
 export type ActionResult<T = Record<string, never>> =
   | ({ ok: true } & T)
   | { ok: false; error: string };
+
+export interface SavedPosition {
+  dimensionId: string;
+  location: Vector3;
+  rotation: Vector2;
+}

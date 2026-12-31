@@ -10,7 +10,7 @@ new CustomCommandBuilder()
   .setName("waypoint")
   .setDescription("Manage global waypoints and folders")
   .setPermissionLevel(CommandPermissionLevel.Any)
-  .enum("waypointaction", ["form", "editor", "tp", "add", "mkdir", "list", "tree", "rm"], true)
+  .enum("waypointaction", ["form", "editor", "tp", "back", "add", "mkdir", "list", "tree", "rm"], true)
   .string("path", true)
   .enum("waypointperm", ["any", "admin"], true)
   .handler((origin, rawAction, rawPath, rawPerm) => {
@@ -110,6 +110,25 @@ new CustomCommandBuilder()
         }
         const lines = WaypointManager.buildTreeLines(resolved.node?.id ?? null, playerIsAdmin);
         player.sendMessage(messageBuilder(lines.join("\n"), "Waypoint"));
+      });
+      return CustomCommandBuilder.success();
+    }
+
+    if (action === "back") {
+      system.run(() => {
+        if (!player.isValid) return;
+        const backRes = WaypointManager.teleportBack(player);
+        if (backRes.ok) {
+          const { dimensionId, location } = backRes.position;
+          player.sendMessage(
+            messageBuilder(
+              `Returned to ${formatDimensionShort(dimensionId)} (${Math.round(location.x)}, ${Math.round(location.y)}, ${Math.round(location.z)}).`,
+              "Waypoint",
+            ),
+          );
+        } else {
+          player.sendMessage(messageBuilder(backRes.error, "Waypoint"));
+        }
       });
       return CustomCommandBuilder.success();
     }

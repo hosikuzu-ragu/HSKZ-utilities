@@ -1,8 +1,13 @@
 export const WAYPOINT_STORE_KEY = "WAYPOINT_STORE";
 export const WAYPOINT_QUICK_TP_KEY = "WAYPOINT_QUICK_TP";
+export const WAYPOINT_PREV_POS_KEY = "WAYPOINT_PREV_POS";
+export const WAYPOINT_FAVORITES_KEY = "WAYPOINT_FAVORITES";
+export const WAYPOINT_RECENT_KEY = "WAYPOINT_RECENT";
 
 export const MAX_NAME_LENGTH = 48;
 export const MAX_DESCRIPTION_LENGTH = 200;
+export const MAX_FAVORITES = 30;
+export const MAX_RECENT = 5;
 export const FORM_PAGE_SIZE = 10;
 export const CHAT_PAGE_SIZE = 20;
 export const MAX_TREE_LINES = 60;

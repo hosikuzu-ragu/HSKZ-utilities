@@ -5,15 +5,21 @@ import {
   WorldChunkedJsonProperty,
 } from "../../utils/DynamicPropertyBuilder/main.ts";
 import {
+  MAX_FAVORITES,
+  MAX_RECENT,
   roundCoord,
   roundRot,
   sanitizeDescription,
   validateNodeName,
+  WAYPOINT_FAVORITES_KEY,
+  WAYPOINT_PREV_POS_KEY,
   WAYPOINT_QUICK_TP_KEY,
+  WAYPOINT_RECENT_KEY,
   WAYPOINT_STORE_KEY,
 } from "./config.ts";
 import type {
   FolderNode,
+  SavedPosition,
   WaypointNode,
   WaypointPermission,
   WaypointStoreData,
@@ -22,6 +28,9 @@ import type {
 
 const storeProp = new WorldChunkedJsonProperty<WaypointStoreData>(WAYPOINT_STORE_KEY);
 const quickTpProp = new PlayerDynamicProperty(WAYPOINT_QUICK_TP_KEY, "boolean");
+const prevPosProp = new PlayerDynamicProperty(WAYPOINT_PREV_POS_KEY, "string");
+const favoritesProp = new PlayerDynamicProperty(WAYPOINT_FAVORITES_KEY, "string");
+const recentProp = new PlayerDynamicProperty(WAYPOINT_RECENT_KEY, "string");
 
 let cachedStore: WaypointStoreData | null = null;
 
@@ -207,5 +216,89 @@ export const WaypointStorage = {
   setQuickTp(player: Player, enabled: boolean): void {
     if (!player.isValid) return;
     quickTpProp.set(player, enabled ? true : undefined);
+  },
+
+  getPrevPos(player: Player): SavedPosition | undefined {
+    if (!player.isValid) return undefined;
+    const raw = prevPosProp.get(player);
+    if (!raw) return undefined;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return undefined;
+    }
+    if (!isRecord(parsed)) return undefined;
+    if (typeof parsed.dimensionId !== "string" || parsed.dimensionId.length === 0) {
+      return undefined;
+    }
+    if (!isValidVector3(parsed.location)) return undefined;
+    const rotation: Vector2 = isValidVector2(parsed.rotation)
+      ? { x: roundRot(parsed.rotation.x), y: roundRot(parsed.rotation.y) }
+      : { x: 0, y: 0 };
+    return {
+      dimensionId: parsed.dimensionId,
+      location: {
+        x: roundCoord(parsed.location.x),
+        y: roundCoord(parsed.location.y),
+        z: roundCoord(parsed.location.z),
+      },
+      rotation,
+    };
+  },
+
+  setPrevPos(player: Player, pos: SavedPosition | undefined): void {
+    if (!player.isValid) return;
+    if (!pos) {
+      prevPosProp.delete(player);
+      return;
+    }
+    prevPosProp.set(player, JSON.stringify(pos));
+  },
+
+  getFavorites(player: Player): string[] {
+    if (!player.isValid) return [];
+    const raw = favoritesProp.get(player);
+    if (!raw) return [];
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((id): id is string => typeof id === "string").slice(0, MAX_FAVORITES);
+    } catch {
+      return [];
+    }
+  },
+
+  setFavorites(player: Player, ids: string[]): void {
+    if (!player.isValid) return;
+    const unique = [...new Set(ids)].slice(0, MAX_FAVORITES);
+    if (unique.length === 0) {
+      favoritesProp.delete(player);
+      return;
+    }
+    favoritesProp.set(player, JSON.stringify(unique));
+  },
+
+  getRecent(player: Player): string[] {
+    if (!player.isValid) return [];
+    const raw = recentProp.get(player);
+    if (!raw) return [];
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((id): id is string => typeof id === "string").slice(0, MAX_RECENT);
+    } catch {
+      return [];
+    }
+  },
+
+  setRecent(player: Player, ids: string[]): void {
+    if (!player.isValid) return;
+    const unique = [...new Set(ids)].slice(0, MAX_RECENT);
+    if (unique.length === 0) {
+      recentProp.delete(player);
+      return;
+    }
+    recentProp.set(player, JSON.stringify(unique));
   },
 };

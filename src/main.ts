@@ -24,4 +24,4 @@ import "./modules/EffectManager/main.ts";
 import "./modules/StructureList/main.ts";
 import "./modules/Waypoint/main.ts";
 import "./modules/test.ts";
-//import './modules/InfoBar/main.ts'
+import "./modules/InfoBar/main.ts";

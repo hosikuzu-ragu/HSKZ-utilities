@@ -67,6 +67,7 @@ type ExplorerAction =
   | { type: "parentFolder" }
   | { type: "openFolder"; folderId: string }
   | { type: "openWaypoint"; waypointId: string }
+  | { type: "backPos" }
   | { type: "page"; page: number }
   | { type: "createWaypoint" }
   | { type: "createFolder" }
@@ -146,10 +147,49 @@ const showExplorerForm = async (
       })
     : undefined;
 
-  // Top section: path and folder/waypoint list
+  // Top section: path and quick access
   form.label(
     indentLabel(isSearching ? `Search: "${uiState.searchQuery}"` : `Path: ${currentPath}`),
   );
+
+  if (!isEditor && !isSearching && uiState.currentFolderId === null) {
+    const prevPos = WaypointStorage.getPrevPos(player);
+    if (prevPos) {
+      form.button("Back to Prev Pos", () => {
+        state.action = { type: "backPos" };
+        form.close();
+      });
+    }
+
+    const favorites = WaypointManager.getFavoriteWaypoints(player);
+    const favIds = new Set(favorites.map((wp) => wp.id));
+    if (favorites.length > 0) {
+      form.header("Favorites");
+      for (const wp of favorites) {
+        form.button(`[FAV] ${wp.name}`, () => {
+          state.action = { type: "openWaypoint", waypointId: wp.id };
+          form.close();
+        });
+        form.label(formatWaypointMeta(wp, true));
+      }
+      form.divider();
+    }
+
+    const recent = WaypointManager.getRecentWaypoints(player).filter(
+      (wp) => !favIds.has(wp.id),
+    );
+    if (recent.length > 0) {
+      form.header("Recent");
+      for (const wp of recent) {
+        form.button(`[REC] ${wp.name}`, () => {
+          state.action = { type: "openWaypoint", waypointId: wp.id };
+          form.close();
+        });
+        form.label(formatWaypointMeta(wp, true));
+      }
+      form.divider();
+    }
+  }
 
   if (!isSearching && uiState.currentFolderId !== null) {
     form.button(".. (Up)", () => {
@@ -248,7 +288,14 @@ const showExplorerForm = async (
   return state.action;
 };
 
-type WaypointDetailAction = "teleport" | "edit" | "move" | "delete" | "back" | "exit";
+type WaypointDetailAction =
+  | "teleport"
+  | "toggleFavorite"
+  | "edit"
+  | "move"
+  | "delete"
+  | "back"
+  | "exit";
 
 const showWaypointDetailForm = async (
   player: Player,
@@ -277,8 +324,14 @@ const showWaypointDetailForm = async (
 
   form.divider();
 
+  const isFav = WaypointManager.isFavorite(player, node.id);
+
   form.button("Teleport", () => {
     state.action = "teleport";
+    form.close();
+  });
+  form.button(isFav ? "Remove Favorite" : "Add Favorite", () => {
+    state.action = "toggleFavorite";
     form.close();
   });
 
@@ -740,6 +793,22 @@ export const waypointForm = async (
       continue;
     }
 
+    if (action.type === "backPos") {
+      const backRes = WaypointManager.teleportBack(player);
+      if (backRes.ok) {
+        const { dimensionId, location } = backRes.position;
+        player.sendMessage(
+          messageBuilder(
+            `Returned to ${formatDimensionShort(dimensionId)} (${Math.round(location.x)}, ${Math.round(location.y)}, ${Math.round(location.z)}).`,
+            "Waypoint",
+          ),
+        );
+      } else {
+        player.sendMessage(messageBuilder(backRes.error, "Waypoint"));
+      }
+      return;
+    }
+
     if (action.type === "openWaypoint") {
       if (mode === "browse" && WaypointStorage.getQuickTp(player)) {
         const tpRes = WaypointManager.teleportToWaypoint(player, action.waypointId);
@@ -784,6 +853,21 @@ export const waypointForm = async (
             player.sendMessage(messageBuilder(tpRes.error, "Waypoint"));
           }
           return;
+        }
+        if (detailAction === "toggleFavorite") {
+          const favRes = WaypointManager.toggleFavorite(player, action.waypointId);
+          if (favRes.ok) {
+            player.sendMessage(
+              messageBuilder(
+                favRes.isFavorite ? "Added to favorites." : "Removed from favorites.",
+                "Waypoint",
+              ),
+            );
+          } else {
+            player.sendMessage(messageBuilder(favRes.error, "Waypoint"));
+          }
+          if (!(await waitNextFormTick(player))) return;
+          continue;
         }
         if (!allowEdit) {
           stayInDetail = false;

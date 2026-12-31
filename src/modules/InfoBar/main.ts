@@ -1,2 +1,3 @@
-// 元の JS は0行の空ファイルだった（未実装）。エントリの import も
-// コメントアウトされたまま。
+import "./commands.ts";
+import "./form.ts";
+import "./loop.ts";
