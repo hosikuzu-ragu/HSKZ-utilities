@@ -101,3 +101,13 @@
   - `src/utils/getTPS.ts` → `src/shared/utils/TPS/`（`getTPS.ts`, `index.ts`）。import 時に `system.runInterval` を登録する副作用があるため、`src/shared/utils/index.ts` からは re-export せずサブパス専用とした。
   - 昇格したコードはいずれも stable API のみを使用（beta 専用 API なし）。`src/utils/FormUI/`（beta DDUI 依存）および `src/utils/commandHelpers.ts`（CustomCommandManager 分離予定のため保留）はパック側に残した。
   - **切り戻し時の注意**: shared 側 `package.json` の `exports` に `"./utils/TPS"`（必要に応じて `./utils/Time`, `./utils/Common`, `./utils/Math`, `./utils/DynamicPropertyBuilder` も）のサブパス定義を追加し、`src/shared/utils/index.ts` からは TPS を除外したまま維持すること。
+- **2027-01-01** `src/shared/core/CustomCommandManager/` の Builder / Manager 分離（**破壊的変更あり**・stable 互換）
+  - ファイル構成: `main.ts` を廃止し、`builder.ts`（`CustomCommandBuilder`: 純粋なビルダー、`build()` で即時検証）と `manager.ts`（`CustomCommandManager`: `startup` 購読と一括登録、`register(builder)` / `registerAll(...builders)`）に分離。`types.ts` へ `CustomCommandHandler` / `RawCustomCommandParameter` / `RawCustomCommandEnum` / `BuiltCustomCommand` を集約。
+  - **破壊的変更**（切り戻し後に `HSKZ-spectating` / `HSKZ-general-timer` / `Siege-Addon-static` で追随が必要）:
+    - `CustomCommandBuilder.prototype.register()` を廃止。登録は `CustomCommandManager.register(builder)` または `CustomCommandManager.registerAll(...builders)` に移行すること。
+    - WIP だった `CustomCommandBuilderV2` の re-export を廃止。
+  - 非破壊の改善:
+    - `CustomCommandBuilder.setCheatsRequired()` が `this` を返すよう修正。
+    - `itemType()` を追加（互換のため `itemtype()` も `@deprecated` として維持）。
+    - `CustomCommandManager.success()` / `failure()` のエイリアスを追加（`CustomCommandBuilder.success()` / `failure()` も引き続き利用可能）。
+    - `NAME_SPACE` の付与を `startup` 登録時に遅延解決するよう変更（未設定時は例外送出）。enum 名の重複は同一値ならスキップ、異なる値なら例外送出。必須項目の不足・handler 未設定は `register()` 呼び出し時点で即 throw。

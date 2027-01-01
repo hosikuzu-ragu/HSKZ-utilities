@@ -1,10 +1,13 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { registerPlayerFormCommand } from "../../utils/commandHelpers.ts";
 import { spectatingForm } from "./form.ts";
 import { SpectatingManager } from "./manager.ts";
 
-new CustomCommandBuilder()
+const setSpectatingCommand = new CustomCommandBuilder()
   .setName("setspectating")
   .setDescription("Lock or unlock spectator camera on a player")
   .setPermissionLevel(CommandPermissionLevel.Admin)
@@ -35,8 +38,9 @@ new CustomCommandBuilder()
       return CustomCommandBuilder.success();
     }
     return CustomCommandBuilder.failure("Target player not found.");
-  })
-  .register();
+  });
+
+CustomCommandManager.register(setSpectatingCommand);
 
 registerPlayerFormCommand({
   name: "spectating",

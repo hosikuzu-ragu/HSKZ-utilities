@@ -1,5 +1,8 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { structureListForm } from "./form.ts";
 import { StructureListManager } from "./manager.ts";
@@ -7,7 +10,7 @@ import type { StructureSource } from "./types.ts";
 
 const CHAT_PAGE_SIZE = 20;
 
-new CustomCommandBuilder()
+const structureListCommand = new CustomCommandBuilder()
   .setName("structurelist")
   .setDescription("List, inspect, place, or delete structures")
   .setPermissionLevel(CommandPermissionLevel.Admin)
@@ -74,5 +77,6 @@ new CustomCommandBuilder()
     });
 
     return CustomCommandBuilder.success();
-  })
-  .register();
+  });
+
+CustomCommandManager.register(structureListCommand);

@@ -1,10 +1,13 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { infoBarForm } from "./form.ts";
 import { InfoBarStorage } from "./storage.ts";
 
-new CustomCommandBuilder()
+const infoBarCommand = new CustomCommandBuilder()
   .setName("infobar")
   .setDescription("Configure action bar info display")
   .setPermissionLevel(CommandPermissionLevel.Any)
@@ -41,5 +44,6 @@ new CustomCommandBuilder()
       void infoBarForm(player);
     });
     return CustomCommandBuilder.success();
-  })
-  .register();
+  });
+
+CustomCommandManager.register(infoBarCommand);

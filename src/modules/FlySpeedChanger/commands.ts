@@ -1,9 +1,12 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { clampFlySpeed, setFlySpeed } from "./storage.ts";
 import { flySpeedForm } from "./form.ts";
 
-new CustomCommandBuilder()
+const flySpeedCommand = new CustomCommandBuilder()
   .setName("flyspeed")
   .setDescription("Open fly speed menu or set speed directly")
   .setPermissionLevel(CommandPermissionLevel.Any)
@@ -30,5 +33,6 @@ new CustomCommandBuilder()
     return CustomCommandBuilder.success(
       `Fly speed set to ${clamped || "default"}.`,
     );
-  })
-  .register();
+  });
+
+CustomCommandManager.register(flySpeedCommand);

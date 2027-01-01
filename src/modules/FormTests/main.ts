@@ -1,5 +1,8 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { showTestCustomForm } from "./ddui/customForm.ts";
 import { showTestMessageBox } from "./ddui/messageBox.ts";
 import { showTestActionFormData } from "./oldui/actionFormData.ts";
@@ -14,17 +17,19 @@ const testForms = {
   messageBox: showTestMessageBox,
 };
 
-new CustomCommandBuilder()
-  .setName("test")
-  .setDescription("none")
-  .setPermissionLevel(CommandPermissionLevel.Admin)
-  .enum("formkind", Object.keys(testForms))
-  .handler((origin, formkind) => {
-    if (origin.sourceEntity instanceof Player) {
-      const player = origin.sourceEntity;
-      system.run(() => {
-        testForms[formkind as keyof typeof testForms](player);
-      });
-    }
-  })
-  .register();
+CustomCommandManager.register(
+  new CustomCommandBuilder()
+    .setName("test")
+    .setDescription("none")
+    .setPermissionLevel(CommandPermissionLevel.Admin)
+    .enum("formkind", Object.keys(testForms))
+    .handler((origin, formkind) => {
+      if (origin.sourceEntity instanceof Player) {
+        const player = origin.sourceEntity;
+        system.run(() => {
+          testForms[formkind as keyof typeof testForms](player);
+        });
+      }
+      return undefined;
+    }),
+);

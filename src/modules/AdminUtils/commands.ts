@@ -8,7 +8,10 @@ import {
   world,
 } from "@minecraft/server";
 import type { Vector3 } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 
 const MIN_GIVE_AMOUNT = 1;
@@ -27,7 +30,7 @@ function isVector3(value: unknown): value is Vector3 {
   );
 }
 
-new CustomCommandBuilder()
+const dimtpCommand = new CustomCommandBuilder()
   .setName("dimtp")
   .setDescription("Teleport entities to coordinates in a specified dimension")
   .setPermissionLevel(CommandPermissionLevel.Admin)
@@ -91,10 +94,9 @@ new CustomCommandBuilder()
     });
 
     return CustomCommandBuilder.success();
-  })
-  .register();
+  });
 
-new CustomCommandBuilder()
+const giveidCommand = new CustomCommandBuilder()
   .setName("giveid")
   .setDescription("Give an item by string ID to target players")
   .setPermissionLevel(CommandPermissionLevel.Admin)
@@ -171,5 +173,6 @@ new CustomCommandBuilder()
     });
 
     return CustomCommandBuilder.success();
-  })
-  .register();
+  });
+
+CustomCommandManager.registerAll(dimtpCommand, giveidCommand);

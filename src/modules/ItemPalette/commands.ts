@@ -1,9 +1,12 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { openPaletteBrowser } from "./container.ts";
 import { itemPaletteForm } from "./form.ts";
 
-new CustomCommandBuilder()
+const paletteCommand = new CustomCommandBuilder()
   .setName("palette")
   .setDescription("Open item palette virtual container or manager")
   .setPermissionLevel(CommandPermissionLevel.Any)
@@ -32,5 +35,6 @@ new CustomCommandBuilder()
       void openPaletteBrowser(player, name);
     });
     return CustomCommandBuilder.success();
-  })
-  .register();
+  });
+
+CustomCommandManager.register(paletteCommand);

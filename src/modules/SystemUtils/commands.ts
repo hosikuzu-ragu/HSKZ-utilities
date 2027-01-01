@@ -1,10 +1,13 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { getTPS } from "../../shared/utils/TPS/index.ts";
 import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { getStandardFormattedDate } from "../../shared/utils/Time/index.ts";
 
-new CustomCommandBuilder()
+const currentTickCommand = new CustomCommandBuilder()
   .setName("currenttick")
   .setDescription("Show current world tick")
   .setPermissionLevel(CommandPermissionLevel.Admin)
@@ -18,10 +21,9 @@ new CustomCommandBuilder()
       messageBuilder(`Current tick: ${system.currentTick}`, "SystemUtils"),
     );
     return CustomCommandBuilder.success();
-  })
-  .register();
+  });
 
-new CustomCommandBuilder()
+const tpsCommand = new CustomCommandBuilder()
   .setName("tps")
   .setDescription("Show current TPS")
   .setPermissionLevel(CommandPermissionLevel.Admin)
@@ -35,10 +37,9 @@ new CustomCommandBuilder()
       messageBuilder(`TPS: ${getTPS().toFixed(2)}`, "SystemUtils"),
     );
     return CustomCommandBuilder.success();
-  })
-  .register();
+  });
 
-new CustomCommandBuilder()
+const nowCommand = new CustomCommandBuilder()
   .setName("now")
   .setDescription("Show current JST time")
   .setPermissionLevel(CommandPermissionLevel.Any)
@@ -52,5 +53,6 @@ new CustomCommandBuilder()
       messageBuilder(`Current JST: ${getStandardFormattedDate()}`, "SystemUtils"),
     );
     return CustomCommandBuilder.success();
-  })
-  .register();
+  });
+
+CustomCommandManager.registerAll(currentTickCommand, tpsCommand, nowCommand);

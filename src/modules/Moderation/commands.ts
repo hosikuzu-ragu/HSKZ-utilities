@@ -1,5 +1,8 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { Logger, messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { DEFAULT_BAN_REASON } from "./config.ts";
 import { moderationForm } from "./form.ts";
@@ -16,7 +19,7 @@ function sendFeedback(sender: Player | undefined, text: string): void {
   }
 }
 
-new CustomCommandBuilder()
+const moderationCommand = new CustomCommandBuilder()
   .setName("moderation")
   .setDescription("Manage player bans")
   .setPermissionLevel(CommandPermissionLevel.Admin)
@@ -111,5 +114,6 @@ new CustomCommandBuilder()
     }
 
     return CustomCommandBuilder.failure(`Unknown action: ${action}`);
-  })
-  .register();
+  });
+
+CustomCommandManager.register(moderationCommand);

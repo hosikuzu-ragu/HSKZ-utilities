@@ -1,5 +1,8 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import {
   DEFAULT_AMPLIFIER,
   EFFECT_IDS,
@@ -13,7 +16,7 @@ import { EffectManager } from "./manager.ts";
 import { EffectStorage } from "./storage.ts";
 import type { EffectSetting } from "./types.ts";
 
-new CustomCommandBuilder()
+const effectManagerCommand = new CustomCommandBuilder()
   .setName("effectmanager")
   .setDescription("Manage persistent player effects")
   .setPermissionLevel(CommandPermissionLevel.Any)
@@ -67,5 +70,6 @@ new CustomCommandBuilder()
     return CustomCommandBuilder.success(
       `${effectId}: enable=${nextSetting.enable}, amplifier=${nextSetting.amplifier}`,
     );
-  })
-  .register();
+  });
+
+CustomCommandManager.register(effectManagerCommand);

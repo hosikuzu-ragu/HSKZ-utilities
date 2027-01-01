@@ -12,7 +12,10 @@ import type {
   PlayerInteractWithBlockBeforeEvent,
   PlayerSwingStartAfterEvent,
 } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { eventManager } from "../../shared/core/EventManager/beta.ts";
 import type { CustomItemPermissionLevel } from "./types.ts";
 
@@ -90,22 +93,23 @@ class CustomItemBuilder {
   register(): void {
     if (this.#registered) return;
 
-    new CustomCommandBuilder()
-      .setName(`customitem.${this.name}`)
-      .setDescription(`give ${this.name}`)
-      .setPermissionLevel(this.permissionLevel)
-      .handler((origin) => {
-        if (!(origin.sourceEntity instanceof Player)) {
-          return CustomCommandBuilder.failure("This command can only be executed by a player.");
-        }
-        const player = origin.sourceEntity;
-        system.run(() => {
-          if (!player.isValid) return;
-          this.give(player);
-        });
-        return CustomCommandBuilder.success();
-      })
-      .register();
+    CustomCommandManager.register(
+      new CustomCommandBuilder()
+        .setName(`customitem.${this.name}`)
+        .setDescription(`give ${this.name}`)
+        .setPermissionLevel(this.permissionLevel)
+        .handler((origin) => {
+          if (!(origin.sourceEntity instanceof Player)) {
+            return CustomCommandBuilder.failure("This command can only be executed by a player.");
+          }
+          const player = origin.sourceEntity;
+          system.run(() => {
+            if (!player.isValid) return;
+            this.give(player);
+          });
+          return CustomCommandBuilder.success();
+        }),
+    );
 
     this.eventLoaders.forEach((l) => l());
     CustomItemBuilder.#registry.push(this);

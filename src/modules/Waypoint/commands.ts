@@ -1,12 +1,15 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import {
+  CustomCommandBuilder,
+  CustomCommandManager,
+} from "../../shared/core/CustomCommandManager/index.ts";
 import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { CHAT_PAGE_SIZE, formatDimensionShort } from "./config.ts";
 import { waypointForm } from "./form.ts";
 import { WaypointManager } from "./manager.ts";
 import type { WaypointPermission } from "./types.ts";
 
-new CustomCommandBuilder()
+const waypointCommand = new CustomCommandBuilder()
   .setName("waypoint")
   .setDescription("Manage global waypoints and folders")
   .setPermissionLevel(CommandPermissionLevel.Any)
@@ -263,5 +266,6 @@ new CustomCommandBuilder()
     }
 
     return CustomCommandBuilder.failure(`Unknown action: ${action}`);
-  })
-  .register();
+  });
+
+CustomCommandManager.register(waypointCommand);
