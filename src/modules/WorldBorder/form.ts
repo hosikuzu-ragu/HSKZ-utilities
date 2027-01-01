@@ -1,4 +1,3 @@
-import { CommandPermissionLevel } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import {
   CustomForm,
@@ -7,7 +6,7 @@ import {
   ObservableString,
 } from "@minecraft/server-ui";
 import type { DropdownItemData } from "@minecraft/server-ui";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import {
   addTwoButtonRow,
   indentLabel,
@@ -150,11 +149,4 @@ export const worldBorderForm = async (player: Player): Promise<void> => {
   );
 };
 
-mainFormManager.register({
-  title: "World Border",
-  requiredPermissionLevel: CommandPermissionLevel.Admin,
-  callback: worldBorderForm,
-  active: true,
-  category: "admin",
-  order: 50,
-});
+registerManifestMainForm("WorldBorder.main", worldBorderForm);

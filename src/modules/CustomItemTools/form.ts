@@ -9,7 +9,7 @@ import {
   showCustomForm,
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 
 const PAGE_SIZE = 10;
@@ -75,11 +75,4 @@ export const customItemToolsForm = async (player: Player): Promise<void> => {
   }
 };
 
-mainFormManager.register({
-  title: "Custom Items",
-  requiredPermissionLevel: CommandPermissionLevel.Any,
-  callback: customItemToolsForm,
-  active: true,
-  category: "tools",
-  order: 10,
-});
+registerManifestMainForm("CustomItemTools.items", customItemToolsForm);

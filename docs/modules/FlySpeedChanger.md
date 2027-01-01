@@ -8,7 +8,7 @@
 
 - プレイヤーの飛行状態（`player.isFlying`）と移動・ジャンプ・スニーク入力に応じて `player.applyImpulse()` を毎 tick 適用し、標準より高速な飛行移動を実現します。
 - **MainForm 登録**: カテゴリ `general` / タイトル `Fly Speed` / `order: 30` / 必要権限 `CommandPermissionLevel.Any`
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/FlySpeedChanger/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

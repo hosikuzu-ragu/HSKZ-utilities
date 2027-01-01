@@ -8,7 +8,7 @@
 
 - `CustomItemBuilder` を使ってカスタムアイテムを自己登録し、各アイテムに `/hkutilv2:customitem.<name>` コマンドを自動生成します。
 - **MainForm 登録**: カテゴリ `tools` / タイトル `Custom Items` / `order: 10` / 必要権限 `CommandPermissionLevel.Any`（各アイテムの表示・付与は個別の `permissionLevel` でフィルタ）
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/CustomItemTools/main.ts";` をコメントアウトし、再ビルドします（個別ツールのみ無効化する場合は [src/modules/CustomItemTools/main.ts](../../src/modules/CustomItemTools/main.ts) の該当 import をコメントアウト）。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します（個別ツールのみ無効化する場合は [src/modules/CustomItemTools/main.ts](../../src/modules/CustomItemTools/main.ts) の該当 import をコメントアウトし、コマンド一覧と整合させてください）。
 
 ## コマンド
 

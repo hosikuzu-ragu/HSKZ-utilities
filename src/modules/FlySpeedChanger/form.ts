@@ -1,4 +1,3 @@
-import { CommandPermissionLevel } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import { CustomForm, ObservableNumber } from "@minecraft/server-ui";
 import {
@@ -6,7 +5,7 @@ import {
   indentLabel,
   showCustomForm,
 } from "../../utils/FormUI/main.ts";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { getFlySpeed, setFlySpeed } from "./storage.ts";
 
@@ -49,11 +48,4 @@ export const flySpeedForm = async (player: Player): Promise<void> => {
   }
 };
 
-mainFormManager.register({
-  title: "Fly Speed",
-  requiredPermissionLevel: CommandPermissionLevel.Any,
-  callback: flySpeedForm,
-  active: true,
-  category: "general",
-  order: 30,
-});
+registerManifestMainForm("FlySpeedChanger.main", flySpeedForm);

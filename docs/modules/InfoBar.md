@@ -9,7 +9,7 @@
 - プレイヤーごとに表示項目の ON/OFF と詳細表示モード（小数点付き座標/向き、完全なアイテム/ブロック ID）を設定できます。
 - 共有コアの `ActionBarManager` にプロバイダ（`id: "infobar"`, `priority: 10`）として登録されるため、`Timer` などの高優先度表示と競合せずに切り替わります。
 - **MainForm 登録**: カテゴリ `general` / タイトル `Info Bar` / `order: 40` / 必要権限 `CommandPermissionLevel.Any`
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/InfoBar/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

@@ -8,7 +8,7 @@
 
 - 読み込み時に `Logger.info("loaded")` を出力し、各種システム・ワールドイベントを購読してログ記録および `world.sendMessage()` で通知します（`startup` のみログ出力のみ）。
 - **MainForm 登録**: 未登録
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/SystemNotice/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

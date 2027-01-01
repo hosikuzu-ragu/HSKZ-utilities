@@ -1,6 +1,5 @@
-import { CommandPermissionLevel } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import { waitNextFormTick } from "../../utils/FormUI/main.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { formatDimensionShort } from "./config.ts";
@@ -281,20 +280,6 @@ export const waypointForm = async (
   }
 };
 
-mainFormManager.register({
-  title: "Waypoints",
-  requiredPermissionLevel: CommandPermissionLevel.Any,
-  callback: (player) => waypointForm(player, null, "browse"),
-  active: true,
-  category: "general",
-  order: 10,
-});
+registerManifestMainForm("Waypoint.browse", (player) => waypointForm(player, null, "browse"));
 
-mainFormManager.register({
-  title: "Waypoints Editor",
-  requiredPermissionLevel: CommandPermissionLevel.Admin,
-  callback: (player) => waypointForm(player, null, "editor"),
-  active: true,
-  category: "admin",
-  order: 10,
-});
+registerManifestMainForm("Waypoint.editor", (player) => waypointForm(player, null, "editor"));

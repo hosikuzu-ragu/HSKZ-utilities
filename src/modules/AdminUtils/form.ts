@@ -1,8 +1,8 @@
-import { CommandPermissionLevel, system, world } from "@minecraft/server";
+import { system, world } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import { collectPluginStats, collectRuntimeStats } from "@minecraft/debug-utilities";
 import { CustomForm } from "@minecraft/server-ui";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import {
   invalidatePlayerDpCaches,
   invalidateWorldDpCaches,
@@ -278,11 +278,4 @@ export const adminDiagnosticsForm = async (player: Player): Promise<void> => {
   }
 };
 
-mainFormManager.register({
-  title: "Admin Diagnostics",
-  requiredPermissionLevel: CommandPermissionLevel.Admin,
-  callback: adminDiagnosticsForm,
-  active: true,
-  category: "admin",
-  order: 70,
-});
+registerManifestMainForm("AdminUtils.diagnostics", adminDiagnosticsForm);

@@ -1,5 +1,4 @@
 import {
-  CommandPermissionLevel,
   StructureMirrorAxis,
   StructureRotation,
 } from "@minecraft/server";
@@ -21,7 +20,7 @@ import {
   showCustomForm,
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { StructureListManager } from "./manager.ts";
 import type { StructureEntry, StructureSource } from "./types.ts";
@@ -321,11 +320,4 @@ export const structureListForm = async (
   }
 };
 
-mainFormManager.register({
-  title: "Structure List",
-  requiredPermissionLevel: CommandPermissionLevel.Admin,
-  callback: (player) => structureListForm(player),
-  active: true,
-  category: "admin",
-  order: 20,
-});
+registerManifestMainForm("StructureList.main", (player) => structureListForm(player));

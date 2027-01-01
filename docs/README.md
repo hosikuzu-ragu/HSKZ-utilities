@@ -6,7 +6,7 @@ Minecraft Bedrock 用ビヘイビアパック **HSKZ-utilities**（beta ライ�
 
 - **コマンド名前空間**: `hkutilv2`（[src/globalConfig/globalConfig.ts](../src/globalConfig/globalConfig.ts) の `NAME_SPACE`）
 - **ログ／チャットプレフィックス**: `§eHKUTIL §8|§r`（同 `LOG_PREFIX`）
-- **エントリポイント**: [src/main.ts](../src/main.ts)（各モジュールを import するだけで自己登録）
+- **エントリポイント**: [src/main.ts](../src/main.ts)（モジュール読み込みは [src/modules/index.ts](../src/modules/index.ts)、一覧定義は [src/modules/manifest.ts](../src/modules/manifest.ts) に集約）
 
 ---
 
@@ -34,8 +34,9 @@ Minecraft Bedrock 用ビヘイビアパック **HSKZ-utilities**（beta ライ�
 
 ## モジュール一覧
 
-`src/modules/` にある全 18 モジュールの一覧です。
+`src/modules/` にある全 18 モジュールの一覧です（[src/modules/manifest.ts](../src/modules/manifest.ts) から `npm run docs:sync` で自動生成）。
 
+<!-- BEGIN:MODULE_TABLE -->
 | モジュール | 概要 | MainForm | 主なコマンド | DP |
 | :--- | :--- | :--- | :--- | :--- |
 | [AdminUtils](./modules/AdminUtils.md) | 診断フォーム・DP 管理・ディメンション TP・ID 指定アイテム付与 | `admin` (70) | `/hkutilv2:dimtp`, `/hkutilv2:giveid` | 参照・削除のみ |
@@ -56,6 +57,7 @@ Minecraft Bedrock 用ビヘイビアパック **HSKZ-utilities**（beta ライ�
 | [TPSCaution](./modules/TPSCaution.md) | 継続的な TPS 低下の警告・回復通知 | 未登録 | なし | なし |
 | [Waypoint](./modules/Waypoint.md) | フォルダ階層・権限付きグローバルウェイポイント | `general` (10) / `admin` (10) | `/hkutilv2:waypoint` | World / Player |
 | [WorldBorder](./modules/WorldBorder.md) | 円形／正方形ワールドボーダー（騎乗抜け対策付き） | `admin` (50) | `/hkutilv2:worldborder` | World |
+<!-- END:MODULE_TABLE -->
 
 ---
 
@@ -123,13 +125,13 @@ Minecraft Bedrock 用ビヘイビアパック **HSKZ-utilities**（beta ライ�
 
 ## モジュールの有効化・無効化
 
-各モジュールは自己登録型のため、[src/main.ts](../src/main.ts) の該当 `import "./modules/<ModuleName>/main.ts";` をコメントアウトするだけで無効化できます。
+モジュール一覧は [src/modules/manifest.ts](../src/modules/manifest.ts)、読み込みは [src/modules/index.ts](../src/modules/index.ts) で一元管理しており、CI（`npm run check:docs`）で両者と `docs/README.md` のモジュール表・MainForm 紐付けの一致を検証します。
 
-```ts
-// 例: FormTests を無効化する
-// import "./modules/FormTests/main.ts";
-```
+モジュールを無効化（取り外し）する場合は、`src/modules/index.ts` のコメントアウトではなく、次の手順に統一してください。
 
-変更後は `npm run build` を実行して `scripts/main.js` を再生成してください。
+1. [src/modules/manifest.ts](../src/modules/manifest.ts) の `MODULE_MANIFEST` から該当エントリを削除する
+2. [src/modules/index.ts](../src/modules/index.ts) から該当モジュールの `import` を削除する
+3. `npm run docs:sync` で `docs/README.md` のモジュール表を再生成する
+4. `npm run check` / `npm run check:docs` / `npm run build` を実行する
 
-> **注記**: `ActionBarManager` は `InfoBar`（優先度 `10`）と `Timer`（優先度 `50`）で共有しています。`InfoBar` を無効化した場合、`ActionBarManager.addMuteItem()` による `wooden_axe` / `mc:debug_stick` 保持時のミュートも登録されなくなります。
+> **注記**: モジュールディレクトリ（`src/modules/<Name>/`）を残したまま無効化すると `docs/modules/<Name>.md` の孤立チェックと合わせて CI の整合性チェックに引っかかるため、完全に取り除く場合はディレクトリと個別ドキュメントも削除してください。また、`ActionBarManager` は `InfoBar`（優先度 `10`）と `Timer`（優先度 `50`）で共有しています。`InfoBar` を外した場合、`ActionBarManager.addMuteItem()` による `wooden_axe` / `mc:debug_stick` 保持時のミュートも登録されなくなります。

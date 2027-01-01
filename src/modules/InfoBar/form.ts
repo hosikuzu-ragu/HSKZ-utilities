@@ -1,7 +1,6 @@
-import { CommandPermissionLevel } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import { CustomForm, ObservableBoolean } from "@minecraft/server-ui";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import { addTwoButtonRow, showCustomForm } from "../../utils/FormUI/main.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { InfoBarStorage } from "./storage.ts";
@@ -107,11 +106,4 @@ export const infoBarForm = async (player: Player): Promise<void> => {
   );
 };
 
-mainFormManager.register({
-  title: "Info Bar",
-  requiredPermissionLevel: CommandPermissionLevel.Any,
-  callback: infoBarForm,
-  active: true,
-  category: "general",
-  order: 40,
-});
+registerManifestMainForm("InfoBar.main", infoBarForm);

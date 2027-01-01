@@ -1,4 +1,4 @@
-import { CommandPermissionLevel, type Player } from "@minecraft/server";
+import type { Player } from "@minecraft/server";
 import {
   CustomForm,
   ObservableBoolean,
@@ -9,7 +9,7 @@ import {
   showCustomForm,
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import {
   clampAmplifier,
   DEFAULT_AMPLIFIER,
@@ -145,11 +145,4 @@ export const effectManagerForm = async (player: Player): Promise<void> => {
   }
 };
 
-mainFormManager.register({
-  title: "Effect Manager",
-  requiredPermissionLevel: CommandPermissionLevel.Any,
-  callback: effectManagerForm,
-  active: true,
-  category: "general",
-  order: 20,
-});
+registerManifestMainForm("EffectManager.main", effectManagerForm);

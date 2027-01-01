@@ -9,7 +9,7 @@
 - 実時間（`Date.now()`）ベースでカウントダウン／ストップウォッチを計測し、`ActionBarManager`（優先度 `50`）で全プレイヤーのアクションバーへ表示できます。
 - カウントダウン終了時はチャット通知と全プレイヤーへのタイトル表示を行います。
 - **MainForm 登録**: カテゴリ `admin` / タイトル `Timer` / `order: 80` / 必要権限 `CommandPermissionLevel.Admin`
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/Timer/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

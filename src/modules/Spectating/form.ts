@@ -1,4 +1,4 @@
-import { CommandPermissionLevel, GameMode, Player, world } from "@minecraft/server";
+import { GameMode, Player, world } from "@minecraft/server";
 import { CustomForm } from "@minecraft/server-ui";
 import {
   addPaginationRow,
@@ -7,7 +7,7 @@ import {
   showCustomForm,
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import { SpectatingManager } from "./manager.ts";
 
 const PAGE_SIZE = 10;
@@ -90,11 +90,4 @@ export const spectatingForm = async (player: Player): Promise<void> => {
   }
 };
 
-mainFormManager.register({
-  title: "Spectating",
-  requiredPermissionLevel: CommandPermissionLevel.Admin,
-  callback: spectatingForm,
-  active: true,
-  category: "admin",
-  order: 30,
-});
+registerManifestMainForm("Spectating.main", spectatingForm);

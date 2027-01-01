@@ -9,7 +9,7 @@
 - サーバー状態の簡易確認、World / 自身の DynamicProperty（DP）の一覧表示・個別削除・全消去、`@minecraft/debug-utilities` を用いたランタイム / プラグイン統計の出力を行います。
 - `/hkutilv2:dimtp`（ディメンション指定 TP）と `/hkutilv2:giveid`（文字列 ID 指定アイテム付与）を提供します。
 - **MainForm 登録**: カテゴリ `admin` / タイトル `Admin Diagnostics` / `order: 70` / 必要権限 `CommandPermissionLevel.Admin`
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/AdminUtils/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します（詳細は [docs/README.md](../README.md#モジュールの有効化無効化)）。
 
 ## コマンド
 

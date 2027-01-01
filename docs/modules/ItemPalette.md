@@ -9,7 +9,7 @@
 - 54 スロット（6×9）の仮想コンテナで、上 5 行（45 スロット）からアイテムを無限に取り出せ、最下行（スロット 45〜53）でタブ切り替え・ページ送り・管理画面遷移ができます。
 - 組み込みパレット（カスタムアイテム自動収集・レッドストーン・管理者/技術・建築）に加え、World 共有の `Global` パレットとプレイヤー専用の `Personal` パレットを自由に作成・編集（45 スロットのチェスト形式）できます。
 - **MainForm 登録**: カテゴリ `tools` / タイトル `Item Palette` / `order: 20` / 必要権限 `CommandPermissionLevel.Any`（コールバックはブラウザを直接開く）
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/ItemPalette/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

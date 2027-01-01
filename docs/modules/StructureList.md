@@ -9,7 +9,7 @@
 - `world.structureManager` を通じて `world` / `pack` / `all` のストラクチャーをキーワード検索・ページネーション付きで確認できます。
 - 詳細画面から座標・回転・反転・ブロック/エンティティ含有・Integrity を指定して配置でき、`world` ソースの場合は削除も可能です。
 - **MainForm 登録**: カテゴリ `admin` / タイトル `Structure List` / `order: 20` / 必要権限 `CommandPermissionLevel.Admin`
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/StructureList/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

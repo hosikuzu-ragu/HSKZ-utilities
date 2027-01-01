@@ -8,7 +8,7 @@
 
 - 選択したエフェクトをほぼ無期限（`20_000_000` ticks、パーティクル非表示）で付与し、リスポーン・再参加時（`playerSpawn`）にも設定を自動適用します。
 - **MainForm 登録**: カテゴリ `general` / タイトル `Effect Manager` / `order: 20` / 必要権限 `CommandPermissionLevel.Any`
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/EffectManager/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

@@ -11,7 +11,7 @@
 - **MainForm 登録**:
   - カテゴリ `general` / タイトル `Waypoints` / `order: 10` / 必要権限 `CommandPermissionLevel.Any`（`browse` モード）
   - カテゴリ `admin` / タイトル `Waypoints Editor` / `order: 10` / 必要権限 `CommandPermissionLevel.Admin`（`editor` モード）
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/Waypoint/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

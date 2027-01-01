@@ -8,7 +8,7 @@
 
 - 対象プレイヤーの頭部位置を中心に、自身の視線方向を保ったまま距離（ズーム `1.0`～`20.0`、初期値 `5.0`）を調整して観戦できます。
 - **MainForm 登録**: カテゴリ `admin` / タイトル `Spectating` / `order: 30` / 必要権限 `CommandPermissionLevel.Admin`
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/Spectating/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

@@ -9,7 +9,7 @@
 - 中心座標 `(centerX, centerZ)` と半径 `radius` を基準にボーダー外への逸脱を検知します。
 - 境界超過が `hardMargin` 以下なら警告タイトル＋押し戻し、超過時は内側（`radius - 3`）へ強制テレポートします。
 - **MainForm 登録**: カテゴリ `admin` / タイトル `World Border` / `order: 50` / 必要権限 `CommandPermissionLevel.Admin`
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/WorldBorder/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

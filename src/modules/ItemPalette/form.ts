@@ -1,5 +1,4 @@
 import {
-  CommandPermissionLevel,
   EntityComponentTypes,
   EquipmentSlot,
 } from "@minecraft/server";
@@ -10,7 +9,7 @@ import {
   ObservableString,
 } from "@minecraft/server-ui";
 import type { DropdownItemData } from "@minecraft/server-ui";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import {
   addTwoButtonRow,
   confirmDialog,
@@ -344,11 +343,4 @@ export const itemPaletteForm = async (player: Player): Promise<void> => {
 
 setOpenManageHandler(itemPaletteForm);
 
-mainFormManager.register({
-  title: "Item Palette",
-  requiredPermissionLevel: CommandPermissionLevel.Any,
-  callback: (player) => openPaletteBrowser(player),
-  active: true,
-  category: "tools",
-  order: 20,
-});
+registerManifestMainForm("ItemPalette.browser", (player) => openPaletteBrowser(player));

@@ -1,7 +1,7 @@
 import { CommandPermissionLevel, world } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import { CustomForm, ObservableString } from "@minecraft/server-ui";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import {
   addPaginationRow,
   addTwoButtonRow,
@@ -301,11 +301,4 @@ export const moderationForm = async (player: Player): Promise<void> => {
   }
 };
 
-mainFormManager.register({
-  title: "Moderation",
-  requiredPermissionLevel: CommandPermissionLevel.Admin,
-  callback: moderationForm,
-  active: true,
-  category: "admin",
-  order: 60,
-});
+registerManifestMainForm("Moderation.main", moderationForm);

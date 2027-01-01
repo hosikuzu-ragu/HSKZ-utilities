@@ -8,7 +8,7 @@
 
 - ワールド内の破壊・妨害要因を抑止するためのルールを World DP に保存し、イベントフックと定期ループで強制します。
 - **MainForm 登録**: カテゴリ `admin` / タイトル `Restriction` / `order: 40` / 必要権限 `CommandPermissionLevel.Admin`
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/Restriction/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

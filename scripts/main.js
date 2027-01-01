@@ -986,12 +986,14 @@ function registerPlayerFormCommand(options) {
 }
 
 // src/modules/Restriction/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel4 } from "@minecraft/server";
 import {
   CustomForm as CustomForm3,
   ObservableBoolean,
   ObservableNumber
 } from "@minecraft/server-ui";
+
+// src/modules/registerMainForm.ts
+import { CommandPermissionLevel as CommandPermissionLevel4 } from "@minecraft/server";
 
 // src/core/MainForm/main.ts
 import { CommandPermissionLevel as CommandPermissionLevel3, ItemStack as ItemStack2, system as system9 } from "@minecraft/server";
@@ -4895,6 +4897,272 @@ new CustomItemBuilder("mainMenu", () => new ItemStack2(MinecraftItemTypes.Book))
   });
 }).register();
 
+// src/modules/manifest.ts
+var MODULE_MANIFEST = [
+  {
+    id: "AdminUtils",
+    summary: "\u8A3A\u65AD\u30D5\u30A9\u30FC\u30E0\u30FBDP \u7BA1\u7406\u30FB\u30C7\u30A3\u30E1\u30F3\u30B7\u30E7\u30F3 TP\u30FBID \u6307\u5B9A\u30A2\u30A4\u30C6\u30E0\u4ED8\u4E0E",
+    mainForm: [
+      {
+        key: "AdminUtils.diagnostics",
+        title: "Admin Diagnostics",
+        category: "admin",
+        order: 70,
+        permission: "Admin"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:dimtp`, `/hkutilv2:giveid`",
+    dpSummary: "\u53C2\u7167\u30FB\u524A\u9664\u306E\u307F"
+  },
+  {
+    id: "CustomItemTools",
+    summary: "\u5EFA\u7BC9\u30FB\u8ABF\u67FB\u30FB\u7DE8\u96C6\u30FB\u79FB\u52D5\u7528\u30AB\u30B9\u30BF\u30E0\u30A2\u30A4\u30C6\u30E0 11 \u7A2E\u3068\u53D6\u5F97\u30D5\u30A9\u30FC\u30E0",
+    mainForm: [
+      {
+        key: "CustomItemTools.items",
+        title: "Custom Items",
+        category: "tools",
+        order: 10,
+        permission: "Any"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:customitem.<name>`",
+    dpSummary: "\u306A\u3057"
+  },
+  {
+    id: "EffectManager",
+    summary: "\u30D7\u30EC\u30A4\u30E4\u30FC\u5225\u306E\u6C38\u7D9A\u30A8\u30D5\u30A7\u30AF\u30C8\u7BA1\u7406\uFF08amplifier 0\u301C255\uFF09",
+    mainForm: [
+      {
+        key: "EffectManager.main",
+        title: "Effect Manager",
+        category: "general",
+        order: 20,
+        permission: "Any"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:effectmanager`",
+    dpSummary: "Player"
+  },
+  {
+    id: "FlySpeedChanger",
+    summary: "\u98DB\u884C\u79FB\u52D5\u901F\u5EA6\u306E\u30AB\u30B9\u30BF\u30DE\u30A4\u30BA\uFF080\u301C16 \u6BB5\u968E\uFF09",
+    mainForm: [
+      {
+        key: "FlySpeedChanger.main",
+        title: "Fly Speed",
+        category: "general",
+        order: 30,
+        permission: "Any"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:flyspeed`",
+    dpSummary: "Player"
+  },
+  {
+    id: "FormTests",
+    summary: "\u958B\u767A\u30FB\u691C\u8A3C\u7528\u306E\u65E7 UI / beta DDUI \u30C6\u30B9\u30C8\u30D5\u30A9\u30FC\u30E0\u96C6",
+    mainForm: [],
+    commandsSummary: "`/hkutilv2:test`",
+    dpSummary: "\u306A\u3057"
+  },
+  {
+    id: "InfoBar",
+    summary: "\u5EA7\u6A19\u30FB\u5411\u304D\u30FB\u30C1\u30E3\u30F3\u30AF\u30FBTPS\u30FB\u6642\u523B\u7B49\u306E\u30A2\u30AF\u30B7\u30E7\u30F3\u30D0\u30FC\u8868\u793A",
+    mainForm: [
+      {
+        key: "InfoBar.main",
+        title: "Info Bar",
+        category: "general",
+        order: 40,
+        permission: "Any"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:infobar`",
+    dpSummary: "Player"
+  },
+  {
+    id: "ItemPalette",
+    summary: "`VirtualContainer` \u30BF\u30D6\u5F0F\u30A2\u30A4\u30C6\u30E0\u30D1\u30EC\u30C3\u30C8\u3068\u7DE8\u96C6\u6A5F\u80FD",
+    mainForm: [
+      {
+        key: "ItemPalette.browser",
+        title: "Item Palette",
+        category: "tools",
+        order: 20,
+        permission: "Any"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:palette`",
+    dpSummary: "World / Player"
+  },
+  {
+    id: "Moderation",
+    summary: "ID / \u30AA\u30D5\u30E9\u30A4\u30F3\u540D\u524D\u6307\u5B9A BAN \u7BA1\u7406\u3068\u53C2\u52A0\u6642\u81EA\u52D5\u30AD\u30C3\u30AF",
+    mainForm: [
+      {
+        key: "Moderation.main",
+        title: "Moderation",
+        category: "admin",
+        order: 60,
+        permission: "Admin"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:moderation`",
+    dpSummary: "World"
+  },
+  {
+    id: "Restriction",
+    summary: "\u7206\u767A\u30FB\u5929\u5019\u30FB\u5371\u967A\u7269\u30FB\u900F\u660E\u5316\u30FB\u30B9\u30DA\u30AF\u30C6\u30A4\u30BF\u30FC\u53EF\u8996\u5316\u306E\u5236\u9650",
+    mainForm: [
+      {
+        key: "Restriction.main",
+        title: "Restriction",
+        category: "admin",
+        order: 40,
+        permission: "Admin"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:restriction`",
+    dpSummary: "World"
+  },
+  {
+    id: "Spectating",
+    summary: "\u5BFE\u8C61\u30D7\u30EC\u30A4\u30E4\u30FC\u3078\u306E\u30D5\u30EA\u30FC\u30AB\u30E1\u30E9\u8FFD\u5F93\u30FB\u30BA\u30FC\u30E0\u89B3\u6226",
+    mainForm: [
+      {
+        key: "Spectating.main",
+        title: "Spectating",
+        category: "admin",
+        order: 30,
+        permission: "Admin"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:setspectating`, `/hkutilv2:spectating`",
+    dpSummary: "\u306A\u3057"
+  },
+  {
+    id: "StructureList",
+    summary: "\u30EF\u30FC\u30EB\u30C9\uFF0F\u30D1\u30C3\u30AF\u306E\u30B9\u30C8\u30E9\u30AF\u30C1\u30E3\u30FC\u4E00\u89A7\u30FB\u8A73\u7D30\u30FB\u914D\u7F6E\u30FB\u524A\u9664",
+    mainForm: [
+      {
+        key: "StructureList.main",
+        title: "Structure List",
+        category: "admin",
+        order: 20,
+        permission: "Admin"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:structurelist`",
+    dpSummary: "\u306A\u3057"
+  },
+  {
+    id: "SystemNotice",
+    summary: "\u8D77\u52D5\u30FB\u53C2\u52A0/\u9000\u51FA\u30FB\u30B2\u30FC\u30E0\u30EB\u30FC\u30EB\u5909\u66F4\u30FB\u505C\u6B62\u7B49\u306E\u81EA\u52D5\u901A\u77E5",
+    mainForm: [],
+    commandsSummary: "\u306A\u3057",
+    dpSummary: "\u306A\u3057"
+  },
+  {
+    id: "SystemUtils",
+    summary: "Tick\u30FBTPS\u30FBJST \u6642\u523B\u306E\u78BA\u8A8D\u30B3\u30DE\u30F3\u30C9\u7FA4",
+    mainForm: [],
+    commandsSummary: "`/hkutilv2:currenttick`, `/hkutilv2:tps`, `/hkutilv2:now`",
+    dpSummary: "\u306A\u3057"
+  },
+  {
+    id: "Timer",
+    summary: "\u5168\u4F53\u5171\u6709\u30AB\u30A6\u30F3\u30C8\u30C0\u30A6\u30F3\u30BF\u30A4\u30DE\u30FC\uFF0F\u30B9\u30C8\u30C3\u30D7\u30A6\u30A9\u30C3\u30C1",
+    mainForm: [
+      {
+        key: "Timer.main",
+        title: "Timer",
+        category: "admin",
+        order: 80,
+        permission: "Admin"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:timer`",
+    dpSummary: "\u306A\u3057"
+  },
+  {
+    id: "TimeSignal",
+    summary: "\u4E00\u5B9A\u9593\u9694\uFF08\u65E2\u5B9A 15 \u5206\uFF09\u306E JST \u6642\u5831\u901A\u77E5",
+    mainForm: [],
+    commandsSummary: "\u306A\u3057",
+    dpSummary: "\u306A\u3057"
+  },
+  {
+    id: "TPSCaution",
+    summary: "\u7D99\u7D9A\u7684\u306A TPS \u4F4E\u4E0B\u306E\u8B66\u544A\u30FB\u56DE\u5FA9\u901A\u77E5",
+    mainForm: [],
+    commandsSummary: "\u306A\u3057",
+    dpSummary: "\u306A\u3057"
+  },
+  {
+    id: "Waypoint",
+    summary: "\u30D5\u30A9\u30EB\u30C0\u968E\u5C64\u30FB\u6A29\u9650\u4ED8\u304D\u30B0\u30ED\u30FC\u30D0\u30EB\u30A6\u30A7\u30A4\u30DD\u30A4\u30F3\u30C8",
+    mainForm: [
+      {
+        key: "Waypoint.browse",
+        title: "Waypoints",
+        category: "general",
+        order: 10,
+        permission: "Any"
+      },
+      {
+        key: "Waypoint.editor",
+        title: "Waypoints Editor",
+        category: "admin",
+        order: 10,
+        permission: "Admin"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:waypoint`",
+    dpSummary: "World / Player"
+  },
+  {
+    id: "WorldBorder",
+    summary: "\u5186\u5F62\uFF0F\u6B63\u65B9\u5F62\u30EF\u30FC\u30EB\u30C9\u30DC\u30FC\u30C0\u30FC\uFF08\u9A0E\u4E57\u629C\u3051\u5BFE\u7B56\u4ED8\u304D\uFF09",
+    mainForm: [
+      {
+        key: "WorldBorder.main",
+        title: "World Border",
+        category: "admin",
+        order: 50,
+        permission: "Admin"
+      }
+    ],
+    commandsSummary: "`/hkutilv2:worldborder`",
+    dpSummary: "World"
+  }
+];
+var MAIN_FORM_META_MAP = new Map(
+  MODULE_MANIFEST.flatMap(
+    (entry) => entry.mainForm.map((meta) => [meta.key, meta])
+  )
+);
+function getMainFormMeta(key) {
+  const meta = MAIN_FORM_META_MAP.get(key);
+  if (!meta) {
+    throw new Error(`[manifest] Unknown MainForm entry key: ${key}`);
+  }
+  return meta;
+}
+
+// src/modules/registerMainForm.ts
+function registerManifestMainForm(key, callback) {
+  const meta = getMainFormMeta(key);
+  return mainFormManager.register({
+    title: meta.title,
+    requiredPermissionLevel: CommandPermissionLevel4[meta.permission],
+    callback,
+    active: true,
+    category: meta.category,
+    order: meta.order
+  });
+}
+
 // node_modules/@hosikuzu/shared/src/utils/DynamicPropertyBuilder/index.ts
 import { Entity, Player as Player6, World as World2 } from "@minecraft/server";
 
@@ -5311,14 +5579,7 @@ var restrictionForm = async (player) => {
     );
   }
 };
-mainFormManager.register({
-  title: "Restriction",
-  requiredPermissionLevel: CommandPermissionLevel4.Admin,
-  callback: restrictionForm,
-  active: true,
-  category: "admin",
-  order: 40
-});
+registerManifestMainForm("Restriction.main", restrictionForm);
 
 // src/modules/Restriction/commands.ts
 registerPlayerFormCommand({
@@ -5531,7 +5792,7 @@ CustomCommandManager.register(
 );
 
 // src/modules/FlySpeedChanger/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel9, Player as Player8, system as system11 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel8, Player as Player8, system as system11 } from "@minecraft/server";
 
 // src/modules/FlySpeedChanger/storage.ts
 var FLY_SPEED_KEY = "FLY_SPEED";
@@ -5572,7 +5833,6 @@ var setFlySpeed = (player, number = void 0) => {
 };
 
 // src/modules/FlySpeedChanger/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel8 } from "@minecraft/server";
 import { CustomForm as CustomForm5, ObservableNumber as ObservableNumber3 } from "@minecraft/server-ui";
 var flySpeedForm = async (player) => {
   if (!player.isValid) return;
@@ -5608,17 +5868,10 @@ var flySpeedForm = async (player) => {
     );
   }
 };
-mainFormManager.register({
-  title: "Fly Speed",
-  requiredPermissionLevel: CommandPermissionLevel8.Any,
-  callback: flySpeedForm,
-  active: true,
-  category: "general",
-  order: 30
-});
+registerManifestMainForm("FlySpeedChanger.main", flySpeedForm);
 
 // src/modules/FlySpeedChanger/commands.ts
-var flySpeedCommand = new CustomCommandBuilder().setName("flyspeed").setDescription("Open fly speed menu or set speed directly").setPermissionLevel(CommandPermissionLevel9.Any).integer("speed", true).handler((origin, flyspeed) => {
+var flySpeedCommand = new CustomCommandBuilder().setName("flyspeed").setDescription("Open fly speed menu or set speed directly").setPermissionLevel(CommandPermissionLevel8.Any).integer("speed", true).handler((origin, flyspeed) => {
   if (!(origin.sourceEntity instanceof Player8)) {
     return CustomCommandBuilder.failure(
       "This command can only be executed by a player."
@@ -6097,10 +6350,10 @@ var loop = () => {
 TaskScheduler.register(loop);
 
 // src/modules/Spectating/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel11, Player as Player11, system as system13 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel9, Player as Player11, system as system13 } from "@minecraft/server";
 
 // src/modules/Spectating/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel10, GameMode as GameMode3, world as world9 } from "@minecraft/server";
+import { GameMode as GameMode3, world as world9 } from "@minecraft/server";
 import { CustomForm as CustomForm6 } from "@minecraft/server-ui";
 
 // src/modules/Spectating/manager.ts
@@ -6235,17 +6488,10 @@ var spectatingForm = async (player) => {
     return;
   }
 };
-mainFormManager.register({
-  title: "Spectating",
-  requiredPermissionLevel: CommandPermissionLevel10.Admin,
-  callback: spectatingForm,
-  active: true,
-  category: "admin",
-  order: 30
-});
+registerManifestMainForm("Spectating.main", spectatingForm);
 
 // src/modules/Spectating/commands.ts
-var setSpectatingCommand = new CustomCommandBuilder().setName("setspectating").setDescription("Lock or unlock spectator camera on a player").setPermissionLevel(CommandPermissionLevel11.Admin).playerSelector("player", true).handler((origin, selectedPlayers) => {
+var setSpectatingCommand = new CustomCommandBuilder().setName("setspectating").setDescription("Lock or unlock spectator camera on a player").setPermissionLevel(CommandPermissionLevel9.Admin).playerSelector("player", true).handler((origin, selectedPlayers) => {
   if (!(origin.sourceEntity instanceof Player11)) {
     return CustomCommandBuilder.failure(
       "This command can only be executed by a player."
@@ -6276,7 +6522,7 @@ CustomCommandManager.register(setSpectatingCommand);
 registerPlayerFormCommand({
   name: "spectating",
   description: "Open spectating menu",
-  permissionLevel: CommandPermissionLevel11.Admin,
+  permissionLevel: CommandPermissionLevel9.Admin,
   openForm: spectatingForm
 });
 
@@ -6367,7 +6613,7 @@ blockStateChecker.register();
 import {
   BlockPermutation,
   BlockStates,
-  CommandPermissionLevel as CommandPermissionLevel12,
+  CommandPermissionLevel as CommandPermissionLevel10,
   ItemStack as ItemStack4,
   system as system14
 } from "@minecraft/server";
@@ -6455,7 +6701,7 @@ var openBlockStateEditor = async (player, block) => {
 var blockStateEditor = new CustomItemBuilder(
   "blockStateEditor",
   () => new ItemStack4(MinecraftItemTypes.BlazeRod)
-).setPermissionLevel(CommandPermissionLevel12.Admin).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+).setPermissionLevel(CommandPermissionLevel10.Admin).addEventHandler("playerInteractWithBlockBefore", (ev) => {
   if (!ev.isFirstEvent) return;
   ev.cancel = true;
   const player = ev.player;
@@ -6657,7 +6903,7 @@ teleporter.register();
 
 // src/modules/CustomItemTools/tools/chainDestruction.ts
 import {
-  CommandPermissionLevel as CommandPermissionLevel13,
+  CommandPermissionLevel as CommandPermissionLevel11,
   EntityComponentTypes as EntityComponentTypes2,
   EquipmentSlot,
   ItemStack as ItemStack7,
@@ -6814,7 +7060,7 @@ var hyperPickaxe = new CustomItemBuilder("hyperPickaxe", () => {
   const itemStack = new ItemStack7(MinecraftItemTypes.NetheritePickaxe);
   itemStack.setLore(["Right-click to stop"]);
   return itemStack;
-}).setPermissionLevel(CommandPermissionLevel13.Admin).addEventHandler("playerBreakBlockAfter", (ev) => {
+}).setPermissionLevel(CommandPermissionLevel11.Admin).addEventHandler("playerBreakBlockAfter", (ev) => {
   chainDestruction(ev, null, hyperPickaxe);
 });
 hyperPickaxe.register();
@@ -7243,7 +7489,7 @@ marker.register();
 import { DebugBox as DebugBox4, debugDrawer as debugDrawer4 } from "@minecraft/debug-utilities";
 import {
   ButtonState as ButtonState5,
-  CommandPermissionLevel as CommandPermissionLevel14,
+  CommandPermissionLevel as CommandPermissionLevel12,
   InputButton as InputButton5,
   ItemStack as ItemStack11,
   StructureSaveMode,
@@ -7378,7 +7624,7 @@ var openStructureSaverForm = async (player) => {
 var structureSaver = new CustomItemBuilder(
   "structureSaver",
   () => new ItemStack11(MinecraftItemTypes.EchoShard)
-).setPermissionLevel(CommandPermissionLevel14.Admin).addEventHandler("playerBreakBlockBefore", (ev) => {
+).setPermissionLevel(CommandPermissionLevel12.Admin).addEventHandler("playerBreakBlockBefore", (ev) => {
   ev.cancel = true;
   const pos = ev.block.location;
   const state2 = selection2.setPos1(ev.player, pos);
@@ -7413,7 +7659,7 @@ var structureSaver = new CustomItemBuilder(
 structureSaver.register();
 
 // src/modules/CustomItemTools/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel15 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel13 } from "@minecraft/server";
 import { CustomForm as CustomForm10 } from "@minecraft/server-ui";
 var PAGE_SIZE2 = 10;
 var customItemToolsForm = async (player) => {
@@ -7433,7 +7679,7 @@ var customItemToolsForm = async (player) => {
           state2.action = { type: "give", item };
           form.close();
         });
-        if (item.permissionLevel >= CommandPermissionLevel15.Admin) {
+        if (item.permissionLevel >= CommandPermissionLevel13.Admin) {
           form.label(indentLabel("[ADMIN]"));
         }
       }
@@ -7459,14 +7705,7 @@ var customItemToolsForm = async (player) => {
     }
   }
 };
-mainFormManager.register({
-  title: "Custom Items",
-  requiredPermissionLevel: CommandPermissionLevel15.Any,
-  callback: customItemToolsForm,
-  active: true,
-  category: "tools",
-  order: 10
-});
+registerManifestMainForm("CustomItemTools.items", customItemToolsForm);
 
 // src/modules/TimeSignal/loop.ts
 import { world as world12 } from "@minecraft/server";
@@ -7493,7 +7732,7 @@ var loop2 = () => {
 TaskScheduler.register(loop2, 20);
 
 // src/modules/EffectManager/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel17, Player as Player18, system as system20 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel14, Player as Player18, system as system20 } from "@minecraft/server";
 
 // src/modules/EffectManager/config.ts
 import { EffectTypes } from "@minecraft/server";
@@ -7544,7 +7783,6 @@ function getAvailableEffectEntries() {
 }
 
 // src/modules/EffectManager/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel16 } from "@minecraft/server";
 import {
   CustomForm as CustomForm11,
   ObservableBoolean as ObservableBoolean6,
@@ -7751,17 +7989,10 @@ var effectManagerForm = async (player) => {
     }
   }
 };
-mainFormManager.register({
-  title: "Effect Manager",
-  requiredPermissionLevel: CommandPermissionLevel16.Any,
-  callback: effectManagerForm,
-  active: true,
-  category: "general",
-  order: 20
-});
+registerManifestMainForm("EffectManager.main", effectManagerForm);
 
 // src/modules/EffectManager/commands.ts
-var effectManagerCommand = new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persistent player effects").setPermissionLevel(CommandPermissionLevel17.Any).enum("effectid", EFFECT_IDS, true).boolean("enable", true).integer("amplifier", true).handler((origin, rawEffectId, rawEnable, rawAmplifier) => {
+var effectManagerCommand = new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persistent player effects").setPermissionLevel(CommandPermissionLevel14.Any).enum("effectid", EFFECT_IDS, true).boolean("enable", true).integer("amplifier", true).handler((origin, rawEffectId, rawEnable, rawAmplifier) => {
   if (!(origin.sourceEntity instanceof Player18)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
@@ -7811,11 +8042,10 @@ eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
 });
 
 // src/modules/StructureList/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel19, Player as Player19, system as system21 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel15, Player as Player19, system as system21 } from "@minecraft/server";
 
 // src/modules/StructureList/form.ts
 import {
-  CommandPermissionLevel as CommandPermissionLevel18,
   StructureMirrorAxis,
   StructureRotation
 } from "@minecraft/server";
@@ -8152,18 +8382,11 @@ var structureListForm = async (player, initialSource = "world", initialKeyword =
     }
   }
 };
-mainFormManager.register({
-  title: "Structure List",
-  requiredPermissionLevel: CommandPermissionLevel18.Admin,
-  callback: (player) => structureListForm(player),
-  active: true,
-  category: "admin",
-  order: 20
-});
+registerManifestMainForm("StructureList.main", (player) => structureListForm(player));
 
 // src/modules/StructureList/commands.ts
 var CHAT_PAGE_SIZE = 20;
-var structureListCommand = new CustomCommandBuilder().setName("structurelist").setDescription("List, inspect, place, or delete structures").setPermissionLevel(CommandPermissionLevel19.Admin).enum("structurelistmode", ["form", "world", "pack", "all"], true).string("filter", true).integer("page", true).handler((origin, rawMode, rawFilter, rawPage) => {
+var structureListCommand = new CustomCommandBuilder().setName("structurelist").setDescription("List, inspect, place, or delete structures").setPermissionLevel(CommandPermissionLevel15.Admin).enum("structurelistmode", ["form", "world", "pack", "all"], true).string("filter", true).integer("page", true).handler((origin, rawMode, rawFilter, rawPage) => {
   if (!(origin.sourceEntity instanceof Player19)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
@@ -8215,7 +8438,7 @@ var structureListCommand = new CustomCommandBuilder().setName("structurelist").s
 CustomCommandManager.register(structureListCommand);
 
 // src/modules/Waypoint/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel21, Player as Player20, system as system22 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel16, Player as Player20, system as system22 } from "@minecraft/server";
 
 // src/modules/Waypoint/config.ts
 var WAYPOINT_STORE_KEY = "WAYPOINT_STORE";
@@ -8271,9 +8494,6 @@ function roundRot(value) {
 function clampPitch(pitch) {
   return roundRot(Math.min(90, Math.max(-90, pitch)));
 }
-
-// src/modules/Waypoint/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel20 } from "@minecraft/server";
 
 // src/modules/Waypoint/forms/detail.ts
 import { CustomForm as CustomForm13 } from "@minecraft/server-ui";
@@ -9925,25 +10145,11 @@ var waypointForm = async (player, initialFolderId = null, mode = "browse") => {
     }
   }
 };
-mainFormManager.register({
-  title: "Waypoints",
-  requiredPermissionLevel: CommandPermissionLevel20.Any,
-  callback: (player) => waypointForm(player, null, "browse"),
-  active: true,
-  category: "general",
-  order: 10
-});
-mainFormManager.register({
-  title: "Waypoints Editor",
-  requiredPermissionLevel: CommandPermissionLevel20.Admin,
-  callback: (player) => waypointForm(player, null, "editor"),
-  active: true,
-  category: "admin",
-  order: 10
-});
+registerManifestMainForm("Waypoint.browse", (player) => waypointForm(player, null, "browse"));
+registerManifestMainForm("Waypoint.editor", (player) => waypointForm(player, null, "editor"));
 
 // src/modules/Waypoint/commands.ts
-var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescription("Manage global waypoints and folders").setPermissionLevel(CommandPermissionLevel21.Any).enum("waypointaction", ["form", "editor", "tp", "back", "add", "mkdir", "list", "tree", "rm"], true).string("path", true).enum("waypointperm", ["any", "admin"], true).handler((origin, rawAction, rawPath, rawPerm) => {
+var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescription("Manage global waypoints and folders").setPermissionLevel(CommandPermissionLevel16.Any).enum("waypointaction", ["form", "editor", "tp", "back", "add", "mkdir", "list", "tree", "rm"], true).string("path", true).enum("waypointperm", ["any", "admin"], true).handler((origin, rawAction, rawPath, rawPerm) => {
   if (!(origin.sourceEntity instanceof Player20)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
@@ -10180,10 +10386,9 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
 CustomCommandManager.register(waypointCommand);
 
 // src/modules/InfoBar/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel23, Player as Player21, system as system23 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel17, Player as Player21, system as system23 } from "@minecraft/server";
 
 // src/modules/InfoBar/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel22 } from "@minecraft/server";
 import { CustomForm as CustomForm16, ObservableBoolean as ObservableBoolean9 } from "@minecraft/server-ui";
 
 // src/modules/InfoBar/config.ts
@@ -10329,17 +10534,10 @@ var infoBarForm = async (player) => {
     messageBuilder(`Info bar ${next.enabled ? "enabled" : "disabled"}.`, "InfoBar")
   );
 };
-mainFormManager.register({
-  title: "Info Bar",
-  requiredPermissionLevel: CommandPermissionLevel22.Any,
-  callback: infoBarForm,
-  active: true,
-  category: "general",
-  order: 40
-});
+registerManifestMainForm("InfoBar.main", infoBarForm);
 
 // src/modules/InfoBar/commands.ts
-var infoBarCommand = new CustomCommandBuilder().setName("infobar").setDescription("Configure action bar info display").setPermissionLevel(CommandPermissionLevel23.Any).enum("infobaraction", ["form", "toggle"], true).handler((origin, rawAction) => {
+var infoBarCommand = new CustomCommandBuilder().setName("infobar").setDescription("Configure action bar info display").setPermissionLevel(CommandPermissionLevel17.Any).enum("infobaraction", ["form", "toggle"], true).handler((origin, rawAction) => {
   if (!(origin.sourceEntity instanceof Player21)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
@@ -10633,10 +10831,9 @@ ActionBarManager.registerProvider({
 });
 
 // src/modules/WorldBorder/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel25 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel18 } from "@minecraft/server";
 
 // src/modules/WorldBorder/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel24 } from "@minecraft/server";
 import {
   CustomForm as CustomForm17,
   ObservableBoolean as ObservableBoolean10,
@@ -10804,20 +11001,13 @@ var worldBorderForm = async (player) => {
     )
   );
 };
-mainFormManager.register({
-  title: "World Border",
-  requiredPermissionLevel: CommandPermissionLevel24.Admin,
-  callback: worldBorderForm,
-  active: true,
-  category: "admin",
-  order: 50
-});
+registerManifestMainForm("WorldBorder.main", worldBorderForm);
 
 // src/modules/WorldBorder/commands.ts
 registerPlayerFormCommand({
   name: "worldborder",
   description: "Configure world border settings",
-  permissionLevel: CommandPermissionLevel25.Admin,
+  permissionLevel: CommandPermissionLevel18.Admin,
   openForm: worldBorderForm
 });
 
@@ -10935,7 +11125,7 @@ var checkWorldBorder = () => {
 TaskScheduler.register(checkWorldBorder, WORLD_BORDER_CHECK_INTERVAL_TICKS);
 
 // src/modules/Moderation/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel27, Player as Player23, system as system26 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel20, Player as Player23, system as system26 } from "@minecraft/server";
 
 // src/modules/Moderation/config.ts
 var MODERATION_BAN_KEY = "MODERATION_BANS";
@@ -10944,7 +11134,7 @@ var FORM_PAGE_SIZE3 = 10;
 var DEFAULT_BAN_REASON = "Banned by admin";
 
 // src/modules/Moderation/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel26, world as world18 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel19, world as world18 } from "@minecraft/server";
 import { CustomForm as CustomForm18, ObservableString as ObservableString8 } from "@minecraft/server-ui";
 
 // src/modules/Moderation/manager.ts
@@ -11239,7 +11429,7 @@ Reason: ${reason.slice(0, MAX_REASON_LENGTH)}`,
 var showSelectBanTargetForm = async (admin) => {
   if (!admin.isValid) return;
   const targets = world18.getPlayers().filter(
-    (p) => p.isValid && p.id !== admin.id && p.commandPermissionLevel < CommandPermissionLevel26.Admin
+    (p) => p.isValid && p.id !== admin.id && p.commandPermissionLevel < CommandPermissionLevel19.Admin
   ).sort((a, b) => a.name.localeCompare(b.name));
   const form = new CustomForm18(admin, "Select Player to Ban");
   const state2 = {
@@ -11387,14 +11577,7 @@ By: ${entry.bannedBy} (${matchLabel})`
     }
   }
 };
-mainFormManager.register({
-  title: "Moderation",
-  requiredPermissionLevel: CommandPermissionLevel26.Admin,
-  callback: moderationForm,
-  active: true,
-  category: "admin",
-  order: 60
-});
+registerManifestMainForm("Moderation.main", moderationForm);
 
 // src/modules/Moderation/commands.ts
 var LIST_PREVIEW_LIMIT = 20;
@@ -11406,7 +11589,7 @@ function sendFeedback(sender, text) {
     Logger.info(formatted);
   }
 }
-var moderationCommand = new CustomCommandBuilder().setName("moderation").setDescription("Manage player bans").setPermissionLevel(CommandPermissionLevel27.Admin).enum("moderationaction", ["form", "ban", "unban", "list"], true).string("target", true).string("reason", true).handler((origin, rawAction, rawTarget, rawReason) => {
+var moderationCommand = new CustomCommandBuilder().setName("moderation").setDescription("Manage player bans").setPermissionLevel(CommandPermissionLevel20.Admin).enum("moderationaction", ["form", "ban", "unban", "list"], true).string("target", true).string("reason", true).handler((origin, rawAction, rawTarget, rawReason) => {
   const sender = origin.sourceEntity instanceof Player23 ? origin.sourceEntity : void 0;
   const action = typeof rawAction === "string" ? rawAction : "form";
   const target = typeof rawTarget === "string" ? rawTarget.trim() : "";
@@ -11497,7 +11680,7 @@ eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
 
 // src/modules/AdminUtils/commands.ts
 import {
-  CommandPermissionLevel as CommandPermissionLevel28,
+  CommandPermissionLevel as CommandPermissionLevel21,
   Entity as Entity3,
   EntityComponentTypes as EntityComponentTypes6,
   ItemStack as ItemStack12,
@@ -11512,7 +11695,7 @@ function isVector3(value) {
   const v = value;
   return typeof v.x === "number" && typeof v.y === "number" && typeof v.z === "number" && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
 }
-var dimtpCommand = new CustomCommandBuilder().setName("dimtp").setDescription("Teleport entities to coordinates in a specified dimension").setPermissionLevel(CommandPermissionLevel28.Admin).entitySelector("targets").location("destination").enum("dimtpdimension", ["overworld", "nether", "the_end"], true).handler((origin, rawTargets, rawDestination, rawDimension) => {
+var dimtpCommand = new CustomCommandBuilder().setName("dimtp").setDescription("Teleport entities to coordinates in a specified dimension").setPermissionLevel(CommandPermissionLevel21.Admin).entitySelector("targets").location("destination").enum("dimtpdimension", ["overworld", "nether", "the_end"], true).handler((origin, rawTargets, rawDestination, rawDimension) => {
   const targets = Array.isArray(rawTargets) ? rawTargets.filter((e) => e instanceof Entity3) : [];
   if (targets.length === 0) {
     return CustomCommandBuilder.failure("No valid target entities found.");
@@ -11558,7 +11741,7 @@ var dimtpCommand = new CustomCommandBuilder().setName("dimtp").setDescription("T
   });
   return CustomCommandBuilder.success();
 });
-var giveidCommand = new CustomCommandBuilder().setName("giveid").setDescription("Give an item by string ID to target players").setPermissionLevel(CommandPermissionLevel28.Admin).playerSelector("targets").string("itemid").integer("amount", true).handler((origin, rawTargets, rawItemId, rawAmount) => {
+var giveidCommand = new CustomCommandBuilder().setName("giveid").setDescription("Give an item by string ID to target players").setPermissionLevel(CommandPermissionLevel21.Admin).playerSelector("targets").string("itemid").integer("amount", true).handler((origin, rawTargets, rawItemId, rawAmount) => {
   const targets = Array.isArray(rawTargets) ? rawTargets.filter((p) => p instanceof Player24) : [];
   if (targets.length === 0) {
     return CustomCommandBuilder.failure("No valid target players found.");
@@ -11616,7 +11799,7 @@ var giveidCommand = new CustomCommandBuilder().setName("giveid").setDescription(
 CustomCommandManager.registerAll(dimtpCommand, giveidCommand);
 
 // src/modules/AdminUtils/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel29, system as system28, world as world20 } from "@minecraft/server";
+import { system as system28, world as world20 } from "@minecraft/server";
 import { collectPluginStats, collectRuntimeStats } from "@minecraft/debug-utilities";
 import { CustomForm as CustomForm19 } from "@minecraft/server-ui";
 
@@ -11865,20 +12048,12 @@ This only removes HSKZ-utilities data stored on your player.`,
     if (!await waitNextFormTick(player)) return;
   }
 };
-mainFormManager.register({
-  title: "Admin Diagnostics",
-  requiredPermissionLevel: CommandPermissionLevel29.Admin,
-  callback: adminDiagnosticsForm,
-  active: true,
-  category: "admin",
-  order: 70
-});
+registerManifestMainForm("AdminUtils.diagnostics", adminDiagnosticsForm);
 
 // src/modules/Timer/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel31 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel22 } from "@minecraft/server";
 
 // src/modules/Timer/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel30 } from "@minecraft/server";
 import {
   CustomForm as CustomForm20,
   ObservableBoolean as ObservableBoolean11,
@@ -12128,20 +12303,13 @@ Time: ${snap.displayText}`
     if (!await waitNextFormTick(player)) return;
   }
 };
-mainFormManager.register({
-  title: "Timer",
-  requiredPermissionLevel: CommandPermissionLevel30.Admin,
-  callback: timerForm,
-  active: true,
-  category: "admin",
-  order: 80
-});
+registerManifestMainForm("Timer.main", timerForm);
 
 // src/modules/Timer/commands.ts
 registerPlayerFormCommand({
   name: "timer",
   description: "Manage global countdown timer and stopwatch",
-  permissionLevel: CommandPermissionLevel31.Admin,
+  permissionLevel: CommandPermissionLevel22.Admin,
   openForm: timerForm
 });
 
@@ -12180,7 +12348,7 @@ ActionBarManager.registerProvider({
 });
 
 // src/modules/ItemPalette/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel33, Player as Player25, system as system30 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel23, Player as Player25, system as system30 } from "@minecraft/server";
 
 // src/modules/ItemPalette/container.ts
 import {
@@ -13188,7 +13356,6 @@ async function openPaletteEditor(player, scope, paletteId) {
 
 // src/modules/ItemPalette/form.ts
 import {
-  CommandPermissionLevel as CommandPermissionLevel32,
   EntityComponentTypes as EntityComponentTypes8,
   EquipmentSlot as EquipmentSlot4
 } from "@minecraft/server";
@@ -13452,17 +13619,10 @@ var itemPaletteForm = async (player) => {
   }
 };
 setOpenManageHandler(itemPaletteForm);
-mainFormManager.register({
-  title: "Item Palette",
-  requiredPermissionLevel: CommandPermissionLevel32.Any,
-  callback: (player) => openPaletteBrowser(player),
-  active: true,
-  category: "tools",
-  order: 20
-});
+registerManifestMainForm("ItemPalette.browser", (player) => openPaletteBrowser(player));
 
 // src/modules/ItemPalette/commands.ts
-var paletteCommand = new CustomCommandBuilder().setName("palette").setDescription("Open item palette virtual container or manager").setPermissionLevel(CommandPermissionLevel33.Any).enum("paletteaction", ["open", "manage"], true).string("name", true).handler((origin, rawAction, rawName) => {
+var paletteCommand = new CustomCommandBuilder().setName("palette").setDescription("Open item palette virtual container or manager").setPermissionLevel(CommandPermissionLevel23.Any).enum("paletteaction", ["open", "manage"], true).string("name", true).handler((origin, rawAction, rawName) => {
   if (!(origin.sourceEntity instanceof Player25)) {
     return CustomCommandBuilder.failure(
       "This command can only be executed by a player."

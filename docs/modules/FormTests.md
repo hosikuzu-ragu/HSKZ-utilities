@@ -8,7 +8,7 @@
 
 - 各種フォーム部品のテスト画面を呼び出すコマンド `/hkutilv2:test` を登録します。
 - **MainForm 登録**: 未登録
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/FormTests/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

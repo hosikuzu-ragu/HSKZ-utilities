@@ -1,11 +1,10 @@
-import { CommandPermissionLevel } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import {
   CustomForm,
   ObservableBoolean,
   ObservableString,
 } from "@minecraft/server-ui";
-import { mainFormManager } from "../../core/MainForm/main.ts";
+import { registerManifestMainForm } from "../registerMainForm.ts";
 import {
   addTwoButtonRow,
   indentLabel,
@@ -149,11 +148,4 @@ export const timerForm = async (player: Player): Promise<void> => {
   }
 };
 
-mainFormManager.register({
-  title: "Timer",
-  requiredPermissionLevel: CommandPermissionLevel.Admin,
-  callback: timerForm,
-  active: true,
-  category: "admin",
-  order: 80,
-});
+registerManifestMainForm("Timer.main", timerForm);

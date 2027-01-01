@@ -9,7 +9,7 @@
 - プレイヤーの BAN / UNBAN / 一覧確認をコマンドおよび管理フォームから行えます。
 - BAN 済みプレイヤーが初回スポーン（`initialSpawn`）すると自動でキックされます。
 - **MainForm 登録**: カテゴリ `admin` / タイトル `Moderation` / `order: 60` / 必要権限 `CommandPermissionLevel.Admin`
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/Moderation/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

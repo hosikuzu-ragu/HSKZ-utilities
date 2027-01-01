@@ -8,7 +8,7 @@
 
 - 20 ticks（約 1 秒）ごとに JST 時刻をチェックし、`INTERVAL_MINUTES` の倍数分の `0`〜`2` 秒の間に 1 回だけ時報を送信します。
 - **MainForm 登録**: 未登録
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/TimeSignal/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 

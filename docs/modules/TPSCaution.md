@@ -8,7 +8,7 @@
 
 - 一時的なスパイクやポーズ画面による誤検知を防ぐため、しきい値未満の状態が指定時間・指定 tick 数ともに継続した場合のみ警告を発火します。
 - **MainForm 登録**: 未登録
-- **無効化方法**: [src/main.ts](../../src/main.ts) の `import "./modules/TPSCaution/main.ts";` をコメントアウトし、再ビルドします。
+- **無効化方法**: [src/modules/manifest.ts](../../src/modules/manifest.ts) と [src/modules/index.ts](../../src/modules/index.ts) の両方から外し、`npm run docs:sync` と `npm run build` を実行します。
 
 ## コマンド
 
