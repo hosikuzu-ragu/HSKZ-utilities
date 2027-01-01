@@ -1,6 +1,6 @@
 import { ItemStack } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
-import { CustomItemBuilder } from "../../core/CustomItemManager/main.ts";
+import { CustomItemManager } from "../../core/CustomItemManager/index.ts";
 import { isAdmin } from "@hosikuzu/shared/utils/Common";
 import {
   DEFAULT_PALETTE_ICON,
@@ -119,11 +119,11 @@ export const ItemPaletteManager = {
 
       let rawItems: Array<ItemStack | undefined>;
       if (preset.source === "customItems") {
-        rawItems = CustomItemBuilder.getAll()
+        rawItems = CustomItemManager.getAll()
           .filter((item) => player.commandPermissionLevel >= item.permissionLevel)
           .map((item) => {
             try {
-              return item.itemStackGetter();
+              return item.createItemStack();
             } catch {
               return undefined;
             }

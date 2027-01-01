@@ -24,7 +24,7 @@
 
 ## パック内の部品
 
-- `src/core/CustomItemManager/` と `src/core/MainForm/`（WIP）は
+- `src/core/CustomItemManager/` と `src/core/MainForm/` は
   パック側の部品。shared へ昇格させたくなったら、勝手に移さず提案として報告する。
 - `src/utils/FormUI/` は beta DDUI 依存のためパック側に残してある。
 

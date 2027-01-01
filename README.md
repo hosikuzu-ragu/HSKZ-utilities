@@ -40,7 +40,7 @@ npm run build   # 一回だけバンドル
   出どころとし、`src/main.ts` の先頭で import される `src/setup.ts` が
   `setCustomCommandNameSpace` で渡す）
 - パック内に残る core / utils: CustomItemManager（core）、
-  MainForm（core、WIP）、FormUI（utils）、commandHelpers.ts（utils）。
+  MainForm（core）、FormUI（utils）、commandHelpers.ts（utils）。
 - 移行時の判断や注意点は `MIGRATION-NOTES.md` を参照。
 
 ## ドキュメント

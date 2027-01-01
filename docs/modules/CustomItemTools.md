@@ -12,7 +12,7 @@
 
 ## コマンド
 
-本モジュール独自の管理コマンドはありませんが、`CustomItemBuilder.register()` により以下のアイテム付与コマンドが自動登録されます。
+本モジュール独自の管理コマンドはありませんが、`CustomItemManager.register()` により以下のアイテム付与コマンドが自動登録されます。
 
 | コマンド | 引数 | 権限 | ベースアイテム | 説明 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -32,7 +32,7 @@
 
 ### Custom Items フォーム（`form.ts`）
 
-- 実行者の `commandPermissionLevel` で実行可能なカスタムアイテム（コアの `mainMenu` を含む `CustomItemBuilder.getAll()` の全項目）を 10 件/ページで表示します。
+- 実行者の `commandPermissionLevel` で実行可能なカスタムアイテム（コアの `mainMenu` を含む `CustomItemManager.getAll()` の全項目）を 10 件/ページで表示します。
 - ボタンクリックでアイテムをインベントリへ付与します（`Admin` 権限アイテムには `[ADMIN]` ラベルが付記されます）。
 
 ### 各ツールの操作方法

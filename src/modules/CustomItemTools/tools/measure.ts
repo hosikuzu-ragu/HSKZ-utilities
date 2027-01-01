@@ -11,7 +11,10 @@ import {
   debugDrawer,
   DebugLine,
 } from "@minecraft/debug-utilities";
-import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
+import {
+  CustomItemBuilder,
+  CustomItemManager,
+} from "../../../core/CustomItemManager/index.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { vec3utils } from "@hosikuzu/shared/utils/Math";
 import { TwoPointSelectionManager } from "./selectionHelper.ts";
@@ -174,4 +177,4 @@ const measure = new CustomItemBuilder(
       player.sendMessage(messageBuilder("Cleared measurement.", "Measure"));
     }
   });
-measure.register();
+CustomItemManager.register(measure);

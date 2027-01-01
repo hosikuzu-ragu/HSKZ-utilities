@@ -13,7 +13,10 @@ import {
   ObservableNumber,
 } from "@minecraft/server-ui";
 import type { DropdownItemData } from "@minecraft/server-ui";
-import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
+import {
+  CustomItemBuilder,
+  CustomItemManager,
+} from "../../../core/CustomItemManager/index.ts";
 import {
   addTwoButtonRow,
   indentLabel,
@@ -129,4 +132,4 @@ const blockStateEditor = new CustomItemBuilder(
       void openBlockStateEditor(player, block);
     });
   });
-blockStateEditor.register();
+CustomItemManager.register(blockStateEditor);

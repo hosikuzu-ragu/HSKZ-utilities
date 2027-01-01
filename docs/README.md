@@ -16,19 +16,20 @@ Minecraft Bedrock 用ビヘイビアパック **HSKZ-utilities**（beta ライ�
 
 ### MainForm（[src/core/MainForm/main.ts](../src/core/MainForm/main.ts)）
 
-各モジュールが登録したメニューをカテゴリ（`General` / `Tools` / `Admin`）と権限別にまとめて表示する統合ハブフォームです。
+各モジュールが登録したメニューをカテゴリ（`General` / `Tools` / `Admin`）と権限別にまとめて表示する統合ハブフォームです。登録簿（[registry.ts](../src/core/MainForm/registry.ts)、UI 非依存・stable 互換）と beta DDUI レンダラ（[renderer.ts](../src/core/MainForm/renderer.ts)）に分離されています。
 
 - **コマンド**: `/hkutilv2:mainform`（`Any`）
 - **カスタムアイテム**: `mainMenu`（`/hkutilv2:customitem.mainMenu`、`minecraft:book`、`Any`）— 右クリックで `MainForm` を開きます。
 - 登録アイテムはカテゴリ内で `order` 昇順・`title` 昇順で並び、実行者の `commandPermissionLevel` でフィルタされます。
 
-### CustomItemManager（[src/core/CustomItemManager/main.ts](../src/core/CustomItemManager/main.ts)）
+### CustomItemManager（[src/core/CustomItemManager/index.ts](../src/core/CustomItemManager/index.ts)）
 
-カスタムアイテムの定義・識別・付与コマンド自動生成を担うビルダー（`CustomItemBuilder`）です。
+カスタムアイテムの定義（`CustomItemBuilder`）と登録・イベント購読・コマンド生成（`CustomItemManager`）を分離した v2 構成です。パック固有依存（コマンド登録・イベントアダプタ・ロガー）は [src/setup.ts](../src/setup.ts) から `CustomItemManager.configure()` で注入します。
 
-- `.register()` を呼ぶと `/hkutilv2:customitem.<name>` コマンドを自動登録します。
-- アイテム識別は lore 先頭行（`<name>`）で行い、表示名は `§6<name>` になります。
-- イベントハンドラ実行時に `player.commandPermissionLevel >= this.permissionLevel` を検証します。
+- `CustomItemManager.register(builder)` を呼ぶと `/hkutilv2:customitem.<name>` コマンドを自動登録します。
+- アイテム識別・刻印は [identifier.ts](../src/core/CustomItemManager/identifier.ts) に集約しています（既存ワールド互換のため `lore[0]` に `<name>`、表示名は既定で `§6<name>`）。
+- 外部イベントは `defineCustomItemEvent()` と `.on(adapter, handler)` または `registerEventAdapter()` で拡張できます。
+- イベントハンドラ実行時に `player.commandPermissionLevel >= registered.permissionLevel` を検証します。
 
 ---
 

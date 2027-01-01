@@ -14,7 +14,10 @@ import {
 import type { Dimension, Vector3 } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { createPlayerStore } from "@hosikuzu/shared/core/PlayerStore";
-import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
+import {
+  CustomItemBuilder,
+  CustomItemManager,
+} from "../../../core/CustomItemManager/index.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
@@ -164,4 +167,4 @@ const marker = new CustomItemBuilder(
       );
     }
   });
-marker.register();
+CustomItemManager.register(marker);

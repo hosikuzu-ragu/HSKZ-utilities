@@ -1,6 +1,9 @@
 import { ItemStack } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data"
-import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
+import {
+  CustomItemBuilder,
+  CustomItemManager,
+} from "../../../core/CustomItemManager/index.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 
 const blockStateChecker = new CustomItemBuilder(
@@ -16,4 +19,4 @@ const blockStateChecker = new CustomItemBuilder(
     messageBuilder(element.join("\n"), "BlockStateChecker"),
   );
 });
-blockStateChecker.register();
+CustomItemManager.register(blockStateChecker);

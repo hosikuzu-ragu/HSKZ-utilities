@@ -10,3 +10,15 @@ export interface MainFormFormData {
   category?: MainFormCategory;
   order?: number;
 }
+
+export interface MainFormRegistrationHandle {
+  unregister: () => void;
+  disable: () => void;
+  enable: () => void;
+}
+
+export interface MainFormSection {
+  key: MainFormCategory;
+  label: string;
+  items: MainFormFormData[];
+}

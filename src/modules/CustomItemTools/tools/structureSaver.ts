@@ -18,7 +18,10 @@ import {
   ObservableString,
 } from "@minecraft/server-ui";
 import type { DropdownItemData } from "@minecraft/server-ui";
-import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
+import {
+  CustomItemBuilder,
+  CustomItemManager,
+} from "../../../core/CustomItemManager/index.ts";
 import {
   addTwoButtonRow,
   confirmDialog,
@@ -215,4 +218,4 @@ const structureSaver = new CustomItemBuilder(
       });
     }
   });
-structureSaver.register();
+CustomItemManager.register(structureSaver);

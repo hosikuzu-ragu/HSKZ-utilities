@@ -14,7 +14,10 @@ import {
   ObservableString,
 } from "@minecraft/server-ui";
 import type { DropdownItemData } from "@minecraft/server-ui";
-import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
+import {
+  CustomItemBuilder,
+  CustomItemManager,
+} from "../../../core/CustomItemManager/index.ts";
 import { isAdmin } from "@hosikuzu/shared/utils/Common";
 import {
   addTwoButtonRow,
@@ -139,4 +142,4 @@ const signEditor = new CustomItemBuilder(
   });
 });
 
-signEditor.register();
+CustomItemManager.register(signEditor);

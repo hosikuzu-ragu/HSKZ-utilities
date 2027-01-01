@@ -12,7 +12,11 @@ import type {
   ItemUseBeforeEvent,
   PlayerBreakBlockAfterEvent,
 } from "@minecraft/server";
-import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
+import {
+  CustomItemBuilder,
+  CustomItemManager,
+} from "../../../core/CustomItemManager/index.ts";
+import type { RegisteredCustomItem } from "../../../core/CustomItemManager/index.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
@@ -25,7 +29,7 @@ import { vec3utils } from "@hosikuzu/shared/utils/Math";
 const chainDestruction = (
   ev: PlayerBreakBlockAfterEvent,
   allowedBlockTypeIds: string[] | null,
-  customItem: CustomItemBuilder,
+  customItem: RegisteredCustomItem,
   maxDistance: number | null = 16,
 ): void => {
   const blockTypeId = ev.brokenBlockPermutation.type.id;
@@ -117,87 +121,90 @@ const chainDestruction = (
   );
 };
 
-const superAxe = new CustomItemBuilder("superAxe", () => {
-  const itemStack = new ItemStack(MinecraftItemTypes.StoneAxe);
-  itemStack.setLore(["Right-click to stop"]);
-  return itemStack;
-}).addEventHandler("playerBreakBlockAfter", (ev) => {
-  const allowedBlockTypeId = [
-    MinecraftBlockTypes.OakLog,
-    MinecraftBlockTypes.SpruceLog,
-    MinecraftBlockTypes.BirchLog,
-    MinecraftBlockTypes.JungleLog,
-    MinecraftBlockTypes.AcaciaLog,
-    MinecraftBlockTypes.DarkOakLog,
-    MinecraftBlockTypes.MangroveLog,
-    MinecraftBlockTypes.CherryLog,
-    MinecraftBlockTypes.PaleOakLog,
-    MinecraftBlockTypes.CrimsonStem,
-    MinecraftBlockTypes.WarpedStem,
-    MinecraftBlockTypes.OakLeaves,
-    MinecraftBlockTypes.SpruceLeaves,
-    MinecraftBlockTypes.BirchLeaves,
-    MinecraftBlockTypes.JungleLeaves,
-    MinecraftBlockTypes.AcaciaLeaves,
-    MinecraftBlockTypes.DarkOakLeaves,
-    MinecraftBlockTypes.MangroveLeaves,
-    MinecraftBlockTypes.CherryLeaves,
-    MinecraftBlockTypes.PaleOakLeaves,
-    MinecraftBlockTypes.AzaleaLeaves,
-    MinecraftBlockTypes.AzaleaLeavesFlowered,
-    MinecraftBlockTypes.NetherWartBlock,
-    MinecraftBlockTypes.WarpedWartBlock,
-    MinecraftBlockTypes.LeafLitter,
-  ];
+const superAxe = CustomItemManager.register(
+  new CustomItemBuilder("superAxe", () => {
+    const itemStack = new ItemStack(MinecraftItemTypes.StoneAxe);
+    itemStack.setLore(["Right-click to stop"]);
+    return itemStack;
+  }).addEventHandler("playerBreakBlockAfter", (ev) => {
+    const allowedBlockTypeId = [
+      MinecraftBlockTypes.OakLog,
+      MinecraftBlockTypes.SpruceLog,
+      MinecraftBlockTypes.BirchLog,
+      MinecraftBlockTypes.JungleLog,
+      MinecraftBlockTypes.AcaciaLog,
+      MinecraftBlockTypes.DarkOakLog,
+      MinecraftBlockTypes.MangroveLog,
+      MinecraftBlockTypes.CherryLog,
+      MinecraftBlockTypes.PaleOakLog,
+      MinecraftBlockTypes.CrimsonStem,
+      MinecraftBlockTypes.WarpedStem,
+      MinecraftBlockTypes.OakLeaves,
+      MinecraftBlockTypes.SpruceLeaves,
+      MinecraftBlockTypes.BirchLeaves,
+      MinecraftBlockTypes.JungleLeaves,
+      MinecraftBlockTypes.AcaciaLeaves,
+      MinecraftBlockTypes.DarkOakLeaves,
+      MinecraftBlockTypes.MangroveLeaves,
+      MinecraftBlockTypes.CherryLeaves,
+      MinecraftBlockTypes.PaleOakLeaves,
+      MinecraftBlockTypes.AzaleaLeaves,
+      MinecraftBlockTypes.AzaleaLeavesFlowered,
+      MinecraftBlockTypes.NetherWartBlock,
+      MinecraftBlockTypes.WarpedWartBlock,
+      MinecraftBlockTypes.LeafLitter,
+    ];
 
-  chainDestruction(ev, allowedBlockTypeId, superAxe);
-});
-superAxe.register();
+    chainDestruction(ev, allowedBlockTypeId, superAxe);
+  }),
+);
 
-const superPickaxe = new CustomItemBuilder("superPickaxe", () => {
-  const itemStack = new ItemStack(MinecraftItemTypes.StonePickaxe);
-  itemStack.setLore(["Right-click to stop"]);
-  return itemStack;
-}).addEventHandler("playerBreakBlockAfter", (ev) => {
-  const allowedBlockTypeId = [
-    MinecraftBlockTypes.Gravel,
-    MinecraftBlockTypes.CoalOre,
-    MinecraftBlockTypes.DeepslateCoalOre,
-    MinecraftBlockTypes.IronOre,
-    MinecraftBlockTypes.DeepslateIronOre,
-    MinecraftBlockTypes.CopperOre,
-    MinecraftBlockTypes.DeepslateCopperOre,
-    MinecraftBlockTypes.GoldOre,
-    MinecraftBlockTypes.DeepslateGoldOre,
-    MinecraftBlockTypes.RedstoneOre,
-    MinecraftBlockTypes.DeepslateRedstoneOre,
-    MinecraftBlockTypes.EmeraldOre,
-    MinecraftBlockTypes.DeepslateEmeraldOre,
-    MinecraftBlockTypes.LapisOre,
-    MinecraftBlockTypes.DeepslateLapisOre,
-    MinecraftBlockTypes.DiamondOre,
-    MinecraftBlockTypes.DeepslateDiamondOre,
-    MinecraftBlockTypes.NetherGoldOre,
-    MinecraftBlockTypes.QuartzOre,
-    MinecraftBlockTypes.Granite,
-    MinecraftBlockTypes.Diorite,
-    MinecraftBlockTypes.Andesite,
-    MinecraftBlockTypes.Tuff,
-    MinecraftBlockTypes.Blackstone,
-    MinecraftBlockTypes.Basalt,
-  ];
+const superPickaxe = CustomItemManager.register(
+  new CustomItemBuilder("superPickaxe", () => {
+    const itemStack = new ItemStack(MinecraftItemTypes.StonePickaxe);
+    itemStack.setLore(["Right-click to stop"]);
+    return itemStack;
+  }).addEventHandler("playerBreakBlockAfter", (ev) => {
+    const allowedBlockTypeId = [
+      MinecraftBlockTypes.Gravel,
+      MinecraftBlockTypes.CoalOre,
+      MinecraftBlockTypes.DeepslateCoalOre,
+      MinecraftBlockTypes.IronOre,
+      MinecraftBlockTypes.DeepslateIronOre,
+      MinecraftBlockTypes.CopperOre,
+      MinecraftBlockTypes.DeepslateCopperOre,
+      MinecraftBlockTypes.GoldOre,
+      MinecraftBlockTypes.DeepslateGoldOre,
+      MinecraftBlockTypes.RedstoneOre,
+      MinecraftBlockTypes.DeepslateRedstoneOre,
+      MinecraftBlockTypes.EmeraldOre,
+      MinecraftBlockTypes.DeepslateEmeraldOre,
+      MinecraftBlockTypes.LapisOre,
+      MinecraftBlockTypes.DeepslateLapisOre,
+      MinecraftBlockTypes.DiamondOre,
+      MinecraftBlockTypes.DeepslateDiamondOre,
+      MinecraftBlockTypes.NetherGoldOre,
+      MinecraftBlockTypes.QuartzOre,
+      MinecraftBlockTypes.Granite,
+      MinecraftBlockTypes.Diorite,
+      MinecraftBlockTypes.Andesite,
+      MinecraftBlockTypes.Tuff,
+      MinecraftBlockTypes.Blackstone,
+      MinecraftBlockTypes.Basalt,
+    ];
 
-  chainDestruction(ev, allowedBlockTypeId, superPickaxe);
-});
-superPickaxe.register();
+    chainDestruction(ev, allowedBlockTypeId, superPickaxe);
+  }),
+);
 
-const hyperPickaxe = new CustomItemBuilder("hyperPickaxe", () => {
-  const itemStack = new ItemStack(MinecraftItemTypes.NetheritePickaxe);
-  itemStack.setLore(["Right-click to stop"]);
-  return itemStack;
-})
-  .setPermissionLevel(CommandPermissionLevel.Admin)
-  .addEventHandler("playerBreakBlockAfter", (ev) => {
-    chainDestruction(ev, null, hyperPickaxe);
-  });
-hyperPickaxe.register();
+const hyperPickaxe = CustomItemManager.register(
+  new CustomItemBuilder("hyperPickaxe", () => {
+    const itemStack = new ItemStack(MinecraftItemTypes.NetheritePickaxe);
+    itemStack.setLore(["Right-click to stop"]);
+    return itemStack;
+  })
+    .setPermissionLevel(CommandPermissionLevel.Admin)
+    .addEventHandler("playerBreakBlockAfter", (ev) => {
+      chainDestruction(ev, null, hyperPickaxe);
+    }),
+);

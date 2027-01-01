@@ -1,7 +1,8 @@
 import { CommandPermissionLevel } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import { CustomForm } from "@minecraft/server-ui";
-import { CustomItemBuilder } from "../../core/CustomItemManager/main.ts";
+import { CustomItemManager } from "../../core/CustomItemManager/index.ts";
+import type { RegisteredCustomItem } from "../../core/CustomItemManager/index.ts";
 import {
   addPaginationRow,
   indentLabel,
@@ -15,7 +16,7 @@ import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 const PAGE_SIZE = 10;
 
 type CustomItemFormAction =
-  | { type: "give"; item: CustomItemBuilder }
+  | { type: "give"; item: RegisteredCustomItem }
   | { type: "page"; page: number }
   | undefined;
 
@@ -23,7 +24,7 @@ export const customItemToolsForm = async (player: Player): Promise<void> => {
   let page = 0;
 
   while (player.isValid) {
-    const items = CustomItemBuilder.getAll()
+    const items = CustomItemManager.getAll()
       .filter((item) => player.commandPermissionLevel >= item.permissionLevel)
       .sort((a, b) => a.name.localeCompare(b.name));
 

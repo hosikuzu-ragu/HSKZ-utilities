@@ -1,6 +1,9 @@
 import { ItemStack, system } from "@minecraft/server";
 import { MinecraftBlockTypes, MinecraftItemTypes } from "@minecraft/vanilla-data";
-import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
+import {
+  CustomItemBuilder,
+  CustomItemManager,
+} from "../../../core/CustomItemManager/index.ts";
 import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
 const ironDoorUnlocker = new CustomItemBuilder(
@@ -31,4 +34,4 @@ const ironDoorUnlocker = new CustomItemBuilder(
     });
   }
 });
-ironDoorUnlocker.register();
+CustomItemManager.register(ironDoorUnlocker);
