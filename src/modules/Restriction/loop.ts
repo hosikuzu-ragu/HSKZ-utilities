@@ -1,4 +1,4 @@
-import { GameMode, system, world } from "@minecraft/server";
+import { GameMode, world } from "@minecraft/server";
 import { PlayerCooldown } from "@hosikuzu/shared/core/CooldownManager";
 import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
 import { isAdmin } from "@hosikuzu/shared/utils/Common";
@@ -13,8 +13,6 @@ import { RestrictionStorage } from "./storage.ts";
 const invisNotifyCooldown = new PlayerCooldown();
 
 const updatePlayerRestrictions = (): void => {
-  if (system.currentTick % RESTRICTION_LOOP_INTERVAL_TICKS !== 0) return;
-
   const settings = RestrictionStorage.get();
   if (settings.invisibilityMode === "off" && !settings.revealSpectator) return;
 
@@ -65,4 +63,4 @@ const updatePlayerRestrictions = (): void => {
   }
 };
 
-TaskScheduler.register(updatePlayerRestrictions);
+TaskScheduler.register(updatePlayerRestrictions, RESTRICTION_LOOP_INTERVAL_TICKS);

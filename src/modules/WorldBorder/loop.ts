@@ -2,7 +2,6 @@ import {
   Entity,
   EntityComponentTypes,
   Player,
-  system,
   world,
 } from "@minecraft/server";
 import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
@@ -20,8 +19,6 @@ function ejectPlayerFromMount(mount: Entity, player: Player): void {
 }
 
 const checkWorldBorder = (): void => {
-  if (system.currentTick % WORLD_BORDER_CHECK_INTERVAL_TICKS !== 0) return;
-
   const settings = WorldBorderStorage.get();
   if (!settings.enabled) return;
 
@@ -140,4 +137,4 @@ const checkWorldBorder = (): void => {
   }
 };
 
-TaskScheduler.register(checkWorldBorder);
+TaskScheduler.register(checkWorldBorder, WORLD_BORDER_CHECK_INTERVAL_TICKS);

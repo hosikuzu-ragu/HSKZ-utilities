@@ -1,4 +1,4 @@
-import { system, world } from "@minecraft/server";
+import { world } from "@minecraft/server";
 import { ActionBarManager } from "@hosikuzu/shared/core/ActionBarManager";
 import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
@@ -8,7 +8,6 @@ const TIMER_UPDATE_INTERVAL_TICKS = 4;
 
 const updateTimer = (): void => {
   if (!TimerManager.isRunning()) return;
-  if (system.currentTick % TIMER_UPDATE_INTERVAL_TICKS !== 0) return;
 
   const result = TimerManager.tick();
   if (!result || !result.finished) return;
@@ -31,7 +30,7 @@ const updateTimer = (): void => {
   }
 };
 
-TaskScheduler.register(updateTimer);
+TaskScheduler.register(updateTimer, TIMER_UPDATE_INTERVAL_TICKS);
 
 ActionBarManager.registerProvider({
   id: "timer",

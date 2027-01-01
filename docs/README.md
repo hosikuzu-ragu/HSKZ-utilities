@@ -34,7 +34,7 @@ Minecraft Bedrock 用ビヘイビアパック **HSKZ-utilities**（beta ライ�
 
 ## モジュール一覧
 
-`src/modules/` にある全 18 モジュールの一覧です（開発用スタブの [src/modules/test.ts](../src/modules/test.ts) は機能を持たない空ファイルのため除外しています）。
+`src/modules/` にある全 18 モジュールの一覧です。
 
 | モジュール | 概要 | MainForm | 主なコマンド | DP |
 | :--- | :--- | :--- | :--- | :--- |

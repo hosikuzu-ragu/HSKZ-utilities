@@ -5382,10 +5382,9 @@ eventManager.worldBeforeEvent.on("playerInteractWithBlock", (ev) => {
 });
 
 // src/modules/Restriction/loop.ts
-import { GameMode, system as system10, world as world7 } from "@minecraft/server";
+import { GameMode, world as world7 } from "@minecraft/server";
 var invisNotifyCooldown = new PlayerCooldown();
 var updatePlayerRestrictions = () => {
-  if (system10.currentTick % RESTRICTION_LOOP_INTERVAL_TICKS !== 0) return;
   const settings = RestrictionStorage.get();
   if (settings.invisibilityMode === "off" && !settings.revealSpectator) return;
   const now = Date.now();
@@ -5422,10 +5421,10 @@ var updatePlayerRestrictions = () => {
     }
   }
 };
-TaskScheduler.register(updatePlayerRestrictions);
+TaskScheduler.register(updatePlayerRestrictions, RESTRICTION_LOOP_INTERVAL_TICKS);
 
 // src/modules/FormTests/main.ts
-import { CommandPermissionLevel as CommandPermissionLevel7, Player as Player7, system as system11 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel7, Player as Player7, system as system10 } from "@minecraft/server";
 
 // src/modules/FormTests/ddui/customForm.ts
 import {
@@ -5519,7 +5518,7 @@ CustomCommandManager.register(
   new CustomCommandBuilder().setName("test").setDescription("none").setPermissionLevel(CommandPermissionLevel7.Admin).enum("formkind", Object.keys(testForms)).handler((origin, formkind) => {
     if (origin.sourceEntity instanceof Player7) {
       const player = origin.sourceEntity;
-      system11.run(() => {
+      system10.run(() => {
         testForms[formkind](player);
       });
     }
@@ -5528,7 +5527,7 @@ CustomCommandManager.register(
 );
 
 // src/modules/FlySpeedChanger/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel9, Player as Player8, system as system12 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel9, Player as Player8, system as system11 } from "@minecraft/server";
 
 // src/modules/FlySpeedChanger/storage.ts
 var FLY_SPEED_KEY = "FLY_SPEED";
@@ -5623,14 +5622,14 @@ var flySpeedCommand = new CustomCommandBuilder().setName("flyspeed").setDescript
   }
   const player = origin.sourceEntity;
   if (flyspeed === void 0) {
-    system12.run(() => {
+    system11.run(() => {
       if (!player.isValid) return;
       void flySpeedForm(player);
     });
     return CustomCommandBuilder.success();
   }
   const clamped = clampFlySpeed(typeof flyspeed === "number" ? flyspeed : void 0);
-  system12.run(() => {
+  system11.run(() => {
     if (!player.isValid) return;
     setFlySpeed(player, clamped);
   });
@@ -6094,14 +6093,14 @@ var loop = () => {
 TaskScheduler.register(loop);
 
 // src/modules/Spectating/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel11, Player as Player11, system as system14 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel11, Player as Player11, system as system13 } from "@minecraft/server";
 
 // src/modules/Spectating/form.ts
 import { CommandPermissionLevel as CommandPermissionLevel10, GameMode as GameMode3, world as world9 } from "@minecraft/server";
 import { CustomForm as CustomForm6 } from "@minecraft/server-ui";
 
 // src/modules/Spectating/manager.ts
-import { GameMode as GameMode2, InputPermissionCategory, system as system13 } from "@minecraft/server";
+import { GameMode as GameMode2, InputPermissionCategory, system as system12 } from "@minecraft/server";
 function restorePlayerOnLeave(player, state2) {
   try {
     player.inputPermissions.setPermissionCategory(
@@ -6111,7 +6110,7 @@ function restorePlayerOnLeave(player, state2) {
     player.setGameMode(state2.previousGameMode);
   } catch {
   }
-  system13.run(() => {
+  system12.run(() => {
     if (!player.isValid) return;
     try {
       player.camera.clear();
@@ -6155,7 +6154,7 @@ var SpectatingManager = {
     } else {
       const state2 = spectatingStore.get(player);
       spectatingStore.delete(player);
-      system13.run(() => {
+      system12.run(() => {
         if (!player.isValid) return;
         player.camera.clear();
       });
@@ -6250,7 +6249,7 @@ var setSpectatingCommand = new CustomCommandBuilder().setName("setspectating").s
   }
   const player = origin.sourceEntity;
   if (selectedPlayers === void 0) {
-    system14.run(() => {
+    system13.run(() => {
       if (!player.isValid) return;
       SpectatingManager.setSpectatingState(player);
     });
@@ -6261,7 +6260,7 @@ var setSpectatingCommand = new CustomCommandBuilder().setName("setspectating").s
     if (player === targetPlayer) {
       return CustomCommandBuilder.failure("Target cannot be yourself.");
     }
-    system14.run(() => {
+    system13.run(() => {
       if (!player.isValid || !targetPlayer.isValid) return;
       SpectatingManager.setSpectatingState(player, targetPlayer);
     });
@@ -6366,7 +6365,7 @@ import {
   BlockStates,
   CommandPermissionLevel as CommandPermissionLevel12,
   ItemStack as ItemStack4,
-  system as system15
+  system as system14
 } from "@minecraft/server";
 import {
   CustomForm as CustomForm7,
@@ -6457,7 +6456,7 @@ var blockStateEditor = new CustomItemBuilder(
   ev.cancel = true;
   const player = ev.player;
   const block = ev.block;
-  system15.run(() => {
+  system14.run(() => {
     void openBlockStateEditor(player, block);
   });
 });
@@ -6469,7 +6468,7 @@ import {
   DyeColor,
   ItemStack as ItemStack5,
   SignSide,
-  system as system16
+  system as system15
 } from "@minecraft/server";
 import {
   CustomForm as CustomForm8,
@@ -6572,7 +6571,7 @@ var signEditor = new CustomItemBuilder(
     );
     player.sendMessage(messageBuilder("Sign updated.", "SignEditor"));
   };
-  system16.run(() => {
+  system15.run(() => {
     void openSignEditor(ev.player);
   });
 });
@@ -6581,7 +6580,7 @@ signEditor.register();
 // src/modules/CustomItemTools/tools/teleporter.ts
 import {
   ItemStack as ItemStack6,
-  system as system17
+  system as system16
 } from "@minecraft/server";
 var MAX_DISTANCE = 200;
 var unstuck = (player) => {
@@ -6613,7 +6612,7 @@ var teleporter = new CustomItemBuilder(
 ).addEventHandler("itemUseBefore", (ev) => {
   ev.cancel = true;
   const player = ev.source;
-  system17.run(() => {
+  system16.run(() => {
     if (!player.isValid) return;
     const headLocation = player.getHeadLocation();
     const viewDirection = player.getViewDirection();
@@ -6645,7 +6644,7 @@ var teleporter = new CustomItemBuilder(
     } catch {
       return;
     }
-    system17.run(() => {
+    system16.run(() => {
       unstuck(player);
     });
   });
@@ -6659,7 +6658,7 @@ import {
   EquipmentSlot,
   ItemStack as ItemStack7,
   Player as Player14,
-  system as system18,
+  system as system17,
   world as world10
 } from "@minecraft/server";
 var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) => {
@@ -6680,8 +6679,8 @@ var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) =
     if (tempInterrupter.id !== ev.player.id) return;
     if (jobId === void 0) return;
     interrupted = true;
-    system18.clearJob(jobId);
-    system18.run(() => {
+    system17.clearJob(jobId);
+    system17.run(() => {
       world10.beforeEvents.itemUse.unsubscribe(interrupt);
       if (tempInterrupter.isValid) {
         tempInterrupter.sendMessage(
@@ -6690,7 +6689,7 @@ var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) =
       }
     });
   };
-  jobId = system18.runJob(
+  jobId = system17.runJob(
     (function* () {
       world10.beforeEvents.itemUse.subscribe(interrupt);
       try {
@@ -6817,7 +6816,7 @@ var hyperPickaxe = new CustomItemBuilder("hyperPickaxe", () => {
 hyperPickaxe.register();
 
 // src/modules/CustomItemTools/tools/ironDoorUnlocker.ts
-import { ItemStack as ItemStack8, system as system19 } from "@minecraft/server";
+import { ItemStack as ItemStack8, system as system18 } from "@minecraft/server";
 var ironDoorUnlocker = new CustomItemBuilder(
   "ironDoorUnlocker",
   () => new ItemStack8(MinecraftItemTypes.TripwireHook)
@@ -6837,7 +6836,7 @@ var ironDoorUnlocker = new CustomItemBuilder(
       "open_bit",
       !block.permutation.getState("open_bit")
     );
-    system19.run(() => {
+    system18.run(() => {
       if (!block.isValid) return;
       block.setPermutation(updated);
     });
@@ -7244,7 +7243,7 @@ import {
   InputButton as InputButton5,
   ItemStack as ItemStack11,
   StructureSaveMode,
-  system as system20,
+  system as system19,
   world as world11
 } from "@minecraft/server";
 import {
@@ -7402,7 +7401,7 @@ var structureSaver = new CustomItemBuilder(
   ev.cancel = true;
   const player = ev.source;
   if (player.inputInfo.getButtonState(InputButton5.Sneak) === ButtonState5.Pressed) {
-    system20.run(() => {
+    system19.run(() => {
       void openStructureSaverForm(player);
     });
   }
@@ -7466,7 +7465,7 @@ mainFormManager.register({
 });
 
 // src/modules/TimeSignal/loop.ts
-import { system as system21, world as world12 } from "@minecraft/server";
+import { world as world12 } from "@minecraft/server";
 
 // src/modules/TimeSignal/config.ts
 var TimeSignalConfig = {
@@ -7476,7 +7475,6 @@ var TimeSignalConfig = {
 // src/modules/TimeSignal/loop.ts
 var lastNotifiedKey;
 var loop2 = () => {
-  if (system21.currentTick % 20 !== 0) return;
   const now = /* @__PURE__ */ new Date();
   const jst = getJST(now);
   const minutes = jst.getUTCMinutes();
@@ -7488,10 +7486,10 @@ var loop2 = () => {
     world12.sendMessage(messageBuilder(getStandardFormattedTime(now), "TimeSignal"));
   }
 };
-TaskScheduler.register(loop2);
+TaskScheduler.register(loop2, 20);
 
 // src/modules/EffectManager/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel17, Player as Player18, system as system22 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel17, Player as Player18, system as system20 } from "@minecraft/server";
 
 // src/modules/EffectManager/config.ts
 import { EffectTypes } from "@minecraft/server";
@@ -7765,7 +7763,7 @@ var effectManagerCommand = new CustomCommandBuilder().setName("effectmanager").s
   }
   const player = origin.sourceEntity;
   if (rawEffectId === void 0) {
-    system22.run(() => {
+    system20.run(() => {
       if (!player.isValid) return;
       void effectManagerForm(player);
     });
@@ -7791,7 +7789,7 @@ var effectManagerCommand = new CustomCommandBuilder().setName("effectmanager").s
     enable: typeof rawEnable === "boolean" ? rawEnable : prev?.enable ?? true,
     amplifier: rawAmplifier !== void 0 ? rawAmplifier : prev?.amplifier ?? DEFAULT_AMPLIFIER
   };
-  system22.run(() => {
+  system20.run(() => {
     if (!player.isValid) return;
     EffectStorage.set(player, effectId, nextSetting);
     EffectManager.applySingle(player, effectId, nextSetting, true);
@@ -7809,7 +7807,7 @@ eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
 });
 
 // src/modules/StructureList/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel19, Player as Player19, system as system23 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel19, Player as Player19, system as system21 } from "@minecraft/server";
 
 // src/modules/StructureList/form.ts
 import {
@@ -8176,14 +8174,14 @@ var structureListCommand = new CustomCommandBuilder().setName("structurelist").s
   const requestedPage = typeof rawPage === "number" ? rawPage : 1;
   const keyword = typeof rawFilter === "string" ? rawFilter.trim() : "";
   if (mode === "form") {
-    system23.run(() => {
+    system21.run(() => {
       if (!player.isValid) return;
       void structureListForm(player, "world", keyword);
     });
     return CustomCommandBuilder.success();
   }
   const source = mode;
-  system23.run(() => {
+  system21.run(() => {
     if (!player.isValid) return;
     const entries = StructureListManager.list(source, keyword);
     const totalPages = Math.max(1, Math.ceil(entries.length / CHAT_PAGE_SIZE));
@@ -8213,7 +8211,7 @@ var structureListCommand = new CustomCommandBuilder().setName("structurelist").s
 CustomCommandManager.register(structureListCommand);
 
 // src/modules/Waypoint/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel21, Player as Player20, system as system24 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel21, Player as Player20, system as system22 } from "@minecraft/server";
 
 // src/modules/Waypoint/config.ts
 var WAYPOINT_STORE_KEY = "WAYPOINT_STORE";
@@ -8281,9 +8279,6 @@ import { world as world14 } from "@minecraft/server";
 
 // src/modules/Waypoint/storage.ts
 var quickTpProp = new PlayerDynamicProperty(WAYPOINT_QUICK_TP_KEY, "boolean");
-var prevPosProp = new PlayerDynamicProperty(WAYPOINT_PREV_POS_KEY, "string");
-var favoritesProp = new PlayerDynamicProperty(WAYPOINT_FAVORITES_KEY, "string");
-var recentProp = new PlayerDynamicProperty(WAYPOINT_RECENT_KEY, "string");
 function isValidPermission(value) {
   return value === "any" || value === "admin";
 }
@@ -8394,9 +8389,50 @@ function repairStore(raw) {
     nodes
   };
 }
+function sanitizePrevPos(raw) {
+  if (!isRecord(raw)) return null;
+  if (typeof raw.dimensionId !== "string" || raw.dimensionId.length === 0) {
+    return null;
+  }
+  if (!isValidVector3(raw.location)) return null;
+  const rotation = isValidVector2(raw.rotation) ? { x: roundRot(raw.rotation.x), y: roundRot(raw.rotation.y) } : { x: 0, y: 0 };
+  return {
+    dimensionId: raw.dimensionId,
+    location: {
+      x: roundCoord(raw.location.x),
+      y: roundCoord(raw.location.y),
+      z: roundCoord(raw.location.z)
+    },
+    rotation
+  };
+}
+function sanitizeIdList(raw, max) {
+  if (!Array.isArray(raw)) return [];
+  const unique = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of raw) {
+    if (typeof item !== "string" || seen.has(item)) continue;
+    seen.add(item);
+    unique.push(item);
+    if (unique.length >= max) break;
+  }
+  return unique;
+}
 var waypointStore = new CachedWorldJsonStore(WAYPOINT_STORE_KEY, repairStore, {
   chunked: true
 });
+var prevPosStore = new CachedPlayerJsonStore(
+  WAYPOINT_PREV_POS_KEY,
+  sanitizePrevPos
+);
+var favoritesStore = new CachedPlayerJsonStore(
+  WAYPOINT_FAVORITES_KEY,
+  (raw) => sanitizeIdList(raw, MAX_FAVORITES)
+);
+var recentStore = new CachedPlayerJsonStore(
+  WAYPOINT_RECENT_KEY,
+  (raw) => sanitizeIdList(raw, MAX_RECENT)
+);
 var WaypointStorage = {
   load() {
     return waypointStore.get();
@@ -8413,80 +8449,45 @@ var WaypointStorage = {
     quickTpProp.set(player, enabled ? true : void 0);
   },
   getPrevPos(player) {
-    if (!player.isValid) return void 0;
-    const raw = prevPosProp.get(player);
-    if (!raw) return void 0;
-    let parsed;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      return void 0;
-    }
-    if (!isRecord(parsed)) return void 0;
-    if (typeof parsed.dimensionId !== "string" || parsed.dimensionId.length === 0) {
-      return void 0;
-    }
-    if (!isValidVector3(parsed.location)) return void 0;
-    const rotation = isValidVector2(parsed.rotation) ? { x: roundRot(parsed.rotation.x), y: roundRot(parsed.rotation.y) } : { x: 0, y: 0 };
+    const pos = prevPosStore.get(player);
+    if (!pos) return void 0;
     return {
-      dimensionId: parsed.dimensionId,
-      location: {
-        x: roundCoord(parsed.location.x),
-        y: roundCoord(parsed.location.y),
-        z: roundCoord(parsed.location.z)
-      },
-      rotation
+      dimensionId: pos.dimensionId,
+      location: { ...pos.location },
+      rotation: { ...pos.rotation }
     };
   },
   setPrevPos(player, pos) {
     if (!player.isValid) return;
     if (!pos) {
-      prevPosProp.delete(player);
+      prevPosStore.reset(player);
       return;
     }
-    prevPosProp.set(player, JSON.stringify(pos));
+    prevPosStore.set(player, pos);
   },
   getFavorites(player) {
-    if (!player.isValid) return [];
-    const raw = favoritesProp.get(player);
-    if (!raw) return [];
-    try {
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.filter((id) => typeof id === "string").slice(0, MAX_FAVORITES);
-    } catch {
-      return [];
-    }
+    return [...favoritesStore.get(player)];
   },
   setFavorites(player, ids) {
     if (!player.isValid) return;
-    const unique = [...new Set(ids)].slice(0, MAX_FAVORITES);
+    const unique = sanitizeIdList(ids, MAX_FAVORITES);
     if (unique.length === 0) {
-      favoritesProp.delete(player);
+      favoritesStore.reset(player);
       return;
     }
-    favoritesProp.set(player, JSON.stringify(unique));
+    favoritesStore.set(player, unique);
   },
   getRecent(player) {
-    if (!player.isValid) return [];
-    const raw = recentProp.get(player);
-    if (!raw) return [];
-    try {
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.filter((id) => typeof id === "string").slice(0, MAX_RECENT);
-    } catch {
-      return [];
-    }
+    return [...recentStore.get(player)];
   },
   setRecent(player, ids) {
     if (!player.isValid) return;
-    const unique = [...new Set(ids)].slice(0, MAX_RECENT);
+    const unique = sanitizeIdList(ids, MAX_RECENT);
     if (unique.length === 0) {
-      recentProp.delete(player);
+      recentStore.reset(player);
       return;
     }
-    recentProp.set(player, JSON.stringify(unique));
+    recentStore.set(player, unique);
   }
 };
 
@@ -9930,7 +9931,7 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
   const pathArg = typeof rawPath === "string" ? rawPath : "";
   const permission = rawPerm === "admin" ? "admin" : "any";
   if (action === "form") {
-    system24.run(() => {
+    system22.run(() => {
       if (!player.isValid) return;
       let initialFolderId = null;
       if (pathArg.trim().length > 0) {
@@ -9947,7 +9948,7 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
     if (!playerIsAdmin) {
       return CustomCommandBuilder.failure("Admin permission is required for this action.");
     }
-    system24.run(() => {
+    system22.run(() => {
       if (!player.isValid) return;
       let initialFolderId = null;
       if (pathArg.trim().length > 0) {
@@ -9961,7 +9962,7 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
     return CustomCommandBuilder.success();
   }
   if (action === "list") {
-    system24.run(() => {
+    system22.run(() => {
       if (!player.isValid) return;
       const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
       if (!resolved.ok) {
@@ -9997,7 +9998,7 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
     return CustomCommandBuilder.success();
   }
   if (action === "tree") {
-    system24.run(() => {
+    system22.run(() => {
       if (!player.isValid) return;
       const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
       if (!resolved.ok) {
@@ -10014,7 +10015,7 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
     return CustomCommandBuilder.success();
   }
   if (action === "back") {
-    system24.run(() => {
+    system22.run(() => {
       if (!player.isValid) return;
       const backRes = WaypointManager.teleportBack(player);
       if (backRes.ok) {
@@ -10035,7 +10036,7 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
     if (!pathArg.trim()) {
       return CustomCommandBuilder.failure("Path is required for tp.");
     }
-    system24.run(() => {
+    system22.run(() => {
       if (!player.isValid) return;
       const resolved = WaypointManager.resolvePath(pathArg, playerIsAdmin);
       if (!resolved.ok) {
@@ -10068,7 +10069,7 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
     }
     const leafName = parsed.segments[parsed.segments.length - 1];
     const folderSegments = parsed.segments.slice(0, -1);
-    system24.run(() => {
+    system22.run(() => {
       if (!player.isValid) return;
       const ensureRes = WaypointManager.ensureFolderPath(folderSegments, "any", player.name);
       if (!ensureRes.ok) {
@@ -10104,7 +10105,7 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
     if (parsed.segments.length === 0) {
       return CustomCommandBuilder.failure("Folder path is required for mkdir.");
     }
-    system24.run(() => {
+    system22.run(() => {
       if (!player.isValid) return;
       const ensureRes = WaypointManager.ensureFolderPath(parsed.segments, permission, player.name);
       if (!ensureRes.ok) {
@@ -10126,7 +10127,7 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
     if (!pathArg.trim()) {
       return CustomCommandBuilder.failure("Path is required for rm.");
     }
-    system24.run(() => {
+    system22.run(() => {
       if (!player.isValid) return;
       const resolved = WaypointManager.resolvePath(pathArg, true);
       if (!resolved.ok) {
@@ -10157,7 +10158,7 @@ var waypointCommand = new CustomCommandBuilder().setName("waypoint").setDescript
 CustomCommandManager.register(waypointCommand);
 
 // src/modules/InfoBar/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel23, Player as Player21, system as system25 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel23, Player as Player21, system as system23 } from "@minecraft/server";
 
 // src/modules/InfoBar/form.ts
 import { CommandPermissionLevel as CommandPermissionLevel22 } from "@minecraft/server";
@@ -10323,7 +10324,7 @@ var infoBarCommand = new CustomCommandBuilder().setName("infobar").setDescriptio
   const player = origin.sourceEntity;
   const action = typeof rawAction === "string" ? rawAction : "form";
   if (action === "toggle") {
-    system25.run(() => {
+    system23.run(() => {
       if (!player.isValid) return;
       const current = InfoBarStorage.get(player);
       const nextEnabled = !current.enabled;
@@ -10334,7 +10335,7 @@ var infoBarCommand = new CustomCommandBuilder().setName("infobar").setDescriptio
     });
     return CustomCommandBuilder.success();
   }
-  system25.run(() => {
+  system23.run(() => {
     if (!player.isValid) return;
     void infoBarForm(player);
   });
@@ -10343,10 +10344,10 @@ var infoBarCommand = new CustomCommandBuilder().setName("infobar").setDescriptio
 CustomCommandManager.register(infoBarCommand);
 
 // src/modules/InfoBar/loop.ts
-import { EntityComponentTypes as EntityComponentTypes4, EquipmentSlot as EquipmentSlot3, system as system27 } from "@minecraft/server";
+import { EntityComponentTypes as EntityComponentTypes4, EquipmentSlot as EquipmentSlot3, system as system25 } from "@minecraft/server";
 
 // node_modules/@hosikuzu/shared/src/core/ActionBarManager/main.ts
-import { EntityComponentTypes as EntityComponentTypes3, EquipmentSlot as EquipmentSlot2, system as system26, world as world15 } from "@minecraft/server";
+import { EntityComponentTypes as EntityComponentTypes3, EquipmentSlot as EquipmentSlot2, system as system24, world as world15 } from "@minecraft/server";
 var defaultSink = (player, text) => {
   try {
     player.onScreenDisplay.setActionBar(text);
@@ -10426,7 +10427,7 @@ function renderForPlayer(player, currentTick) {
   renderedPlayers.set(player, true);
 }
 var renderTick = () => {
-  const currentTick = system26.currentTick;
+  const currentTick = system24.currentTick;
   if (currentTick % updateIntervalTicks !== 0) return;
   if (providers.size === 0 && transientMessages.size === 0 && renderedPlayers.size === 0) {
     return;
@@ -10461,7 +10462,7 @@ var ActionBarManager = {
       text: options.text,
       priority: options.priority,
       exclusive: options.exclusive === true,
-      expiresAtTick: system26.currentTick + duration
+      expiresAtTick: system24.currentTick + duration
     });
   },
   pushAll(options) {
@@ -10530,7 +10531,7 @@ var cachedTick = -1;
 var cachedTps = 20;
 var cachedTime = "";
 function refreshTickCache() {
-  const tick = system27.currentTick;
+  const tick = system25.currentTick;
   if (tick === cachedTick) return;
   cachedTick = tick;
   cachedTps = getTPS();
@@ -10801,7 +10802,6 @@ registerPlayerFormCommand({
 // src/modules/WorldBorder/loop.ts
 import {
   EntityComponentTypes as EntityComponentTypes5,
-  system as system28,
   world as world16
 } from "@minecraft/server";
 function ejectPlayerFromMount(mount, player) {
@@ -10811,7 +10811,6 @@ function ejectPlayerFromMount(mount, player) {
   }
 }
 var checkWorldBorder = () => {
-  if (system28.currentTick % WORLD_BORDER_CHECK_INTERVAL_TICKS !== 0) return;
   const settings = WorldBorderStorage.get();
   if (!settings.enabled) return;
   const { shape, centerX, centerZ, radius, hardMargin, exemptAdmins } = settings;
@@ -10911,10 +10910,10 @@ var checkWorldBorder = () => {
     }
   }
 };
-TaskScheduler.register(checkWorldBorder);
+TaskScheduler.register(checkWorldBorder, WORLD_BORDER_CHECK_INTERVAL_TICKS);
 
 // src/modules/Moderation/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel27, Player as Player23, system as system29 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel27, Player as Player23, system as system26 } from "@minecraft/server";
 
 // src/modules/Moderation/config.ts
 var MODERATION_BAN_KEY = "MODERATION_BANS";
@@ -11397,7 +11396,7 @@ var moderationCommand = new CustomCommandBuilder().setName("moderation").setDesc
         "This command can only be executed by a player."
       );
     }
-    system29.run(() => {
+    system26.run(() => {
       if (!sender.isValid) return;
       void moderationForm(sender);
     });
@@ -11407,7 +11406,7 @@ var moderationCommand = new CustomCommandBuilder().setName("moderation").setDesc
     if (target.length === 0) {
       return CustomCommandBuilder.failure("Target player name is required.");
     }
-    system29.run(() => {
+    system26.run(() => {
       const res = ModerationManager.banByName(target, reason, senderName);
       if (res.ok) {
         const suffix = res.offline ? " (offline name ban; binds to ID on join)" : res.kicked ? "" : " (kick command failed; enforced on rejoin)";
@@ -11427,7 +11426,7 @@ var moderationCommand = new CustomCommandBuilder().setName("moderation").setDesc
         "Target player name or ID is required."
       );
     }
-    system29.run(() => {
+    system26.run(() => {
       const removed = ModerationManager.unbanByNameOrId(target);
       if (removed) {
         sendFeedback(sender, `Unbanned "${removed.name}".`);
@@ -11438,7 +11437,7 @@ var moderationCommand = new CustomCommandBuilder().setName("moderation").setDesc
     return CustomCommandBuilder.success();
   }
   if (action === "list") {
-    system29.run(() => {
+    system26.run(() => {
       const bans = ModerationManager.listBans();
       if (bans.length === 0) {
         sendFeedback(sender, "No banned players.");
@@ -11481,7 +11480,7 @@ import {
   EntityComponentTypes as EntityComponentTypes6,
   ItemStack as ItemStack12,
   Player as Player24,
-  system as system30,
+  system as system27,
   world as world19
 } from "@minecraft/server";
 var MIN_GIVE_AMOUNT = 1;
@@ -11506,7 +11505,7 @@ var dimtpCommand = new CustomCommandBuilder().setName("dimtp").setDescription("T
     z: rawDestination.z
   };
   const sender = origin.sourceEntity instanceof Player24 ? origin.sourceEntity : void 0;
-  system30.run(() => {
+  system27.run(() => {
     let targetDimension;
     try {
       targetDimension = world19.getDimension(dimensionId);
@@ -11553,7 +11552,7 @@ var giveidCommand = new CustomCommandBuilder().setName("giveid").setDescription(
     );
   }
   const sender = origin.sourceEntity instanceof Player24 ? origin.sourceEntity : void 0;
-  system30.run(() => {
+  system27.run(() => {
     let probeStack;
     try {
       probeStack = new ItemStack12(itemId, 1);
@@ -11595,7 +11594,7 @@ var giveidCommand = new CustomCommandBuilder().setName("giveid").setDescription(
 CustomCommandManager.registerAll(dimtpCommand, giveidCommand);
 
 // src/modules/AdminUtils/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel29, system as system31, world as world20 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel29, system as system28, world as world20 } from "@minecraft/server";
 import { collectPluginStats, collectRuntimeStats } from "@minecraft/debug-utilities";
 import { CustomForm as CustomForm19 } from "@minecraft/server-ui";
 var DP_LIST_PREVIEW_LIMIT = 40;
@@ -11747,7 +11746,7 @@ var adminDiagnosticsForm = async (player) => {
   if (!player.isValid) return;
   while (player.isValid) {
     const tps = getTPS();
-    const tick = system31.currentTick;
+    const tick = system28.currentTick;
     const onlineCount = world20.getPlayers().length;
     const worldDpIds = world20.getDynamicPropertyIds();
     const worldDpBytes = world20.getDynamicPropertyTotalByteCount();
@@ -12121,11 +12120,10 @@ registerPlayerFormCommand({
 });
 
 // src/modules/Timer/loop.ts
-import { system as system32, world as world21 } from "@minecraft/server";
+import { world as world21 } from "@minecraft/server";
 var TIMER_UPDATE_INTERVAL_TICKS = 4;
 var updateTimer = () => {
   if (!TimerManager.isRunning()) return;
-  if (system32.currentTick % TIMER_UPDATE_INTERVAL_TICKS !== 0) return;
   const result = TimerManager.tick();
   if (!result || !result.finished) return;
   world21.sendMessage(
@@ -12144,7 +12142,7 @@ var updateTimer = () => {
     }
   }
 };
-TaskScheduler.register(updateTimer);
+TaskScheduler.register(updateTimer, TIMER_UPDATE_INTERVAL_TICKS);
 ActionBarManager.registerProvider({
   id: "timer",
   priority: 50,
@@ -12156,13 +12154,13 @@ ActionBarManager.registerProvider({
 });
 
 // src/modules/ItemPalette/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel33, Player as Player25, system as system34 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel33, Player as Player25, system as system30 } from "@minecraft/server";
 
 // src/modules/ItemPalette/container.ts
 import {
   EntityComponentTypes as EntityComponentTypes7,
   ItemStack as ItemStack15,
-  system as system33,
+  system as system29,
   VirtualContainerCloseReason,
   VirtualContainerOpenError,
   VirtualContainerOpenErrorReason,
@@ -12956,7 +12954,7 @@ function handleBrowserItemChange(vc, session, slot, newItem) {
       returnForeignItemToPlayer(player, newItem);
     }
     removeUiMarkersFromPlayer(player);
-    system33.run(() => {
+    system29.run(() => {
       removeUiMarkersFromPlayer(player);
     });
     const maxTabPage = Math.max(
@@ -12998,7 +12996,7 @@ function handleBrowserItemChange(vc, session, slot, newItem) {
   if (newItem) {
     if (isUiMarker(newItem)) {
       removeUiMarkersFromPlayer(player);
-      system33.run(() => {
+      system29.run(() => {
         removeUiMarkersFromPlayer(player);
       });
     } else if (!template || newItem.typeId !== template.typeId || newItem.nameTag !== template.nameTag) {
@@ -13024,7 +13022,7 @@ world22.afterEvents.virtualContainerClose.subscribe((ev) => {
     if (session.openManageOnClose && openManageHandler && ev.player.isValid) {
       const handler = openManageHandler;
       const player = ev.player;
-      system33.run(() => {
+      system29.run(() => {
         if (!player.isValid) return;
         void handler(player);
       });
@@ -13062,7 +13060,7 @@ async function openVirtualContainerWithRetry(player, vc, maxAttempts = 6) {
       if (err instanceof VirtualContainerOpenError) {
         const retryable = err.reason === VirtualContainerOpenErrorReason.PreviousScreenClosing || err.reason === VirtualContainerOpenErrorReason.ContainerScreenOpen || err.reason === VirtualContainerOpenErrorReason.PlayerNotReady;
         if (retryable && attempt < maxAttempts - 1) {
-          await system33.waitTicks(2);
+          await system29.waitTicks(2);
           continue;
         }
         player.sendMessage(
@@ -13440,13 +13438,13 @@ var paletteCommand = new CustomCommandBuilder().setName("palette").setDescriptio
   const action = typeof rawAction === "string" ? rawAction : "open";
   const name = typeof rawName === "string" ? rawName : void 0;
   if (action === "manage") {
-    system34.run(() => {
+    system30.run(() => {
       if (!player.isValid) return;
       void itemPaletteForm(player);
     });
     return CustomCommandBuilder.success();
   }
-  system34.run(() => {
+  system30.run(() => {
     if (!player.isValid) return;
     void openPaletteBrowser(player, name);
   });

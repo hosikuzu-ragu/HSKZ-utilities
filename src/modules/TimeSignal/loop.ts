@@ -1,4 +1,4 @@
-import { system, world } from "@minecraft/server";
+import { world } from "@minecraft/server";
 import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { getJST, getStandardFormattedTime } from "@hosikuzu/shared/utils/Time";
@@ -7,7 +7,6 @@ import { TimeSignalConfig } from "./config.ts";
 let lastNotifiedKey: string | undefined;
 
 const loop = () => {
-  if (system.currentTick % 20 !== 0) return;
   const now = new Date();
   const jst = getJST(now);
   const minutes = jst.getUTCMinutes();
@@ -21,4 +20,4 @@ const loop = () => {
   }
 };
 
-TaskScheduler.register(loop);
+TaskScheduler.register(loop, 20);

@@ -68,9 +68,9 @@
 | :--- | :--- | :--- | :--- |
 | World | `WAYPOINT_STORE`（`:__count` / `:__chunk_N`） | `CachedWorldJsonStore`（`chunked: true`） | `{ version: 1, nextId, nodes }`（全フォルダ・ウェイポイント） |
 | Player | `WAYPOINT_QUICK_TP` | `PlayerDynamicProperty`（boolean） | Quick TP 有効フラグ |
-| Player | `WAYPOINT_PREV_POS` | `PlayerDynamicProperty`（string JSON） | 直前位置 `{ dimensionId, location, rotation }` |
-| Player | `WAYPOINT_FAVORITES` | `PlayerDynamicProperty`（string JSON） | お気に入り ID 配列（最大 30 件） |
-| Player | `WAYPOINT_RECENT` | `PlayerDynamicProperty`（string JSON） | 最近利用した ID 配列（最大 5 件） |
+| Player | `WAYPOINT_PREV_POS` | `CachedPlayerJsonStore` | 直前位置 `{ dimensionId, location, rotation }` |
+| Player | `WAYPOINT_FAVORITES` | `CachedPlayerJsonStore` | お気に入り ID 配列（最大 30 件） |
+| Player | `WAYPOINT_RECENT` | `CachedPlayerJsonStore` | 最近利用した ID 配列（最大 5 件） |
 
 `AdminUtils` の `Manage World DPs`（チャンク一括削除対応）/ `Clear Self DPs` で削除できます。
 
@@ -92,7 +92,7 @@
 | [treeHelpers.ts](../../src/modules/Waypoint/treeHelpers.ts) | パス解析・権限継承・ツリー描画・検索・移動先計算 |
 | [types.ts](../../src/modules/Waypoint/types.ts) | ノード・ストア・保存位置の型定義 |
 
-- **@hosikuzu/shared**: `CustomCommandManager`、`DynamicPropertyBuilder`（`CachedWorldJsonStore` / `PlayerDynamicProperty`）、`Common`（`ActionResult` / `isAdmin` / `isRecord`）、`Logger`
+- **@hosikuzu/shared**: `CustomCommandManager`、`DynamicPropertyBuilder`（`CachedWorldJsonStore` / `CachedPlayerJsonStore` / `PlayerDynamicProperty`）、`Common`（`ActionResult` / `isAdmin` / `isRecord`）、`Logger`
 - **パック内コア / util**: `MainForm`、`FormUI`（`addPaginationRow` / `addTwoButtonRow` / `confirmDialog` / `indentLabel` / `paginate` / `parseFiniteNumber` / `showCustomForm` / `waitNextFormTick`）
 
 ## 注意点・補足
