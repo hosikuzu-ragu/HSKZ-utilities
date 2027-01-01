@@ -11471,3 +11471,1307 @@ var updateTimer = () => {
   }
 };
 TaskScheduler.register(updateTimer);
+
+// src/modules/ItemPalette/commands.ts
+import { CommandPermissionLevel as CommandPermissionLevel40, Player as Player25, system as system34 } from "@minecraft/server";
+
+// src/modules/ItemPalette/container.ts
+import {
+  EntityComponentTypes as EntityComponentTypes6,
+  ItemStack as ItemStack15,
+  system as system33,
+  VirtualContainerCloseReason,
+  VirtualContainerOpenError,
+  VirtualContainerOpenErrorReason,
+  world as world21
+} from "@minecraft/server";
+
+// src/modules/ItemPalette/config.ts
+var GLOBAL_PALETTE_KEY = "ITEM_PALETTE_GLOBAL";
+var PERSONAL_PALETTE_KEY = "ITEM_PALETTE_PERSONAL";
+var PALETTE_CONTENT_SLOTS = 45;
+var BROWSER_CONTAINER_SIZE = 54;
+var VISIBLE_TAB_COUNT = 6;
+var SLOT_PREV_TABS = 45;
+var SLOT_TAB_START = 46;
+var SLOT_NEXT_TABS = 52;
+var SLOT_MANAGE = 53;
+var MAX_GLOBAL_PALETTES = 20;
+var MAX_PERSONAL_PALETTES = 10;
+var MAX_PALETTE_NAME_LENGTH = 32;
+var DEFAULT_PALETTE_ICON = MinecraftItemTypes.Chest;
+var UI_MARKER_LORE = "\xA78[ItemPalette:UI]";
+
+// src/modules/ItemPalette/manager.ts
+import { CommandPermissionLevel as CommandPermissionLevel38, ItemStack as ItemStack14 } from "@minecraft/server";
+
+// src/modules/ItemPalette/presets.ts
+var BUILTIN_PALETTES = [
+  {
+    id: "custom_items",
+    name: "Custom Items",
+    icon: MinecraftItemTypes.NetherStar,
+    permission: "any",
+    source: "customItems"
+  },
+  {
+    id: "redstone",
+    name: "Redstone",
+    icon: MinecraftItemTypes.Redstone,
+    permission: "any",
+    source: "static",
+    items: [
+      MinecraftItemTypes.Redstone,
+      MinecraftItemTypes.RedstoneTorch,
+      MinecraftItemTypes.RedstoneBlock,
+      MinecraftItemTypes.Repeater,
+      MinecraftItemTypes.Comparator,
+      MinecraftItemTypes.Piston,
+      MinecraftItemTypes.StickyPiston,
+      MinecraftItemTypes.Observer,
+      MinecraftItemTypes.Hopper,
+      MinecraftItemTypes.Dropper,
+      MinecraftItemTypes.Dispenser,
+      MinecraftItemTypes.Crafter,
+      MinecraftItemTypes.Lever,
+      MinecraftItemTypes.StoneButton,
+      MinecraftItemTypes.WoodenButton,
+      MinecraftItemTypes.Target,
+      MinecraftItemTypes.DaylightDetector,
+      MinecraftItemTypes.TripwireHook,
+      MinecraftItemTypes.SculkSensor,
+      MinecraftItemTypes.CalibratedSculkSensor,
+      MinecraftItemTypes.RedstoneLamp,
+      MinecraftItemTypes.CopperBulb,
+      MinecraftItemTypes.Slime,
+      MinecraftItemTypes.HoneyBlock,
+      MinecraftItemTypes.Tnt,
+      MinecraftItemTypes.Rail,
+      MinecraftItemTypes.GoldenRail,
+      MinecraftItemTypes.DetectorRail,
+      MinecraftItemTypes.ActivatorRail,
+      MinecraftItemTypes.Minecart,
+      MinecraftItemTypes.ChestMinecart,
+      MinecraftItemTypes.HopperMinecart,
+      MinecraftItemTypes.Lectern,
+      MinecraftItemTypes.Noteblock,
+      MinecraftItemTypes.Trapdoor,
+      MinecraftItemTypes.IronTrapdoor,
+      MinecraftItemTypes.IronDoor,
+      MinecraftItemTypes.WoodenPressurePlate,
+      MinecraftItemTypes.StonePressurePlate,
+      MinecraftItemTypes.HeavyWeightedPressurePlate,
+      MinecraftItemTypes.TrappedChest,
+      MinecraftItemTypes.Barrel,
+      MinecraftItemTypes.Glass,
+      MinecraftItemTypes.WhiteWool
+    ]
+  },
+  {
+    id: "technical",
+    name: "Admin / Tech",
+    icon: MinecraftItemTypes.CommandBlock,
+    permission: "admin",
+    source: "static",
+    items: [
+      MinecraftItemTypes.CommandBlock,
+      MinecraftItemTypes.RepeatingCommandBlock,
+      MinecraftItemTypes.ChainCommandBlock,
+      MinecraftItemTypes.CommandBlockMinecart,
+      MinecraftItemTypes.StructureBlock,
+      MinecraftItemTypes.StructureVoid,
+      MinecraftItemTypes.Jigsaw,
+      MinecraftItemTypes.Barrier,
+      MinecraftItemTypes.LightBlock15,
+      MinecraftItemTypes.LightBlock12,
+      MinecraftItemTypes.LightBlock8,
+      MinecraftItemTypes.LightBlock0,
+      MinecraftItemTypes.BorderBlock,
+      MinecraftItemTypes.Allow,
+      MinecraftItemTypes.Deny,
+      MinecraftItemTypes.Bedrock,
+      MinecraftItemTypes.MobSpawner,
+      MinecraftItemTypes.NameTag,
+      MinecraftItemTypes.WritableBook
+    ]
+  },
+  {
+    id: "building",
+    name: "Building",
+    icon: MinecraftItemTypes.Scaffolding,
+    permission: "any",
+    source: "static",
+    items: [
+      MinecraftItemTypes.Scaffolding,
+      MinecraftItemTypes.WhiteConcrete,
+      MinecraftItemTypes.WhiteWool,
+      MinecraftItemTypes.Glass,
+      MinecraftItemTypes.TintedGlass,
+      MinecraftItemTypes.Torch,
+      MinecraftItemTypes.Lantern,
+      MinecraftItemTypes.Glowstone,
+      MinecraftItemTypes.SeaLantern,
+      MinecraftItemTypes.OchreFroglight,
+      MinecraftItemTypes.PearlescentFroglight,
+      MinecraftItemTypes.VerdantFroglight,
+      MinecraftItemTypes.EndRod,
+      MinecraftItemTypes.UndyedShulkerBox,
+      MinecraftItemTypes.EnderChest,
+      MinecraftItemTypes.Chest,
+      MinecraftItemTypes.Barrel,
+      MinecraftItemTypes.CraftingTable,
+      MinecraftItemTypes.Anvil,
+      MinecraftItemTypes.WaterBucket,
+      MinecraftItemTypes.Sponge,
+      MinecraftItemTypes.WetSponge,
+      MinecraftItemTypes.Spyglass
+    ]
+  }
+];
+
+// src/modules/ItemPalette/serializer.ts
+import {
+  EnchantmentTypes,
+  ItemComponentTypes,
+  ItemLockMode,
+  ItemStack as ItemStack13
+} from "@minecraft/server";
+function isRecord2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function isValidRgb(value) {
+  if (!isRecord2(value)) return false;
+  return typeof value.red === "number" && Number.isFinite(value.red) && typeof value.green === "number" && Number.isFinite(value.green) && typeof value.blue === "number" && Number.isFinite(value.blue);
+}
+function resolveLockMode(raw) {
+  if (raw === ItemLockMode.inventory) return ItemLockMode.inventory;
+  if (raw === ItemLockMode.slot) return ItemLockMode.slot;
+  return void 0;
+}
+function serializeItemStack(item) {
+  const data = {
+    typeId: item.typeId,
+    amount: item.amount
+  };
+  if (item.nameTag !== void 0 && item.nameTag.length > 0) {
+    data.nameTag = item.nameTag;
+  }
+  const lore = item.getLore();
+  if (lore.length > 0) {
+    data.lore = lore;
+  }
+  if (item.keepOnDeath) {
+    data.keepOnDeath = true;
+  }
+  if (item.lockMode !== ItemLockMode.none) {
+    data.lockMode = item.lockMode;
+  }
+  const durability = item.getComponent(ItemComponentTypes.Durability);
+  if (durability && durability.damage > 0) {
+    data.damage = durability.damage;
+  }
+  const enchantable = item.getComponent(ItemComponentTypes.Enchantable);
+  if (enchantable) {
+    const enchantments = enchantable.getEnchantments();
+    if (enchantments.length > 0) {
+      data.enchantments = enchantments.map((enc) => ({
+        id: enc.type.id,
+        level: enc.level
+      }));
+    }
+  }
+  const dyeable = item.getComponent(ItemComponentTypes.Dyeable);
+  if (dyeable?.color) {
+    data.dyeColor = {
+      red: dyeable.color.red,
+      green: dyeable.color.green,
+      blue: dyeable.color.blue
+    };
+  }
+  return data;
+}
+function deserializeItemStack(data) {
+  let stack;
+  try {
+    stack = new ItemStack13(data.typeId, 1);
+  } catch {
+    return void 0;
+  }
+  const amount = Math.min(stack.maxAmount, Math.max(1, Math.round(data.amount)));
+  stack.amount = amount;
+  if (data.nameTag !== void 0) {
+    stack.nameTag = data.nameTag;
+  }
+  if (data.lore && data.lore.length > 0) {
+    try {
+      stack.setLore(data.lore);
+    } catch {
+    }
+  }
+  if (data.keepOnDeath) {
+    stack.keepOnDeath = true;
+  }
+  const lockMode = resolveLockMode(data.lockMode);
+  if (lockMode) {
+    stack.lockMode = lockMode;
+  }
+  if (data.damage !== void 0 && data.damage > 0) {
+    const durability = stack.getComponent(ItemComponentTypes.Durability);
+    if (durability) {
+      try {
+        durability.damage = Math.min(durability.maxDurability, Math.max(0, data.damage));
+      } catch {
+      }
+    }
+  }
+  if (data.enchantments && data.enchantments.length > 0) {
+    const enchantable = stack.getComponent(ItemComponentTypes.Enchantable);
+    if (enchantable) {
+      for (const enc of data.enchantments) {
+        const encType = EnchantmentTypes.get(enc.id);
+        if (!encType) continue;
+        try {
+          enchantable.addEnchantment({ type: encType, level: enc.level });
+        } catch {
+        }
+      }
+    }
+  }
+  if (data.dyeColor) {
+    const dyeable = stack.getComponent(ItemComponentTypes.Dyeable);
+    if (dyeable) {
+      try {
+        dyeable.color = {
+          red: Math.min(1, Math.max(0, data.dyeColor.red)),
+          green: Math.min(1, Math.max(0, data.dyeColor.green)),
+          blue: Math.min(1, Math.max(0, data.dyeColor.blue))
+        };
+      } catch {
+      }
+    }
+  }
+  return stack;
+}
+function sanitizeSerializedItem(raw) {
+  if (!isRecord2(raw)) return null;
+  if (typeof raw.typeId !== "string" || raw.typeId.length === 0) return null;
+  const amount = typeof raw.amount === "number" && Number.isFinite(raw.amount) ? Math.max(1, Math.round(raw.amount)) : 1;
+  const result = {
+    typeId: raw.typeId,
+    amount
+  };
+  if (typeof raw.nameTag === "string" && raw.nameTag.length > 0) {
+    result.nameTag = raw.nameTag;
+  }
+  if (Array.isArray(raw.lore)) {
+    const lore = raw.lore.filter((line) => typeof line === "string");
+    if (lore.length > 0) {
+      result.lore = lore;
+    }
+  }
+  if (raw.keepOnDeath === true) {
+    result.keepOnDeath = true;
+  }
+  if (typeof raw.lockMode === "string" && resolveLockMode(raw.lockMode)) {
+    result.lockMode = raw.lockMode;
+  }
+  if (typeof raw.damage === "number" && Number.isFinite(raw.damage) && raw.damage > 0) {
+    result.damage = Math.round(raw.damage);
+  }
+  if (Array.isArray(raw.enchantments)) {
+    const enchantments = [];
+    for (const enc of raw.enchantments) {
+      if (!isRecord2(enc)) continue;
+      if (typeof enc.id !== "string" || enc.id.length === 0) continue;
+      if (typeof enc.level !== "number" || !Number.isFinite(enc.level)) continue;
+      enchantments.push({ id: enc.id, level: Math.max(1, Math.round(enc.level)) });
+    }
+    if (enchantments.length > 0) {
+      result.enchantments = enchantments;
+    }
+  }
+  if (isValidRgb(raw.dyeColor)) {
+    result.dyeColor = {
+      red: raw.dyeColor.red,
+      green: raw.dyeColor.green,
+      blue: raw.dyeColor.blue
+    };
+  }
+  return result;
+}
+function createStaticItem(entry) {
+  const id = typeof entry === "string" ? entry : entry.id;
+  let stack;
+  try {
+    stack = new ItemStack13(id, 1);
+  } catch {
+    return void 0;
+  }
+  if (typeof entry === "string") {
+    stack.amount = stack.maxAmount;
+    return stack;
+  }
+  if (entry.amount === void 0 || entry.amount === "stack") {
+    stack.amount = stack.maxAmount;
+  } else {
+    stack.amount = Math.min(stack.maxAmount, Math.max(1, Math.round(entry.amount)));
+  }
+  if (entry.nameTag !== void 0) {
+    stack.nameTag = entry.nameTag;
+  }
+  if (entry.lore && entry.lore.length > 0) {
+    try {
+      stack.setLore(entry.lore);
+    } catch {
+    }
+  }
+  return stack;
+}
+
+// src/modules/ItemPalette/storage.ts
+function isRecord3(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function createEmptyStore3() {
+  return { version: 1, nextId: 1, palettes: {} };
+}
+function sanitizePaletteRecord(rawId, raw) {
+  if (!isRecord3(raw)) return void 0;
+  if (typeof raw.name !== "string") return void 0;
+  const name = raw.name.trim().slice(0, MAX_PALETTE_NAME_LENGTH);
+  if (name.length === 0) return void 0;
+  const icon = typeof raw.icon === "string" && raw.icon.trim().length > 0 ? raw.icon.trim() : DEFAULT_PALETTE_ICON;
+  const permission = raw.permission === "admin" ? "admin" : "any";
+  const updatedAt = typeof raw.updatedAt === "number" && Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0;
+  const updatedBy = typeof raw.updatedBy === "string" ? raw.updatedBy : "Unknown";
+  const slots = new Array(PALETTE_CONTENT_SLOTS).fill(null);
+  if (Array.isArray(raw.slots)) {
+    const limit = Math.min(raw.slots.length, PALETTE_CONTENT_SLOTS);
+    for (let i = 0; i < limit; i++) {
+      slots[i] = sanitizeSerializedItem(raw.slots[i]);
+    }
+  }
+  return {
+    id: rawId,
+    name,
+    icon,
+    permission,
+    slots,
+    updatedAt,
+    updatedBy
+  };
+}
+function sanitizeStore2(raw) {
+  if (!isRecord3(raw) || !isRecord3(raw.palettes)) {
+    return createEmptyStore3();
+  }
+  const palettes = {};
+  let maxNumericId = 0;
+  for (const [id, rawPalette] of Object.entries(raw.palettes)) {
+    const record = sanitizePaletteRecord(id, rawPalette);
+    if (!record) continue;
+    palettes[id] = record;
+    const match = /^p(\d+)$/.exec(id);
+    if (match) {
+      const parsed = Number(match[1]);
+      if (Number.isSafeInteger(parsed) && parsed > maxNumericId) {
+        maxNumericId = parsed;
+      }
+    }
+  }
+  const rawNextId = typeof raw.nextId === "number" && Number.isInteger(raw.nextId) && raw.nextId > 0 ? raw.nextId : 1;
+  return {
+    version: 1,
+    nextId: Math.max(rawNextId, maxNumericId + 1),
+    palettes
+  };
+}
+var globalStore = new CachedWorldJsonStore(GLOBAL_PALETTE_KEY, sanitizeStore2, {
+  chunked: true
+});
+var personalStore = new CachedPlayerJsonStore(PERSONAL_PALETTE_KEY, sanitizeStore2, {
+  chunked: true
+});
+var ItemPaletteStorage = {
+  loadGlobal() {
+    return globalStore.get();
+  },
+  saveGlobal(data) {
+    globalStore.set(data);
+  },
+  loadPersonal(player) {
+    return personalStore.get(player);
+  },
+  savePersonal(player, data) {
+    personalStore.set(player, data);
+  }
+};
+
+// src/modules/ItemPalette/manager.ts
+function isValidItemId(itemId) {
+  try {
+    new ItemStack14(itemId, 1);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function normalizeName(raw) {
+  return raw.trim().replace(/[\r\n]+/g, " ");
+}
+function normalizeIcon(raw) {
+  const trimmed = raw.trim();
+  if (trimmed.length > 0 && isValidItemId(trimmed)) {
+    return trimmed;
+  }
+  return DEFAULT_PALETTE_ICON;
+}
+function loadScopeStore(scope, player) {
+  return scope === "global" ? ItemPaletteStorage.loadGlobal() : ItemPaletteStorage.loadPersonal(player);
+}
+function saveScopeStore(scope, player, store) {
+  if (scope === "global") {
+    ItemPaletteStorage.saveGlobal(store);
+  } else {
+    ItemPaletteStorage.savePersonal(player, store);
+  }
+}
+function padItems(items) {
+  const result = items.slice(0, PALETTE_CONTENT_SLOTS);
+  while (result.length < PALETTE_CONTENT_SLOTS) {
+    result.push(void 0);
+  }
+  return result;
+}
+var ItemPaletteManager = {
+  isAdmin(player) {
+    return player.commandPermissionLevel >= CommandPermissionLevel38.Admin;
+  },
+  countFilledSlots(palette) {
+    let count = 0;
+    for (const slot of palette.slots) {
+      if (slot !== null) count++;
+    }
+    return count;
+  },
+  listGlobal(playerIsAdmin) {
+    return Object.values(ItemPaletteStorage.loadGlobal().palettes).filter((p) => playerIsAdmin || p.permission === "any").sort((a, b) => a.name.localeCompare(b.name));
+  },
+  listPersonal(player) {
+    return Object.values(ItemPaletteStorage.loadPersonal(player).palettes).sort(
+      (a, b) => a.name.localeCompare(b.name)
+    );
+  },
+  getPalette(scope, player, id) {
+    const store = loadScopeStore(scope, player);
+    if (!Object.prototype.hasOwnProperty.call(store.palettes, id)) {
+      return void 0;
+    }
+    return store.palettes[id];
+  },
+  getVisibleTabs(player) {
+    const admin = this.isAdmin(player);
+    const tabs = [];
+    for (const preset of BUILTIN_PALETTES) {
+      if (preset.permission === "admin" && !admin) continue;
+      let rawItems;
+      if (preset.source === "customItems") {
+        rawItems = CustomItemBuilder.getAll().filter((item) => player.commandPermissionLevel >= item.permissionLevel).map((item) => {
+          try {
+            return item.itemStackGetter();
+          } catch {
+            return void 0;
+          }
+        });
+      } else {
+        rawItems = (preset.items ?? []).map((entry) => createStaticItem(entry));
+      }
+      tabs.push({
+        key: `builtin:${preset.id}`,
+        id: preset.id,
+        scope: "builtin",
+        name: preset.name,
+        icon: preset.icon,
+        permission: preset.permission,
+        items: padItems(rawItems)
+      });
+    }
+    for (const palette of this.listGlobal(admin)) {
+      tabs.push({
+        key: `global:${palette.id}`,
+        id: palette.id,
+        scope: "global",
+        name: palette.name,
+        icon: palette.icon,
+        permission: palette.permission,
+        items: padItems(
+          palette.slots.map((slot) => slot ? deserializeItemStack(slot) : void 0)
+        )
+      });
+    }
+    for (const palette of this.listPersonal(player)) {
+      tabs.push({
+        key: `personal:${palette.id}`,
+        id: palette.id,
+        scope: "personal",
+        name: palette.name,
+        icon: palette.icon,
+        permission: "any",
+        items: padItems(
+          palette.slots.map((slot) => slot ? deserializeItemStack(slot) : void 0)
+        )
+      });
+    }
+    return tabs;
+  },
+  createPalette(scope, player, rawName, rawIcon, permission) {
+    if (scope === "global" && !this.isAdmin(player)) {
+      return { ok: false, error: "Admin permission is required for global palettes." };
+    }
+    const name = normalizeName(rawName);
+    if (name.length === 0) {
+      return { ok: false, error: "Palette name is required." };
+    }
+    if (name.length > MAX_PALETTE_NAME_LENGTH) {
+      return {
+        ok: false,
+        error: `Palette name must be ${MAX_PALETTE_NAME_LENGTH} characters or fewer.`
+      };
+    }
+    const store = loadScopeStore(scope, player);
+    const maxCount = scope === "global" ? MAX_GLOBAL_PALETTES : MAX_PERSONAL_PALETTES;
+    if (Object.keys(store.palettes).length >= maxCount) {
+      return {
+        ok: false,
+        error: `Maximum ${maxCount} ${scope} palettes reached.`
+      };
+    }
+    const id = `p${store.nextId++}`;
+    const palette = {
+      id,
+      name,
+      icon: normalizeIcon(rawIcon),
+      permission: scope === "global" ? permission : "any",
+      slots: new Array(PALETTE_CONTENT_SLOTS).fill(null),
+      updatedAt: Date.now(),
+      updatedBy: player.name
+    };
+    const nextStore = {
+      version: 1,
+      nextId: store.nextId,
+      palettes: { ...store.palettes, [id]: palette }
+    };
+    saveScopeStore(scope, player, nextStore);
+    return { ok: true, palette };
+  },
+  updatePaletteMeta(scope, player, id, patch) {
+    if (scope === "global" && !this.isAdmin(player)) {
+      return { ok: false, error: "Admin permission is required for global palettes." };
+    }
+    const store = loadScopeStore(scope, player);
+    if (!Object.prototype.hasOwnProperty.call(store.palettes, id)) {
+      return { ok: false, error: "Palette not found." };
+    }
+    const current = store.palettes[id];
+    const nextName = patch.name !== void 0 ? normalizeName(patch.name) : current.name;
+    if (nextName.length === 0) {
+      return { ok: false, error: "Palette name is required." };
+    }
+    if (nextName.length > MAX_PALETTE_NAME_LENGTH) {
+      return {
+        ok: false,
+        error: `Palette name must be ${MAX_PALETTE_NAME_LENGTH} characters or fewer.`
+      };
+    }
+    const updated = {
+      ...current,
+      name: nextName,
+      icon: patch.icon !== void 0 ? normalizeIcon(patch.icon) : current.icon,
+      permission: scope === "global" && patch.permission !== void 0 ? patch.permission : current.permission,
+      updatedAt: Date.now(),
+      updatedBy: player.name
+    };
+    saveScopeStore(scope, player, {
+      version: 1,
+      nextId: store.nextId,
+      palettes: { ...store.palettes, [id]: updated }
+    });
+    return { ok: true, palette: updated };
+  },
+  updatePaletteSlots(scope, player, id, items) {
+    if (scope === "global" && !this.isAdmin(player)) {
+      return { ok: false, error: "Admin permission is required for global palettes." };
+    }
+    const store = loadScopeStore(scope, player);
+    if (!Object.prototype.hasOwnProperty.call(store.palettes, id)) {
+      return { ok: false, error: "Palette not found." };
+    }
+    const slots = new Array(PALETTE_CONTENT_SLOTS).fill(null);
+    let filledCount = 0;
+    const limit = Math.min(items.length, PALETTE_CONTENT_SLOTS);
+    for (let i = 0; i < limit; i++) {
+      const item = items[i];
+      if (!item) continue;
+      slots[i] = serializeItemStack(item);
+      filledCount++;
+    }
+    const updated = {
+      ...store.palettes[id],
+      slots,
+      updatedAt: Date.now(),
+      updatedBy: player.name
+    };
+    saveScopeStore(scope, player, {
+      version: 1,
+      nextId: store.nextId,
+      palettes: { ...store.palettes, [id]: updated }
+    });
+    return { ok: true, palette: updated, filledCount };
+  },
+  deletePalette(scope, player, id) {
+    if (scope === "global" && !this.isAdmin(player)) return false;
+    const store = loadScopeStore(scope, player);
+    if (!Object.prototype.hasOwnProperty.call(store.palettes, id)) {
+      return false;
+    }
+    const nextPalettes = { ...store.palettes };
+    delete nextPalettes[id];
+    saveScopeStore(scope, player, {
+      version: 1,
+      nextId: store.nextId,
+      palettes: nextPalettes
+    });
+    return true;
+  }
+};
+
+// src/modules/ItemPalette/container.ts
+var activeSessions = /* @__PURE__ */ new Map();
+var openManageHandler;
+function setOpenManageHandler(handler) {
+  openManageHandler = handler;
+}
+function isUiMarker(item) {
+  if (!item) return false;
+  return item.getLore().includes(UI_MARKER_LORE);
+}
+function makeUiMarkerItem(typeId, nameTag, loreLines = []) {
+  let stack;
+  try {
+    stack = new ItemStack15(typeId, 1);
+  } catch {
+    stack = new ItemStack15(MinecraftItemTypes.Paper, 1);
+  }
+  stack.nameTag = nameTag;
+  try {
+    stack.setLore([...loreLines, UI_MARKER_LORE]);
+  } catch {
+  }
+  return stack;
+}
+function makeSpacerItem() {
+  return makeUiMarkerItem(MinecraftItemTypes.GrayStainedGlassPane, " ");
+}
+function formatScopeLabel(scope) {
+  switch (scope) {
+    case "builtin":
+      return "\xA78Built-in";
+    case "global":
+      return "\xA78Global";
+    case "personal":
+      return "\xA78Personal";
+  }
+}
+function removeUiMarkersFromPlayer(player) {
+  if (!player.isValid) return;
+  try {
+    const cursor = player.getComponent(EntityComponentTypes6.CursorInventory);
+    if (cursor?.item && isUiMarker(cursor.item)) {
+      cursor.clear();
+    }
+  } catch {
+  }
+  try {
+    const container = player.getComponent(EntityComponentTypes6.Inventory)?.container;
+    if (!container) return;
+    for (let i = 0; i < container.size; i++) {
+      const item = container.getItem(i);
+      if (isUiMarker(item)) {
+        container.setItem(i, void 0);
+      }
+    }
+  } catch {
+  }
+}
+function returnForeignItemToPlayer(player, item) {
+  if (!player.isValid || isUiMarker(item)) return;
+  try {
+    const container = player.getComponent(EntityComponentTypes6.Inventory)?.container;
+    const leftover = container ? container.addItem(item) : item;
+    if (leftover) {
+      player.dimension.spawnItem(leftover, player.location);
+    }
+  } catch {
+    try {
+      player.dimension.spawnItem(item, player.location);
+    } catch {
+    }
+  }
+}
+function renderBrowserTab(vc, session) {
+  const activeTab = session.tabs[session.activeTabIndex];
+  const templates = new Array(
+    PALETTE_CONTENT_SLOTS
+  ).fill(void 0);
+  if (activeTab) {
+    for (let i = 0; i < PALETTE_CONTENT_SLOTS; i++) {
+      const source = activeTab.items[i];
+      if (source) {
+        templates[i] = source.clone();
+        vc.setItem(i, source.clone());
+      } else {
+        vc.setItem(i, void 0);
+      }
+    }
+  } else {
+    for (let i = 0; i < PALETTE_CONTENT_SLOTS; i++) {
+      vc.setItem(i, void 0);
+    }
+  }
+  session.templates = templates;
+  const hasPrevPage = session.tabPage > 0;
+  vc.setItem(
+    SLOT_PREV_TABS,
+    hasPrevPage ? makeUiMarkerItem(MinecraftItemTypes.Arrow, "\xA7e\u25C0 Prev Tabs", [
+      `\xA77Page ${session.tabPage}`
+    ]) : makeSpacerItem()
+  );
+  const startIndex = session.tabPage * VISIBLE_TAB_COUNT;
+  for (let offset = 0; offset < VISIBLE_TAB_COUNT; offset++) {
+    const tabIndex = startIndex + offset;
+    const slot = SLOT_TAB_START + offset;
+    const tab = session.tabs[tabIndex];
+    if (!tab) {
+      vc.setItem(slot, makeSpacerItem());
+      continue;
+    }
+    const isActive = tabIndex === session.activeTabIndex;
+    const title = isActive ? `\xA7a\u25B6 ${tab.name}` : `\xA7f${tab.name}`;
+    const hint = isActive ? "\xA77[Active]" : "\xA77Click to switch";
+    vc.setItem(slot, makeUiMarkerItem(tab.icon, title, [hint, formatScopeLabel(tab.scope)]));
+  }
+  const hasNextPage = startIndex + VISIBLE_TAB_COUNT < session.tabs.length;
+  vc.setItem(
+    SLOT_NEXT_TABS,
+    hasNextPage ? makeUiMarkerItem(MinecraftItemTypes.Arrow, "\xA7eNext Tabs \u25B6", [
+      `\xA77Page ${session.tabPage + 2}`
+    ]) : makeSpacerItem()
+  );
+  vc.setItem(
+    SLOT_MANAGE,
+    makeUiMarkerItem(MinecraftItemTypes.WritableBook, "\xA7eManage Palettes", [
+      "\xA77Create / Edit / Delete"
+    ])
+  );
+}
+function handleBrowserItemChange(vc, session, slot, newItem) {
+  const player = session.player;
+  if (!player.isValid) return;
+  if (slot >= PALETTE_CONTENT_SLOTS) {
+    if (newItem && !isUiMarker(newItem)) {
+      returnForeignItemToPlayer(player, newItem);
+    }
+    removeUiMarkersFromPlayer(player);
+    system33.run(() => {
+      removeUiMarkersFromPlayer(player);
+    });
+    const maxTabPage = Math.max(
+      0,
+      Math.ceil(session.tabs.length / VISIBLE_TAB_COUNT) - 1
+    );
+    if (slot === SLOT_PREV_TABS) {
+      if (session.tabPage > 0) {
+        session.tabPage--;
+      }
+      renderBrowserTab(vc, session);
+      return;
+    }
+    if (slot === SLOT_NEXT_TABS) {
+      if (session.tabPage < maxTabPage) {
+        session.tabPage++;
+      }
+      renderBrowserTab(vc, session);
+      return;
+    }
+    if (slot === SLOT_MANAGE) {
+      session.openManageOnClose = true;
+      try {
+        vc.close(player);
+      } catch {
+      }
+      return;
+    }
+    if (slot >= SLOT_TAB_START && slot < SLOT_TAB_START + VISIBLE_TAB_COUNT) {
+      const targetTabIndex = session.tabPage * VISIBLE_TAB_COUNT + (slot - SLOT_TAB_START);
+      if (targetTabIndex >= 0 && targetTabIndex < session.tabs.length) {
+        session.activeTabIndex = targetTabIndex;
+      }
+      renderBrowserTab(vc, session);
+    }
+    return;
+  }
+  const template = session.templates[slot];
+  if (newItem) {
+    if (isUiMarker(newItem)) {
+      removeUiMarkersFromPlayer(player);
+      system33.run(() => {
+        removeUiMarkersFromPlayer(player);
+      });
+    } else if (!template || newItem.typeId !== template.typeId || newItem.nameTag !== template.nameTag) {
+      returnForeignItemToPlayer(player, newItem);
+    }
+  }
+  vc.setItem(slot, template ? template.clone() : void 0);
+}
+world21.afterEvents.virtualContainerItemChange.subscribe((ev) => {
+  const session = activeSessions.get(ev.container);
+  if (!session || session.kind !== "browser") return;
+  if (ev.player.id !== session.player.id) return;
+  handleBrowserItemChange(ev.container, session, ev.slot, ev.itemStack);
+});
+world21.afterEvents.virtualContainerClose.subscribe((ev) => {
+  const session = activeSessions.get(ev.container);
+  if (!session) return;
+  activeSessions.delete(ev.container);
+  if (session.kind === "browser") {
+    if (ev.player.isValid) {
+      removeUiMarkersFromPlayer(ev.player);
+    }
+    if (session.openManageOnClose && openManageHandler && ev.player.isValid) {
+      const handler = openManageHandler;
+      const player = ev.player;
+      system33.run(() => {
+        if (!player.isValid) return;
+        void handler(player);
+      });
+    }
+    return;
+  }
+  if (session.kind === "editor") {
+    if (ev.reason === VirtualContainerCloseReason.UserBusy) return;
+    if (!ev.player.isValid) return;
+    const res = ItemPaletteManager.updatePaletteSlots(
+      session.scope,
+      ev.player,
+      session.paletteId,
+      ev.items
+    );
+    if (res.ok) {
+      ev.player.sendMessage(
+        messageBuilder(
+          `Saved palette "${session.paletteName}" (${res.filledCount} slot(s)).`,
+          "ItemPalette"
+        )
+      );
+    } else {
+      ev.player.sendMessage(messageBuilder(res.error, "ItemPalette"));
+    }
+  }
+});
+async function openVirtualContainerWithRetry(player, vc, maxAttempts = 6) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (!player.isValid) return false;
+    try {
+      vc.open(player);
+      return true;
+    } catch (err) {
+      if (err instanceof VirtualContainerOpenError) {
+        const retryable = err.reason === VirtualContainerOpenErrorReason.PreviousScreenClosing || err.reason === VirtualContainerOpenErrorReason.ContainerScreenOpen || err.reason === VirtualContainerOpenErrorReason.PlayerNotReady;
+        if (retryable && attempt < maxAttempts - 1) {
+          await system33.waitTicks(2);
+          continue;
+        }
+        player.sendMessage(
+          messageBuilder(`Could not open palette (${err.reason}).`, "ItemPalette")
+        );
+        return false;
+      }
+      Logger.warn("[ItemPalette] Failed to open VirtualContainer:", err);
+      return false;
+    }
+  }
+  return false;
+}
+function findInitialTabIndex(tabs, query) {
+  if (!query || query.trim().length === 0) return 0;
+  const lower = query.trim().toLowerCase();
+  const exactId = tabs.findIndex(
+    (t) => t.id.toLowerCase() === lower || t.key.toLowerCase() === lower
+  );
+  if (exactId >= 0) return exactId;
+  const nameMatch = tabs.findIndex((t) => t.name.toLowerCase().includes(lower));
+  return nameMatch >= 0 ? nameMatch : 0;
+}
+async function openPaletteBrowser(player, initialTabQuery) {
+  if (!player.isValid) return;
+  const tabs = ItemPaletteManager.getVisibleTabs(player);
+  const activeTabIndex = findInitialTabIndex(tabs, initialTabQuery);
+  const tabPage = Math.floor(activeTabIndex / VISIBLE_TAB_COUNT);
+  const vc = world21.virtualContainerManager.create({
+    size: BROWSER_CONTAINER_SIZE,
+    title: "Item Palette"
+  });
+  const session = {
+    kind: "browser",
+    player,
+    tabs,
+    activeTabIndex,
+    tabPage,
+    templates: new Array(PALETTE_CONTENT_SLOTS).fill(void 0),
+    openManageOnClose: false
+  };
+  renderBrowserTab(vc, session);
+  activeSessions.set(vc, session);
+  const opened = await openVirtualContainerWithRetry(player, vc);
+  if (!opened) {
+    activeSessions.delete(vc);
+  }
+}
+async function openPaletteEditor(player, scope, paletteId) {
+  if (!player.isValid) return;
+  if (scope === "global" && !ItemPaletteManager.isAdmin(player)) {
+    player.sendMessage(
+      messageBuilder("Admin permission is required to edit global palettes.", "ItemPalette")
+    );
+    return;
+  }
+  const palette = ItemPaletteManager.getPalette(scope, player, paletteId);
+  if (!palette) {
+    player.sendMessage(messageBuilder("Palette not found.", "ItemPalette"));
+    return;
+  }
+  const vc = world21.virtualContainerManager.create({
+    size: PALETTE_CONTENT_SLOTS,
+    title: `Edit: ${palette.name}`
+  });
+  for (let i = 0; i < PALETTE_CONTENT_SLOTS; i++) {
+    const slot = palette.slots[i];
+    if (!slot) continue;
+    const stack = deserializeItemStack(slot);
+    if (stack) {
+      vc.setItem(i, stack);
+    }
+  }
+  const session = {
+    kind: "editor",
+    player,
+    scope,
+    paletteId: palette.id,
+    paletteName: palette.name
+  };
+  activeSessions.set(vc, session);
+  const opened = await openVirtualContainerWithRetry(player, vc);
+  if (!opened) {
+    activeSessions.delete(vc);
+    return;
+  }
+  player.sendMessage(
+    messageBuilder("Place items in the slots and close to save.", "ItemPalette")
+  );
+}
+
+// src/modules/ItemPalette/form.ts
+import {
+  CommandPermissionLevel as CommandPermissionLevel39,
+  EntityComponentTypes as EntityComponentTypes7,
+  EquipmentSlot as EquipmentSlot3
+} from "@minecraft/server";
+import {
+  CustomForm as CustomForm21,
+  ObservableNumber as ObservableNumber11,
+  ObservableString as ObservableString10
+} from "@minecraft/server-ui";
+var PERMISSION_VALUES2 = ["any", "admin"];
+var PERMISSION_ITEMS = [
+  { label: "Any (Everyone)", value: 0 },
+  { label: "Admin Only", value: 1 }
+];
+var showPaletteMetaForm = async (player, scope, existing) => {
+  if (!player.isValid) return void 0;
+  const isEdit = existing !== void 0;
+  const scopeTitle = scope === "global" ? "Global" : "Personal";
+  const form = new CustomForm21(
+    player,
+    isEdit ? `Edit ${scopeTitle} Palette` : `New ${scopeTitle} Palette`
+  );
+  const state2 = {
+    action: void 0
+  };
+  const nameObs = new ObservableString10(existing?.name ?? "", {
+    clientWritable: true
+  });
+  const iconObs = new ObservableString10(existing?.icon ?? DEFAULT_PALETTE_ICON, {
+    clientWritable: true
+  });
+  const permObs = new ObservableNumber11(
+    existing?.permission === "admin" ? 1 : 0,
+    { clientWritable: true }
+  );
+  form.textField("Name", nameObs);
+  form.textField("Icon Item ID (e.g. minecraft:chest)", iconObs);
+  form.button("Use Held Item as Icon", () => {
+    if (!player.isValid) return;
+    const held = player.getComponent(EntityComponentTypes7.Equippable)?.getEquipment(EquipmentSlot3.Mainhand);
+    if (held) {
+      iconObs.setData(held.typeId);
+    }
+  });
+  if (scope === "global") {
+    form.dropdown("Permission", permObs, PERMISSION_ITEMS);
+  }
+  addTwoButtonRow(
+    form,
+    isEdit ? "Save" : "Create & Edit Items",
+    () => {
+      state2.action = "save";
+    },
+    "Cancel",
+    () => {
+      state2.action = "cancel";
+    }
+  );
+  const closedReason = await showCustomForm(player, form, "ItemPalette");
+  if (closedReason === void 0 || state2.action !== "save") return void 0;
+  const permission = scope === "global" ? PERMISSION_VALUES2[Math.round(permObs.getData())] ?? "any" : "any";
+  const result = isEdit ? ItemPaletteManager.updatePaletteMeta(scope, player, existing.id, {
+    name: nameObs.getData(),
+    icon: iconObs.getData(),
+    permission
+  }) : ItemPaletteManager.createPalette(
+    scope,
+    player,
+    nameObs.getData(),
+    iconObs.getData(),
+    permission
+  );
+  if (!result.ok) {
+    player.sendMessage(messageBuilder(result.error, "ItemPalette"));
+    return void 0;
+  }
+  player.sendMessage(
+    messageBuilder(
+      `${isEdit ? "Updated" : "Created"} ${scope} palette "${result.palette.name}".`,
+      "ItemPalette"
+    )
+  );
+  return result.palette;
+};
+var showPaletteActionsForm = async (player, scope, paletteId) => {
+  while (player.isValid) {
+    const palette = ItemPaletteManager.getPalette(scope, player, paletteId);
+    if (!palette) return true;
+    const filledCount = ItemPaletteManager.countFilledSlots(palette);
+    const form = new CustomForm21(player, palette.name);
+    const state2 = { action: void 0 };
+    form.label(indentLabel(`Scope: ${scope === "global" ? "Global" : "Personal"}`));
+    form.label(indentLabel(`Icon: ${palette.icon}`));
+    form.label(indentLabel(`Items: ${filledCount} / 45 slot(s)`));
+    if (scope === "global") {
+      form.label(indentLabel(`Permission: ${palette.permission}`));
+    }
+    form.divider();
+    form.button("Open Palette", () => {
+      state2.action = "open";
+      form.close();
+    });
+    form.button("Edit Items (Chest)", () => {
+      state2.action = "editItems";
+      form.close();
+    });
+    addTwoButtonRow(
+      form,
+      "Edit Info",
+      () => {
+        state2.action = "editMeta";
+      },
+      "Delete",
+      () => {
+        state2.action = "delete";
+      }
+    );
+    form.button("Back", () => {
+      state2.action = "back";
+      form.close();
+    });
+    const closedReason = await showCustomForm(player, form, "ItemPalette");
+    if (closedReason === void 0 || !state2.action) return false;
+    if (state2.action === "back") return true;
+    if (state2.action === "open") {
+      if (!await waitNextFormTick(player)) return false;
+      await openPaletteBrowser(player, `${scope}:${palette.id}`);
+      return false;
+    }
+    if (state2.action === "editItems") {
+      if (!await waitNextFormTick(player)) return false;
+      await openPaletteEditor(player, scope, palette.id);
+      return false;
+    }
+    if (state2.action === "editMeta") {
+      if (!await waitNextFormTick(player)) return false;
+      await showPaletteMetaForm(player, scope, palette);
+      if (!await waitNextFormTick(player)) return false;
+      continue;
+    }
+    if (state2.action === "delete") {
+      if (!await waitNextFormTick(player)) return false;
+      const confirmed = await confirmDialog(player, {
+        title: "Delete Palette",
+        body: `Delete ${scope} palette "${palette.name}"?`,
+        confirmLabel: "Delete",
+        cancelLabel: "Cancel",
+        logTag: "ItemPalette"
+      });
+      if (confirmed) {
+        if (ItemPaletteManager.deletePalette(scope, player, palette.id)) {
+          player.sendMessage(
+            messageBuilder(`Deleted palette "${palette.name}".`, "ItemPalette")
+          );
+          return true;
+        }
+      }
+      if (!await waitNextFormTick(player)) return false;
+    }
+  }
+  return false;
+};
+var itemPaletteForm = async (player) => {
+  if (!player.isValid) return;
+  while (player.isValid) {
+    const admin = ItemPaletteManager.isAdmin(player);
+    const builtins = BUILTIN_PALETTES.filter(
+      (p) => p.permission === "any" || admin
+    );
+    const globalPalettes = ItemPaletteManager.listGlobal(admin);
+    const personalPalettes = ItemPaletteManager.listPersonal(player);
+    const form = new CustomForm21(player, "Item Palette");
+    const state2 = { action: void 0 };
+    form.button("Open Palette Container", () => {
+      state2.action = { type: "openBrowser" };
+      form.close();
+    });
+    form.divider();
+    form.header("Built-in Palettes");
+    for (const preset of builtins) {
+      form.button(preset.name, () => {
+        state2.action = { type: "openBrowser", tabQuery: preset.id };
+        form.close();
+      });
+    }
+    form.divider();
+    form.header("Global Palettes");
+    if (admin) {
+      form.button("+ New Global Palette", () => {
+        state2.action = { type: "create", scope: "global" };
+        form.close();
+      });
+    }
+    if (globalPalettes.length === 0) {
+      form.label(indentLabel("No global palettes."));
+    } else {
+      for (const palette of globalPalettes) {
+        const count = ItemPaletteManager.countFilledSlots(palette);
+        const permTag = palette.permission === "admin" ? " [ADMIN]" : "";
+        form.button(`[GLOBAL] ${palette.name}`, () => {
+          state2.action = admin ? { type: "manage", scope: "global", paletteId: palette.id } : { type: "openBrowser", tabQuery: `global:${palette.id}` };
+          form.close();
+        });
+        form.label(indentLabel(`${count} slot(s)${permTag}`));
+      }
+    }
+    form.divider();
+    form.header("Personal Palettes");
+    form.button("+ New Personal Palette", () => {
+      state2.action = { type: "create", scope: "personal" };
+      form.close();
+    });
+    if (personalPalettes.length === 0) {
+      form.label(indentLabel("No personal palettes."));
+    } else {
+      for (const palette of personalPalettes) {
+        const count = ItemPaletteManager.countFilledSlots(palette);
+        form.button(`[MY] ${palette.name}`, () => {
+          state2.action = {
+            type: "manage",
+            scope: "personal",
+            paletteId: palette.id
+          };
+          form.close();
+        });
+        form.label(indentLabel(`${count} slot(s)`));
+      }
+    }
+    form.closeButton();
+    const closedReason = await showCustomForm(player, form, "ItemPalette");
+    if (closedReason === void 0 || !state2.action) return;
+    if (state2.action.type === "openBrowser") {
+      if (!await waitNextFormTick(player)) return;
+      await openPaletteBrowser(player, state2.action.tabQuery);
+      return;
+    }
+    if (state2.action.type === "create") {
+      const scope = state2.action.scope;
+      if (!await waitNextFormTick(player)) return;
+      const created = await showPaletteMetaForm(player, scope);
+      if (created) {
+        if (!await waitNextFormTick(player)) return;
+        await openPaletteEditor(player, scope, created.id);
+        return;
+      }
+      if (!await waitNextFormTick(player)) return;
+      continue;
+    }
+    if (state2.action.type === "manage") {
+      if (!await waitNextFormTick(player)) return;
+      const goBack = await showPaletteActionsForm(
+        player,
+        state2.action.scope,
+        state2.action.paletteId
+      );
+      if (!goBack) return;
+      if (!await waitNextFormTick(player)) return;
+    }
+  }
+};
+setOpenManageHandler(itemPaletteForm);
+mainFormManager.register({
+  title: "Item Palette",
+  requiredPermissionLevel: CommandPermissionLevel39.Any,
+  callback: (player) => openPaletteBrowser(player),
+  active: true,
+  category: "tools",
+  order: 20
+});
+
+// src/modules/ItemPalette/commands.ts
+new CustomCommandBuilder().setName("palette").setDescription("Open item palette virtual container or manager").setPermissionLevel(CommandPermissionLevel40.Any).enum("paletteaction", ["open", "manage"], true).string("name", true).handler((origin, rawAction, rawName) => {
+  if (!(origin.sourceEntity instanceof Player25)) {
+    return CustomCommandBuilder.failure(
+      "This command can only be executed by a player."
+    );
+  }
+  const player = origin.sourceEntity;
+  const action = typeof rawAction === "string" ? rawAction : "open";
+  const name = typeof rawName === "string" ? rawName : void 0;
+  if (action === "manage") {
+    system34.run(() => {
+      if (!player.isValid) return;
+      void itemPaletteForm(player);
+    });
+    return CustomCommandBuilder.success();
+  }
+  system34.run(() => {
+    if (!player.isValid) return;
+    void openPaletteBrowser(player, name);
+  });
+  return CustomCommandBuilder.success();
+}).register();

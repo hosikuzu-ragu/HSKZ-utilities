@@ -29,3 +29,4 @@ import "./modules/WorldBorder/main.ts";
 import "./modules/Moderation/main.ts";
 import "./modules/AdminUtils/main.ts";
 import "./modules/Timer/main.ts";
+import "./modules/ItemPalette/main.ts";
