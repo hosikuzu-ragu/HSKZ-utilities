@@ -6,6 +6,7 @@ import {
   CustomItemBuilder,
   CustomItemManager,
 } from "../CustomItemManager/index.ts";
+import { itemUseBefore } from "../customItemEvents.ts";
 import { MainFormRegistry } from "./registry.ts";
 import { renderMainForm } from "./renderer.ts";
 import type { MainFormFormData, MainFormRegistrationHandle } from "./types.ts";
@@ -32,7 +33,7 @@ registerPlayerFormCommand({
 CustomItemManager.register(
   new CustomItemBuilder("mainMenu", () => new ItemStack(MinecraftItemTypes.Book))
     .setPermissionLevel(CommandPermissionLevel.Any)
-    .addEventHandler("itemUseBefore", (ev) => {
+    .on(itemUseBefore, (ev) => {
       ev.cancel = true;
       const player = ev.source;
       system.run(() => {

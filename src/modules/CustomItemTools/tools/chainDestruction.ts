@@ -17,6 +17,7 @@ import {
   CustomItemManager,
 } from "../../../core/CustomItemManager/index.ts";
 import type { RegisteredCustomItem } from "../../../core/CustomItemManager/index.ts";
+import { playerBreakBlockAfter } from "../../../core/customItemEvents.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
@@ -126,7 +127,7 @@ const superAxe = CustomItemManager.register(
     const itemStack = new ItemStack(MinecraftItemTypes.StoneAxe);
     itemStack.setLore(["Right-click to stop"]);
     return itemStack;
-  }).addEventHandler("playerBreakBlockAfter", (ev) => {
+  }).on(playerBreakBlockAfter, (ev) => {
     const allowedBlockTypeId = [
       MinecraftBlockTypes.OakLog,
       MinecraftBlockTypes.SpruceLog,
@@ -164,7 +165,7 @@ const superPickaxe = CustomItemManager.register(
     const itemStack = new ItemStack(MinecraftItemTypes.StonePickaxe);
     itemStack.setLore(["Right-click to stop"]);
     return itemStack;
-  }).addEventHandler("playerBreakBlockAfter", (ev) => {
+  }).on(playerBreakBlockAfter, (ev) => {
     const allowedBlockTypeId = [
       MinecraftBlockTypes.Gravel,
       MinecraftBlockTypes.CoalOre,
@@ -204,7 +205,7 @@ const hyperPickaxe = CustomItemManager.register(
     return itemStack;
   })
     .setPermissionLevel(CommandPermissionLevel.Admin)
-    .addEventHandler("playerBreakBlockAfter", (ev) => {
+    .on(playerBreakBlockAfter, (ev) => {
       chainDestruction(ev, null, hyperPickaxe);
     }),
 );

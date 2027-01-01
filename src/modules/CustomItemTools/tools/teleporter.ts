@@ -8,6 +8,7 @@ import {
   CustomItemBuilder,
   CustomItemManager,
 } from "../../../core/CustomItemManager/index.ts";
+import { itemUseBefore } from "../../../core/customItemEvents.ts";
 import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
 const MAX_DISTANCE = 200;
@@ -40,7 +41,7 @@ const unstuck = (player: Player): void => {
 const teleporter = new CustomItemBuilder(
   "teleporter",
   () => new ItemStack(MinecraftItemTypes.Compass),
-).addEventHandler("itemUseBefore", (ev) => {
+).on(itemUseBefore, (ev) => {
   ev.cancel = true;
   const player = ev.source;
 

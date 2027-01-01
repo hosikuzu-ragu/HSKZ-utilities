@@ -4,12 +4,13 @@ import {
   CustomItemBuilder,
   CustomItemManager,
 } from "../../../core/CustomItemManager/index.ts";
+import { playerInteractWithBlockBefore } from "../../../core/customItemEvents.ts";
 import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
 const ironDoorUnlocker = new CustomItemBuilder(
   "ironDoorUnlocker",
   () => new ItemStack(MinecraftItemTypes.TripwireHook),
-).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+).on(playerInteractWithBlockBefore, (ev) => {
   if (!ev.isFirstEvent) return;
   let { block } = ev;
   if (

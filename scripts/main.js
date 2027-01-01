@@ -203,8 +203,8 @@ name:${this.#name}, description:${this.#description}, permissionLevel:${this.#pe
 // node_modules/@hosikuzu/shared/src/core/CustomCommandManager/manager.ts
 import { CustomCommandStatus as CustomCommandStatus2, system } from "@minecraft/server";
 var registeredCommands = [];
-function toNamespaced(namespace2, rawName) {
-  return `${namespace2}:${rawName.toLowerCase()}`;
+function toNamespaced(namespace, rawName) {
+  return `${namespace}:${rawName.toLowerCase()}`;
 }
 function areStringArraysEqual(a, b) {
   if (a.length !== b.length) return false;
@@ -215,8 +215,8 @@ function areStringArraysEqual(a, b) {
 }
 system.beforeEvents.startup.subscribe((ev) => {
   if (registeredCommands.length === 0) return;
-  const namespace2 = CustomCommandConfig.NAME_SPACE.trim();
-  if (namespace2.length === 0) {
+  const namespace = CustomCommandConfig.NAME_SPACE.trim();
+  if (namespace.length === 0) {
     throw new Error(
       "[CustomCommandManager] NAME_SPACE is empty. Call setCustomCommandNameSpace() before startup."
     );
@@ -225,7 +225,7 @@ system.beforeEvents.startup.subscribe((ev) => {
   const registeredEnums = /* @__PURE__ */ new Map();
   for (const command of registeredCommands) {
     for (const enumDef of command.enums) {
-      const enumName = toNamespaced(namespace2, enumDef.rawName);
+      const enumName = toNamespaced(namespace, enumDef.rawName);
       const existing = registeredEnums.get(enumName);
       if (existing) {
         if (!areStringArraysEqual(existing, enumDef.values)) {
@@ -240,16 +240,16 @@ system.beforeEvents.startup.subscribe((ev) => {
     }
     registry3.registerCommand(
       {
-        name: toNamespaced(namespace2, command.rawName),
+        name: toNamespaced(namespace, command.rawName),
         description: command.description,
         permissionLevel: command.permissionLevel,
         cheatsRequired: command.cheatsRequired,
         mandatoryParameters: command.mandatoryParameters.map((p) => ({
-          name: toNamespaced(namespace2, p.rawName),
+          name: toNamespaced(namespace, p.rawName),
           type: p.type
         })),
         optionalParameters: command.optionalParameters.map((p) => ({
-          name: toNamespaced(namespace2, p.rawName),
+          name: toNamespaced(namespace, p.rawName),
           type: p.type
         }))
       },
@@ -273,6 +273,36 @@ var CustomCommandManager = class _CustomCommandManager {
     }
   }
 };
+
+// node_modules/@hosikuzu/shared/src/utils/Logger/logger.ts
+var LOG_PREFIX = "HSKZ-LOGGER";
+var Logger = {
+  info: (...args) => {
+    console.log(LOG_PREFIX, ...args);
+  },
+  warn: (...args) => {
+    console.warn(LOG_PREFIX, ...args);
+  },
+  error: (...args) => {
+    console.error(LOG_PREFIX, ...args);
+  }
+};
+var setLoggerLogPrefix = (logPrefix) => {
+  LOG_PREFIX = logPrefix;
+};
+var messageBuilder = (content, sender = "SYSTEM") => {
+  return `\xA7e${sender} \xA78| \xA7r${content}`;
+};
+
+// src/globalConfig/globalConfig.ts
+var globalConfig_default = {
+  NAME_SPACE: "hkutilv2",
+  LOG_PREFIX: "\xA7eHKUTIL \xA78|\xA7r"
+};
+
+// src/setup.ts
+setCustomCommandNameSpace(globalConfig_default.NAME_SPACE);
+setLoggerLogPrefix(globalConfig_default.LOG_PREFIX);
 
 // node_modules/@hosikuzu/shared/src/core/EventManager/EventRegistry.ts
 var EventRegistry = class {
@@ -475,334 +505,8 @@ var eventManager = createEventManager({
   systemAfter: EventSignals.SystemAfterEventSignals
 });
 
-// node_modules/@hosikuzu/shared/src/utils/Logger/logger.ts
-var LOG_PREFIX = "HSKZ-LOGGER";
-var Logger = {
-  info: (...args) => {
-    console.log(LOG_PREFIX, ...args);
-  },
-  warn: (...args) => {
-    console.warn(LOG_PREFIX, ...args);
-  },
-  error: (...args) => {
-    console.error(LOG_PREFIX, ...args);
-  }
-};
-var setLoggerLogPrefix = (logPrefix) => {
-  LOG_PREFIX = logPrefix;
-};
-var messageBuilder = (content, sender = "SYSTEM") => {
-  return `\xA7e${sender} \xA78| \xA7r${content}`;
-};
-
-// src/core/CustomItemManager/builder.ts
-import { CommandPermissionLevel } from "@minecraft/server";
-var CustomItemBuilder = class {
-  #name;
-  #displayName;
-  #itemStackFactory;
-  #permissionLevel = CommandPermissionLevel.Any;
-  #eventBindings = [];
-  constructor(name, itemStackFactory) {
-    this.#name = name;
-    this.#itemStackFactory = itemStackFactory;
-  }
-  setPermissionLevel(permissionLevel) {
-    this.#permissionLevel = permissionLevel;
-    return this;
-  }
-  setDisplayName(displayName) {
-    this.#displayName = displayName;
-    return this;
-  }
-  addEventHandler(eventName, handler) {
-    this.#eventBindings.push({
-      kind: "named",
-      eventName,
-      handler
-    });
-    return this;
-  }
-  on(adapter, handler) {
-    this.#eventBindings.push({
-      kind: "adapter",
-      adapter,
-      handler
-    });
-    return this;
-  }
-  build() {
-    if (this.#name.trim().length === 0) {
-      throw new Error("[CustomItemBuilder] Custom item name cannot be empty.");
-    }
-    return Object.freeze({
-      name: this.#name,
-      displayName: this.#displayName,
-      itemStackFactory: this.#itemStackFactory,
-      permissionLevel: this.#permissionLevel,
-      eventBindings: Object.freeze(this.#eventBindings.map((b) => ({ ...b })))
-    });
-  }
-};
-
-// src/core/CustomItemManager/manager.ts
-import { EntityComponentTypes, Player, system as system3 } from "@minecraft/server";
-
-// src/core/CustomItemManager/identifier.ts
-function buildCustomItemDisplayName(name, displayName) {
-  return displayName ?? `\xA76${name}`;
-}
-function stampCustomItem(itemStack, name, displayName) {
-  itemStack.nameTag = buildCustomItemDisplayName(name, displayName);
-  const lores = [...itemStack.getLore()];
-  if (lores[0] !== name) {
-    lores.unshift(name);
-  }
-  itemStack.setLore(lores);
-  return itemStack;
-}
-function matchCustomItem(itemStack, name) {
-  return Boolean(itemStack && itemStack.getLore()[0] === name);
-}
-
-// src/core/CustomItemManager/manager.ts
-var registry = /* @__PURE__ */ new Map();
-var eventAdapters = /* @__PURE__ */ new Map();
-var configured = false;
-var commandPrefix = "customitem.";
-var namespace = "";
-var dpKey = "";
-function subscribeBinding(adapter, handler, registered) {
-  return adapter.subscribe((event) => {
-    const item = adapter.getItem(event);
-    const player = adapter.getPlayer(event);
-    if (!item || !registered.is(item)) return;
-    if (!(player instanceof Player) || player.commandPermissionLevel < registered.permissionLevel) {
-      return;
-    }
-    handler(event);
-  });
-}
-function createRegisteredItem(built) {
-  const registered = {
-    name: built.name,
-    permissionLevel: built.permissionLevel,
-    createItemStack() {
-      return stampCustomItem(
-        built.itemStackFactory(),
-        built.name,
-        built.displayName
-      );
-    },
-    is(itemStack) {
-      return matchCustomItem(itemStack, built.name);
-    },
-    give(player) {
-      if (!player.isValid) return;
-      const container = player.getComponent(
-        EntityComponentTypes.Inventory
-      )?.container;
-      if (!container) {
-        Logger.warn(
-          `[CustomItemManager] Could not access inventory for player "${player.name}".`
-        );
-        return;
-      }
-      container.addItem(registered.createItemStack());
-    }
-  };
-  return registered;
-}
-function registerItems(builders) {
-  if (builders.length === 0) return [];
-  const builtItems = [];
-  const seenInBatch = /* @__PURE__ */ new Set();
-  for (const builder of builders) {
-    const built = builder.build();
-    if (registry.has(built.name) || seenInBatch.has(built.name)) {
-      throw new Error(
-        `[CustomItemManager] Duplicate custom item name: "${built.name}".`
-      );
-    }
-    for (const binding of built.eventBindings) {
-      if (binding.kind === "named" && !eventAdapters.has(binding.eventName)) {
-        const hint = configured ? `Unknown event adapter "${binding.eventName}"` : `Not configured; missing event adapter "${binding.eventName}" (call CustomItemManager.configure() before registering)`;
-        throw new Error(
-          `[CustomItemManager] ${hint} for item "${built.name}".`
-        );
-      }
-    }
-    seenInBatch.add(built.name);
-    builtItems.push(built);
-  }
-  const registeredItems = [];
-  const subscribedCleanups = [];
-  try {
-    for (const built of builtItems) {
-      const registered = createRegisteredItem(built);
-      for (const binding of built.eventBindings) {
-        const adapter = binding.kind === "adapter" ? binding.adapter : eventAdapters.get(binding.eventName);
-        subscribedCleanups.push(
-          subscribeBinding(adapter, binding.handler, registered)
-        );
-      }
-      registeredItems.push(registered);
-    }
-  } catch (err) {
-    for (const unsubscribe of subscribedCleanups) {
-      try {
-        unsubscribe();
-      } catch {
-      }
-    }
-    throw err;
-  }
-  for (const registered of registeredItems) {
-    const commandName = `${commandPrefix}${registered.name}`;
-    CustomCommandManager.register(
-      new CustomCommandBuilder().setName(commandName).setDescription(`give ${registered.name}`).setPermissionLevel(registered.permissionLevel).handler((origin) => {
-        if (!(origin.sourceEntity instanceof Player)) {
-          return CustomCommandBuilder.failure(
-            "This command can only be executed by a player."
-          );
-        }
-        const player = origin.sourceEntity;
-        system3.run(() => {
-          if (!player.isValid) return;
-          registered.give(player);
-        });
-        return CustomCommandBuilder.success();
-      })
-    );
-    registry.set(registered.name, registered);
-  }
-  return registeredItems;
-}
-var CustomItemManager = {
-  configure(config) {
-    if (configured) {
-      throw new Error(
-        "[CustomItemManager] configure() has already been called."
-      );
-    }
-    if (registry.size > 0) {
-      throw new Error(
-        "[CustomItemManager] configure() cannot be called after items have been registered."
-      );
-    }
-    if (config.commandPrefix !== void 0) {
-      commandPrefix = config.commandPrefix;
-    }
-    if (config.namespace !== void 0) {
-      namespace = config.namespace;
-    }
-    if (config.dpKey !== void 0) {
-      dpKey = config.dpKey;
-    }
-    for (const [name, adapter] of Object.entries(config.eventAdapters)) {
-      eventAdapters.set(name, adapter);
-    }
-    configured = true;
-  },
-  getNamespace() {
-    return namespace;
-  },
-  getDpKey() {
-    return dpKey;
-  },
-  register(builder) {
-    return registerItems([builder])[0];
-  },
-  registerAll(...builders) {
-    return registerItems(builders);
-  },
-  getAll() {
-    return [...registry.values()];
-  },
-  get(name) {
-    return registry.get(name);
-  }
-};
-
-// src/core/CustomItemManager/adapters.ts
-function defineCustomItemEvent(subscribe, getItem, getPlayer) {
-  return { subscribe, getItem, getPlayer };
-}
-function createDefaultCustomItemEventAdapters(eventManagerLike) {
-  return {
-    playerBreakBlockBefore: defineCustomItemEvent(
-      (callback) => {
-        const id = eventManagerLike.worldBeforeEvent.on(
-          "playerBreakBlock",
-          callback
-        );
-        return () => eventManagerLike.worldBeforeEvent.off(id);
-      },
-      (event) => event.itemStack,
-      (event) => event.player
-    ),
-    playerInteractWithBlockBefore: defineCustomItemEvent(
-      (callback) => {
-        const id = eventManagerLike.worldBeforeEvent.on(
-          "playerInteractWithBlock",
-          callback
-        );
-        return () => eventManagerLike.worldBeforeEvent.off(id);
-      },
-      (event) => event.itemStack,
-      (event) => event.player
-    ),
-    itemUseBefore: defineCustomItemEvent(
-      (callback) => {
-        const id = eventManagerLike.worldBeforeEvent.on("itemUse", callback);
-        return () => eventManagerLike.worldBeforeEvent.off(id);
-      },
-      (event) => event.itemStack,
-      (event) => event.source
-    ),
-    playerBreakBlockAfter: defineCustomItemEvent(
-      (callback) => {
-        const id = eventManagerLike.worldAfterEvent.on(
-          "playerBreakBlock",
-          callback
-        );
-        return () => eventManagerLike.worldAfterEvent.off(id);
-      },
-      (event) => event.itemStackBeforeBreak,
-      (event) => event.player
-    ),
-    playerSwingStartAfter: defineCustomItemEvent(
-      (callback) => {
-        const id = eventManagerLike.worldAfterEvent.on(
-          "playerSwingStart",
-          callback
-        );
-        return () => eventManagerLike.worldAfterEvent.off(id);
-      },
-      (event) => event.heldItemStack,
-      (event) => event.player
-    )
-  };
-}
-
-// src/globalConfig/globalConfig.ts
-var globalConfig_default = {
-  NAME_SPACE: "hkutilv2",
-  LOG_PREFIX: "\xA7eHKUTIL \xA78|\xA7r"
-};
-
-// src/setup.ts
-setCustomCommandNameSpace(globalConfig_default.NAME_SPACE);
-setLoggerLogPrefix(globalConfig_default.LOG_PREFIX);
-CustomItemManager.configure({
-  namespace: globalConfig_default.NAME_SPACE,
-  dpKey: `${globalConfig_default.NAME_SPACE}:customitem`,
-  commandPrefix: "customitem.",
-  eventAdapters: createDefaultCustomItemEventAdapters(eventManager)
-});
-
 // node_modules/@hosikuzu/shared/src/core/Scheduler/main.ts
-import { system as system4 } from "@minecraft/server";
+import { system as system3 } from "@minecraft/server";
 var nextId = 0;
 var TaskScheduler = class _TaskScheduler {
   static tasks = /* @__PURE__ */ new Map();
@@ -843,9 +547,9 @@ var TaskScheduler = class _TaskScheduler {
     }
   }
 };
-system4.runInterval(() => {
+system3.runInterval(() => {
   for (const [interval, tasks] of [...TaskScheduler.tasks]) {
-    if (system4.currentTick % interval !== 0) continue;
+    if (system3.currentTick % interval !== 0) continue;
     for (const task of [...tasks]) {
       try {
         task.callback();
@@ -924,17 +628,17 @@ eventManager.systemBeforeEvent.on("shutdown", () => {
 });
 
 // src/modules/SystemUtils/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel2, Player as Player2, system as system6 } from "@minecraft/server";
+import { CommandPermissionLevel, Player, system as system5 } from "@minecraft/server";
 
 // node_modules/@hosikuzu/shared/src/utils/TPS/getTPS.ts
-import { system as system5 } from "@minecraft/server";
+import { system as system4 } from "@minecraft/server";
 var MAX_SAMPLES = 20;
 var PAUSE_GAP_MS = 1500;
 var HEALTHY_AVG_DELTA_MS = 1e3 / 15;
 var deltaTimes = [];
 var lastTickAt;
 var resetOnLastTick = false;
-system5.runInterval(() => {
+system4.runInterval(() => {
   const now = Date.now();
   if (lastTickAt === void 0) {
     lastTickAt = now;
@@ -962,19 +666,19 @@ function getTPS() {
 }
 
 // src/modules/SystemUtils/commands.ts
-var currentTickCommand = new CustomCommandBuilder().setName("currenttick").setDescription("Show current world tick").setPermissionLevel(CommandPermissionLevel2.Admin).handler((origin) => {
-  if (!(origin.sourceEntity instanceof Player2)) {
+var currentTickCommand = new CustomCommandBuilder().setName("currenttick").setDescription("Show current world tick").setPermissionLevel(CommandPermissionLevel.Admin).handler((origin) => {
+  if (!(origin.sourceEntity instanceof Player)) {
     return CustomCommandBuilder.failure(
       "This command can only be executed by a player."
     );
   }
   origin.sourceEntity.sendMessage(
-    messageBuilder(`Current tick: ${system6.currentTick}`, "SystemUtils")
+    messageBuilder(`Current tick: ${system5.currentTick}`, "SystemUtils")
   );
   return CustomCommandBuilder.success();
 });
-var tpsCommand = new CustomCommandBuilder().setName("tps").setDescription("Show current TPS").setPermissionLevel(CommandPermissionLevel2.Admin).handler((origin) => {
-  if (!(origin.sourceEntity instanceof Player2)) {
+var tpsCommand = new CustomCommandBuilder().setName("tps").setDescription("Show current TPS").setPermissionLevel(CommandPermissionLevel.Admin).handler((origin) => {
+  if (!(origin.sourceEntity instanceof Player)) {
     return CustomCommandBuilder.failure(
       "This command can only be executed by a player."
     );
@@ -984,8 +688,8 @@ var tpsCommand = new CustomCommandBuilder().setName("tps").setDescription("Show 
   );
   return CustomCommandBuilder.success();
 });
-var nowCommand = new CustomCommandBuilder().setName("now").setDescription("Show current JST time").setPermissionLevel(CommandPermissionLevel2.Any).handler((origin) => {
-  if (!(origin.sourceEntity instanceof Player2)) {
+var nowCommand = new CustomCommandBuilder().setName("now").setDescription("Show current JST time").setPermissionLevel(CommandPermissionLevel.Any).handler((origin) => {
+  if (!(origin.sourceEntity instanceof Player)) {
     return CustomCommandBuilder.failure(
       "This command can only be executed by a player."
     );
@@ -1262,17 +966,17 @@ TaskScheduler.register(tpsCaution);
 import { CommandPermissionLevel as CommandPermissionLevel5 } from "@minecraft/server";
 
 // src/utils/commandHelpers.ts
-import { Player as Player3, system as system7 } from "@minecraft/server";
+import { Player as Player2, system as system6 } from "@minecraft/server";
 function registerPlayerFormCommand(options) {
   CustomCommandManager.register(
     new CustomCommandBuilder().setName(options.name).setDescription(options.description).setPermissionLevel(options.permissionLevel).handler((origin) => {
-      if (!(origin.sourceEntity instanceof Player3)) {
+      if (!(origin.sourceEntity instanceof Player2)) {
         return CustomCommandBuilder.failure(
           "This command can only be executed by a player."
         );
       }
       const player = origin.sourceEntity;
-      system7.run(() => {
+      system6.run(() => {
         if (!player.isValid) return;
         void options.openForm(player);
       });
@@ -4871,6 +4575,261 @@ var MinecraftPotionEffectTypes = ((MinecraftPotionEffectTypes2) => {
   return MinecraftPotionEffectTypes2;
 })(MinecraftPotionEffectTypes || {});
 
+// src/core/CustomItemManager/builder.ts
+import { CommandPermissionLevel as CommandPermissionLevel2 } from "@minecraft/server";
+var CustomItemBuilder = class {
+  #name;
+  #displayName;
+  #itemStackFactory;
+  #permissionLevel = CommandPermissionLevel2.Any;
+  #eventBindings = [];
+  constructor(name, itemStackFactory) {
+    this.#name = name;
+    this.#itemStackFactory = itemStackFactory;
+  }
+  setPermissionLevel(permissionLevel) {
+    this.#permissionLevel = permissionLevel;
+    return this;
+  }
+  setDisplayName(displayName) {
+    this.#displayName = displayName;
+    return this;
+  }
+  on(adapter, handler) {
+    this.#eventBindings.push({
+      adapter,
+      handler
+    });
+    return this;
+  }
+  build() {
+    if (this.#name.trim().length === 0) {
+      throw new Error("[CustomItemBuilder] Custom item name cannot be empty.");
+    }
+    return Object.freeze({
+      name: this.#name,
+      displayName: this.#displayName,
+      itemStackFactory: this.#itemStackFactory,
+      permissionLevel: this.#permissionLevel,
+      eventBindings: Object.freeze(this.#eventBindings.map((b) => ({ ...b })))
+    });
+  }
+};
+
+// src/core/CustomItemManager/manager.ts
+import { EntityComponentTypes, Player as Player3, system as system7 } from "@minecraft/server";
+
+// src/core/CustomItemManager/identifier.ts
+function buildCustomItemDisplayName(name, displayName) {
+  return displayName ?? `\xA76${name}`;
+}
+function stampCustomItem(itemStack, name, displayName) {
+  itemStack.nameTag = buildCustomItemDisplayName(name, displayName);
+  const lores = [...itemStack.getLore()];
+  if (lores[0] !== name) {
+    lores.unshift(name);
+  }
+  itemStack.setLore(lores);
+  return itemStack;
+}
+function matchCustomItem(itemStack, name) {
+  return Boolean(itemStack && itemStack.getLore()[0] === name);
+}
+
+// src/core/CustomItemManager/manager.ts
+var registry = /* @__PURE__ */ new Map();
+var configured = false;
+var commandPrefix = "customitem.";
+function subscribeBinding(adapter, handler, registered) {
+  return adapter.subscribe((event) => {
+    const item = adapter.getItem(event);
+    const player = adapter.getPlayer(event);
+    if (!item || !registered.is(item)) return;
+    if (!(player instanceof Player3) || player.commandPermissionLevel < registered.permissionLevel) {
+      return;
+    }
+    handler(event);
+  });
+}
+function createRegisteredItem(built) {
+  const registered = {
+    name: built.name,
+    permissionLevel: built.permissionLevel,
+    createItemStack() {
+      return stampCustomItem(
+        built.itemStackFactory(),
+        built.name,
+        built.displayName
+      );
+    },
+    is(itemStack) {
+      return matchCustomItem(itemStack, built.name);
+    },
+    give(player) {
+      if (!player.isValid) return;
+      const container = player.getComponent(
+        EntityComponentTypes.Inventory
+      )?.container;
+      if (!container) {
+        Logger.warn(
+          `[CustomItemManager] Could not access inventory for player "${player.name}".`
+        );
+        return;
+      }
+      container.addItem(registered.createItemStack());
+    }
+  };
+  return registered;
+}
+function isValidEventAdapter(adapter) {
+  if (typeof adapter !== "object" || adapter === null) return false;
+  const candidate = adapter;
+  return typeof candidate.subscribe === "function" && typeof candidate.getItem === "function" && typeof candidate.getPlayer === "function";
+}
+function registerItems(builders) {
+  if (builders.length === 0) return [];
+  const builtItems = [];
+  const seenInBatch = /* @__PURE__ */ new Set();
+  for (const builder of builders) {
+    const built = builder.build();
+    if (registry.has(built.name) || seenInBatch.has(built.name)) {
+      throw new Error(
+        `[CustomItemManager] Duplicate custom item name: "${built.name}".`
+      );
+    }
+    for (const binding of built.eventBindings) {
+      if (!isValidEventAdapter(binding.adapter)) {
+        throw new Error(
+          `[CustomItemManager] Invalid event adapter for item "${built.name}".`
+        );
+      }
+    }
+    seenInBatch.add(built.name);
+    builtItems.push(built);
+  }
+  const registeredItems = [];
+  const subscribedCleanups = [];
+  try {
+    for (const built of builtItems) {
+      const registered = createRegisteredItem(built);
+      for (const binding of built.eventBindings) {
+        subscribedCleanups.push(
+          subscribeBinding(binding.adapter, binding.handler, registered)
+        );
+      }
+      registeredItems.push(registered);
+    }
+  } catch (err) {
+    for (const unsubscribe of subscribedCleanups) {
+      try {
+        unsubscribe();
+      } catch {
+      }
+    }
+    throw err;
+  }
+  for (const registered of registeredItems) {
+    const commandName = `${commandPrefix}${registered.name}`;
+    CustomCommandManager.register(
+      new CustomCommandBuilder().setName(commandName).setDescription(`give ${registered.name}`).setPermissionLevel(registered.permissionLevel).handler((origin) => {
+        if (!(origin.sourceEntity instanceof Player3)) {
+          return CustomCommandBuilder.failure(
+            "This command can only be executed by a player."
+          );
+        }
+        const player = origin.sourceEntity;
+        system7.run(() => {
+          if (!player.isValid) return;
+          registered.give(player);
+        });
+        return CustomCommandBuilder.success();
+      })
+    );
+    registry.set(registered.name, registered);
+  }
+  return registeredItems;
+}
+var CustomItemManager = {
+  configure(config) {
+    if (configured) {
+      throw new Error(
+        "[CustomItemManager] configure() has already been called."
+      );
+    }
+    if (registry.size > 0) {
+      throw new Error(
+        "[CustomItemManager] configure() cannot be called after items have been registered."
+      );
+    }
+    if (config.commandPrefix !== void 0) {
+      commandPrefix = config.commandPrefix;
+    }
+    configured = true;
+  },
+  register(builder) {
+    return registerItems([builder])[0];
+  },
+  registerAll(...builders) {
+    return registerItems(builders);
+  },
+  getAll() {
+    return [...registry.values()];
+  },
+  get(name) {
+    return registry.get(name);
+  }
+};
+
+// src/core/CustomItemManager/adapters.ts
+function defineCustomItemEvent(subscribe, getItem, getPlayer) {
+  return { subscribe, getItem, getPlayer };
+}
+
+// src/core/customItemEvents.ts
+var playerBreakBlockBefore = defineCustomItemEvent(
+  (callback) => {
+    const id = eventManager.worldBeforeEvent.on("playerBreakBlock", callback);
+    return () => eventManager.worldBeforeEvent.off(id);
+  },
+  (event) => event.itemStack,
+  (event) => event.player
+);
+var playerInteractWithBlockBefore = defineCustomItemEvent(
+  (callback) => {
+    const id = eventManager.worldBeforeEvent.on(
+      "playerInteractWithBlock",
+      callback
+    );
+    return () => eventManager.worldBeforeEvent.off(id);
+  },
+  (event) => event.itemStack,
+  (event) => event.player
+);
+var itemUseBefore = defineCustomItemEvent(
+  (callback) => {
+    const id = eventManager.worldBeforeEvent.on("itemUse", callback);
+    return () => eventManager.worldBeforeEvent.off(id);
+  },
+  (event) => event.itemStack,
+  (event) => event.source
+);
+var playerBreakBlockAfter = defineCustomItemEvent(
+  (callback) => {
+    const id = eventManager.worldAfterEvent.on("playerBreakBlock", callback);
+    return () => eventManager.worldAfterEvent.off(id);
+  },
+  (event) => event.itemStackBeforeBreak,
+  (event) => event.player
+);
+var playerSwingStartAfter = defineCustomItemEvent(
+  (callback) => {
+    const id = eventManager.worldAfterEvent.on("playerSwingStart", callback);
+    return () => eventManager.worldAfterEvent.off(id);
+  },
+  (event) => event.heldItemStack,
+  (event) => event.player
+);
+
 // src/core/MainForm/registry.ts
 var MAIN_FORM_CATEGORY_ORDER = [
   { key: "general", label: "General" },
@@ -5098,7 +5057,7 @@ registerPlayerFormCommand({
   openForm: (player) => mainFormManager.showMainForm(player)
 });
 CustomItemManager.register(
-  new CustomItemBuilder("mainMenu", () => new ItemStack(MinecraftItemTypes.Book)).setPermissionLevel(CommandPermissionLevel3.Any).addEventHandler("itemUseBefore", (ev) => {
+  new CustomItemBuilder("mainMenu", () => new ItemStack(MinecraftItemTypes.Book)).setPermissionLevel(CommandPermissionLevel3.Any).on(itemUseBefore, (ev) => {
     ev.cancel = true;
     const player = ev.source;
     system9.run(() => {
@@ -6808,7 +6767,7 @@ import { ItemStack as ItemStack2 } from "@minecraft/server";
 var blockStateChecker = new CustomItemBuilder(
   "blockStateChecker",
   () => new ItemStack2(MinecraftItemTypes.Stick)
-).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+).on(playerInteractWithBlockBefore, (ev) => {
   ev.cancel = true;
   if (!ev.isFirstEvent) return;
   const element = [];
@@ -6912,7 +6871,7 @@ var openBlockStateEditor = async (player, block) => {
 var blockStateEditor = new CustomItemBuilder(
   "blockStateEditor",
   () => new ItemStack3(MinecraftItemTypes.BlazeRod)
-).setPermissionLevel(CommandPermissionLevel10.Admin).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+).setPermissionLevel(CommandPermissionLevel10.Admin).on(playerInteractWithBlockBefore, (ev) => {
   if (!ev.isFirstEvent) return;
   ev.cancel = true;
   const player = ev.player;
@@ -6951,7 +6910,7 @@ function resolveDyeColor(index) {
 var signEditor = new CustomItemBuilder(
   "signEditor",
   () => new ItemStack4(MinecraftItemTypes.Stick)
-).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+).on(playerInteractWithBlockBefore, (ev) => {
   if (!ev.isFirstEvent) return;
   const component = ev.block.getComponent(BlockComponentTypes.Sign);
   if (!component) return;
@@ -7070,7 +7029,7 @@ var unstuck = (player) => {
 var teleporter = new CustomItemBuilder(
   "teleporter",
   () => new ItemStack5(MinecraftItemTypes.Compass)
-).addEventHandler("itemUseBefore", (ev) => {
+).on(itemUseBefore, (ev) => {
   ev.cancel = true;
   const player = ev.source;
   system16.run(() => {
@@ -7202,7 +7161,7 @@ var superAxe = CustomItemManager.register(
     const itemStack = new ItemStack6(MinecraftItemTypes.StoneAxe);
     itemStack.setLore(["Right-click to stop"]);
     return itemStack;
-  }).addEventHandler("playerBreakBlockAfter", (ev) => {
+  }).on(playerBreakBlockAfter, (ev) => {
     const allowedBlockTypeId = [
       MinecraftBlockTypes.OakLog,
       MinecraftBlockTypes.SpruceLog,
@@ -7238,7 +7197,7 @@ var superPickaxe = CustomItemManager.register(
     const itemStack = new ItemStack6(MinecraftItemTypes.StonePickaxe);
     itemStack.setLore(["Right-click to stop"]);
     return itemStack;
-  }).addEventHandler("playerBreakBlockAfter", (ev) => {
+  }).on(playerBreakBlockAfter, (ev) => {
     const allowedBlockTypeId = [
       MinecraftBlockTypes.Gravel,
       MinecraftBlockTypes.CoalOre,
@@ -7274,7 +7233,7 @@ var hyperPickaxe = CustomItemManager.register(
     const itemStack = new ItemStack6(MinecraftItemTypes.NetheritePickaxe);
     itemStack.setLore(["Right-click to stop"]);
     return itemStack;
-  }).setPermissionLevel(CommandPermissionLevel11.Admin).addEventHandler("playerBreakBlockAfter", (ev) => {
+  }).setPermissionLevel(CommandPermissionLevel11.Admin).on(playerBreakBlockAfter, (ev) => {
     chainDestruction(ev, null, hyperPickaxe);
   })
 );
@@ -7284,7 +7243,7 @@ import { ItemStack as ItemStack7, system as system18 } from "@minecraft/server";
 var ironDoorUnlocker = new CustomItemBuilder(
   "ironDoorUnlocker",
   () => new ItemStack7(MinecraftItemTypes.TripwireHook)
-).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+).on(playerInteractWithBlockBefore, (ev) => {
   if (!ev.isFirstEvent) return;
   let { block } = ev;
   if (block.typeId === MinecraftBlockTypes.IronDoor || block.typeId === MinecraftBlockTypes.IronTrapdoor) {
@@ -7540,16 +7499,16 @@ var measureAndRendering = (player) => {
 var measure = new CustomItemBuilder(
   "measure",
   () => new ItemStack8(MinecraftItemTypes.IronChain)
-).addEventHandler("playerBreakBlockBefore", (ev) => {
+).on(playerBreakBlockBefore, (ev) => {
   ev.cancel = true;
   selection.setPos1(ev.player, ev.block.location);
   measureAndRendering(ev.player);
-}).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+}).on(playerInteractWithBlockBefore, (ev) => {
   ev.cancel = true;
   if (!ev.isFirstEvent) return;
   selection.setPos2(ev.player, ev.block.location);
   measureAndRendering(ev.player);
-}).addEventHandler("itemUseBefore", (ev) => {
+}).on(itemUseBefore, (ev) => {
   ev.cancel = true;
   const player = ev.source;
   if (player.inputInfo.getButtonState(InputButton3.Sneak) === ButtonState3.Pressed) {
@@ -7644,7 +7603,7 @@ var drawLine = (player, location) => {
 var marker = new CustomItemBuilder(
   "marker",
   () => new ItemStack9(MinecraftItemTypes.RedstoneTorch)
-).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+).on(playerInteractWithBlockBefore, (ev) => {
   ev.cancel = true;
   if (!ev.isFirstEvent) return;
   const player = ev.player;
@@ -7658,7 +7617,7 @@ var marker = new CustomItemBuilder(
   } else if (data.mode === "line") {
     drawLine(player, location);
   }
-}).addEventHandler("playerBreakBlockBefore", (ev) => {
+}).on(playerBreakBlockBefore, (ev) => {
   ev.cancel = true;
   const player = ev.player;
   const data = getData(player);
@@ -7667,14 +7626,14 @@ var marker = new CustomItemBuilder(
   if (data.mode === "both" || data.mode === "box") {
     drawBox(player, location);
   }
-}).addEventHandler("itemUseBefore", (ev) => {
+}).on(itemUseBefore, (ev) => {
   ev.cancel = true;
   const player = ev.source;
   if (player.inputInfo.getButtonState(InputButton4.Sneak) === ButtonState4.Pressed) {
     markerStore.delete(player);
     player.sendMessage(messageBuilder("Cleared markers.", "Marker"));
   }
-}).addEventHandler("playerSwingStartAfter", (ev) => {
+}).on(playerSwingStartAfter, (ev) => {
   const player = ev.player;
   if (ev.swingSource === EntitySwingSource.Attack && player.inputInfo.getButtonState(InputButton4.Sneak) === ButtonState4.Pressed) {
     const data = getData(player);
@@ -7838,7 +7797,7 @@ var openStructureSaverForm = async (player) => {
 var structureSaver = new CustomItemBuilder(
   "structureSaver",
   () => new ItemStack10(MinecraftItemTypes.EchoShard)
-).setPermissionLevel(CommandPermissionLevel12.Admin).addEventHandler("playerBreakBlockBefore", (ev) => {
+).setPermissionLevel(CommandPermissionLevel12.Admin).on(playerBreakBlockBefore, (ev) => {
   ev.cancel = true;
   const pos = ev.block.location;
   const state2 = selection2.setPos1(ev.player, pos);
@@ -7849,7 +7808,7 @@ var structureSaver = new CustomItemBuilder(
       "StructureSaver"
     )
   );
-}).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+}).on(playerInteractWithBlockBefore, (ev) => {
   ev.cancel = true;
   if (!ev.isFirstEvent) return;
   const pos = ev.block.location;
@@ -7861,7 +7820,7 @@ var structureSaver = new CustomItemBuilder(
       "StructureSaver"
     )
   );
-}).addEventHandler("itemUseBefore", (ev) => {
+}).on(itemUseBefore, (ev) => {
   ev.cancel = true;
   const player = ev.source;
   if (player.inputInfo.getButtonState(InputButton5.Sneak) === ButtonState5.Pressed) {

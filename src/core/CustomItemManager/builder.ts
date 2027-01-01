@@ -1,8 +1,6 @@
 import { CommandPermissionLevel } from "@minecraft/server";
 import type { ItemStack } from "@minecraft/server";
 import type {
-  BuiltinCustomItemEventMap,
-  BuiltinCustomItemEventName,
   BuiltCustomItem,
   CustomItemEventAdapter,
   CustomItemEventBinding,
@@ -12,7 +10,7 @@ import type {
 /**
  * カスタムアイテム定義を組み立てる純粋なビルダー。
  * 登録・コマンド生成・イベント購読は CustomItemManager.register(builder) が担う。
- * 外部イベント拡張は .on(adapter, handler) を使用する。
+ * イベント登録は .on(adapter, handler) のみで行う。
  */
 export class CustomItemBuilder {
   #name: string;
@@ -36,24 +34,11 @@ export class CustomItemBuilder {
     return this;
   }
 
-  addEventHandler<K extends BuiltinCustomItemEventName>(
-    eventName: K,
-    handler: (event: BuiltinCustomItemEventMap[K]) => void,
-  ): this {
-    this.#eventBindings.push({
-      kind: "named",
-      eventName,
-      handler,
-    });
-    return this;
-  }
-
   on<TEvent>(
     adapter: CustomItemEventAdapter<TEvent>,
     handler: (event: TEvent) => void,
   ): this {
     this.#eventBindings.push({
-      kind: "adapter",
       adapter,
       handler,
     });

@@ -16,12 +16,9 @@ import type {
 } from "./types.ts";
 
 const registry = new Map<string, RegisteredCustomItem>();
-const eventAdapters = new Map<string, CustomItemEventAdapter<any>>();
 
 let configured = false;
 let commandPrefix = "customitem.";
-let namespace = "";
-let dpKey = "";
 
 function subscribeBinding(
   adapter: CustomItemEventAdapter<any>,
@@ -76,12 +73,22 @@ function createRegisteredItem(built: BuiltCustomItem): RegisteredCustomItem {
   return registered;
 }
 
+function isValidEventAdapter(adapter: unknown): adapter is CustomItemEventAdapter<any> {
+  if (typeof adapter !== "object" || adapter === null) return false;
+  const candidate = adapter as Record<string, unknown>;
+  return (
+    typeof candidate.subscribe === "function" &&
+    typeof candidate.getItem === "function" &&
+    typeof candidate.getPlayer === "function"
+  );
+}
+
 function registerItems(
   builders: readonly CustomItemBuilder[],
 ): RegisteredCustomItem[] {
   if (builders.length === 0) return [];
 
-  // Phase A: 副作用前に全件検証（build / 重複名 / アダプタ存在確認）
+  // Phase A: 副作用前に全件検証（build / 重複名 / アダプタ妥当性）
   const builtItems: BuiltCustomItem[] = [];
   const seenInBatch = new Set<string>();
 
@@ -93,12 +100,9 @@ function registerItems(
       );
     }
     for (const binding of built.eventBindings) {
-      if (binding.kind === "named" && !eventAdapters.has(binding.eventName)) {
-        const hint = configured
-          ? `Unknown event adapter "${binding.eventName}"`
-          : `Not configured; missing event adapter "${binding.eventName}" (call CustomItemManager.configure() before registering)`;
+      if (!isValidEventAdapter(binding.adapter)) {
         throw new Error(
-          `[CustomItemManager] ${hint} for item "${built.name}".`,
+          `[CustomItemManager] Invalid event adapter for item "${built.name}".`,
         );
       }
     }
@@ -114,12 +118,8 @@ function registerItems(
     for (const built of builtItems) {
       const registered = createRegisteredItem(built);
       for (const binding of built.eventBindings) {
-        const adapter =
-          binding.kind === "adapter"
-            ? binding.adapter
-            : eventAdapters.get(binding.eventName)!;
         subscribedCleanups.push(
-          subscribeBinding(adapter, binding.handler, registered),
+          subscribeBinding(binding.adapter, binding.handler, registered),
         );
       }
       registeredItems.push(registered);
@@ -177,24 +177,7 @@ export const CustomItemManager = {
     if (config.commandPrefix !== undefined) {
       commandPrefix = config.commandPrefix;
     }
-    if (config.namespace !== undefined) {
-      namespace = config.namespace;
-    }
-    if (config.dpKey !== undefined) {
-      dpKey = config.dpKey;
-    }
-    for (const [name, adapter] of Object.entries(config.eventAdapters)) {
-      eventAdapters.set(name, adapter);
-    }
     configured = true;
-  },
-
-  getNamespace(): string {
-    return namespace;
-  },
-
-  getDpKey(): string {
-    return dpKey;
   },
 
   register(builder: CustomItemBuilder): RegisteredCustomItem {

@@ -17,6 +17,7 @@ import {
   CustomItemBuilder,
   CustomItemManager,
 } from "../../../core/CustomItemManager/index.ts";
+import { playerInteractWithBlockBefore } from "../../../core/customItemEvents.ts";
 import {
   addTwoButtonRow,
   indentLabel,
@@ -123,7 +124,7 @@ const blockStateEditor = new CustomItemBuilder(
   () => new ItemStack(MinecraftItemTypes.BlazeRod),
 )
   .setPermissionLevel(CommandPermissionLevel.Admin)
-  .addEventHandler("playerInteractWithBlockBefore", (ev) => {
+  .on(playerInteractWithBlockBefore, (ev) => {
     if (!ev.isFirstEvent) return;
     ev.cancel = true;
     const player = ev.player;

@@ -23,6 +23,11 @@ import {
   CustomItemManager,
 } from "../../../core/CustomItemManager/index.ts";
 import {
+  itemUseBefore,
+  playerBreakBlockBefore,
+  playerInteractWithBlockBefore,
+} from "../../../core/customItemEvents.ts";
+import {
   addTwoButtonRow,
   confirmDialog,
   indentLabel,
@@ -180,7 +185,7 @@ const structureSaver = new CustomItemBuilder(
   () => new ItemStack(MinecraftItemTypes.EchoShard),
 )
   .setPermissionLevel(CommandPermissionLevel.Admin)
-  .addEventHandler("playerBreakBlockBefore", (ev) => {
+  .on(playerBreakBlockBefore, (ev) => {
     ev.cancel = true;
     const pos = ev.block.location;
     const state = selection.setPos1(ev.player, pos);
@@ -193,7 +198,7 @@ const structureSaver = new CustomItemBuilder(
       ),
     );
   })
-  .addEventHandler("playerInteractWithBlockBefore", (ev) => {
+  .on(playerInteractWithBlockBefore, (ev) => {
     ev.cancel = true;
     if (!ev.isFirstEvent) return;
     const pos = ev.block.location;
@@ -207,7 +212,7 @@ const structureSaver = new CustomItemBuilder(
       ),
     );
   })
-  .addEventHandler("itemUseBefore", (ev) => {
+  .on(itemUseBefore, (ev) => {
     ev.cancel = true;
     const player = ev.source;
     if (

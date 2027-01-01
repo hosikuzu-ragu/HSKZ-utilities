@@ -4,12 +4,13 @@ import {
   CustomItemBuilder,
   CustomItemManager,
 } from "../../../core/CustomItemManager/index.ts";
+import { playerInteractWithBlockBefore } from "../../../core/customItemEvents.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 
 const blockStateChecker = new CustomItemBuilder(
   "blockStateChecker",
   () => new ItemStack(MinecraftItemTypes.Stick),
-).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+).on(playerInteractWithBlockBefore, (ev) => {
   ev.cancel = true;
   if (!ev.isFirstEvent) return;
   const element: string[] = [];

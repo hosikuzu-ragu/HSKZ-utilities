@@ -1,10 +1,6 @@
 export { CustomItemBuilder } from "./builder.ts";
 export { CustomItemManager } from "./manager.ts";
-export {
-  createDefaultCustomItemEventAdapters,
-  defineCustomItemEvent,
-} from "./adapters.ts";
-export type { EventManagerLike } from "./adapters.ts";
+export { defineCustomItemEvent } from "./adapters.ts";
 export {
   buildCustomItemDisplayName,
   matchCustomItem,
@@ -12,8 +8,6 @@ export {
 } from "./identifier.ts";
 export type { LoreEditableItem, LoreReadableItem } from "./identifier.ts";
 export type {
-  BuiltinCustomItemEventMap,
-  BuiltinCustomItemEventName,
   BuiltCustomItem,
   CustomItemEventAdapter,
   CustomItemEventBinding,

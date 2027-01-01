@@ -15,6 +15,11 @@ import {
   CustomItemBuilder,
   CustomItemManager,
 } from "../../../core/CustomItemManager/index.ts";
+import {
+  itemUseBefore,
+  playerBreakBlockBefore,
+  playerInteractWithBlockBefore,
+} from "../../../core/customItemEvents.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { vec3utils } from "@hosikuzu/shared/utils/Math";
 import { TwoPointSelectionManager } from "./selectionHelper.ts";
@@ -156,18 +161,18 @@ const measure = new CustomItemBuilder(
   "measure",
   () => new ItemStack(MinecraftItemTypes.IronChain),
 )
-  .addEventHandler("playerBreakBlockBefore", (ev) => {
+  .on(playerBreakBlockBefore, (ev) => {
     ev.cancel = true;
     selection.setPos1(ev.player, ev.block.location);
     measureAndRendering(ev.player);
   })
-  .addEventHandler("playerInteractWithBlockBefore", (ev) => {
+  .on(playerInteractWithBlockBefore, (ev) => {
     ev.cancel = true;
     if (!ev.isFirstEvent) return;
     selection.setPos2(ev.player, ev.block.location);
     measureAndRendering(ev.player);
   })
-  .addEventHandler("itemUseBefore", (ev) => {
+  .on(itemUseBefore, (ev) => {
     ev.cancel = true;
     const player = ev.source;
     if (

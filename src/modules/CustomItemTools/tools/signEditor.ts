@@ -18,6 +18,7 @@ import {
   CustomItemBuilder,
   CustomItemManager,
 } from "../../../core/CustomItemManager/index.ts";
+import { playerInteractWithBlockBefore } from "../../../core/customItemEvents.ts";
 import { isAdmin } from "@hosikuzu/shared/utils/Common";
 import {
   addTwoButtonRow,
@@ -41,7 +42,7 @@ function resolveDyeColor(index: number): DyeColor | undefined {
 const signEditor = new CustomItemBuilder(
   "signEditor",
   () => new ItemStack(MinecraftItemTypes.Stick),
-).addEventHandler("playerInteractWithBlockBefore", (ev) => {
+).on(playerInteractWithBlockBefore, (ev) => {
   if (!ev.isFirstEvent) return;
   const component = ev.block.getComponent(BlockComponentTypes.Sign);
   if (!component) return;

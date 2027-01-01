@@ -18,6 +18,12 @@ import {
   CustomItemBuilder,
   CustomItemManager,
 } from "../../../core/CustomItemManager/index.ts";
+import {
+  itemUseBefore,
+  playerBreakBlockBefore,
+  playerInteractWithBlockBefore,
+  playerSwingStartAfter,
+} from "../../../core/customItemEvents.ts";
 import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
@@ -106,7 +112,7 @@ const marker = new CustomItemBuilder(
   "marker",
   () => new ItemStack(MinecraftItemTypes.RedstoneTorch),
 )
-  .addEventHandler("playerInteractWithBlockBefore", (ev) => {
+  .on(playerInteractWithBlockBefore, (ev) => {
     ev.cancel = true;
     if (!ev.isFirstEvent) return;
     const player = ev.player;
@@ -121,7 +127,7 @@ const marker = new CustomItemBuilder(
       drawLine(player, location);
     }
   })
-  .addEventHandler("playerBreakBlockBefore", (ev) => {
+  .on(playerBreakBlockBefore, (ev) => {
     ev.cancel = true;
     const player = ev.player;
     const data = getData(player);
@@ -131,7 +137,7 @@ const marker = new CustomItemBuilder(
       drawBox(player, location);
     }
   })
-  .addEventHandler("itemUseBefore", (ev) => {
+  .on(itemUseBefore, (ev) => {
     ev.cancel = true;
     const player = ev.source;
     if (
@@ -141,7 +147,7 @@ const marker = new CustomItemBuilder(
       player.sendMessage(messageBuilder("Cleared markers.", "Marker"));
     }
   })
-  .addEventHandler("playerSwingStartAfter", (ev) => {
+  .on(playerSwingStartAfter, (ev) => {
     const player = ev.player;
     if (
       ev.swingSource === EntitySwingSource.Attack &&

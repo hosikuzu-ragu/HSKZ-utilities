@@ -1,13 +1,4 @@
-import type {
-  CommandPermissionLevel,
-  ItemStack,
-  ItemUseBeforeEvent,
-  Player,
-  PlayerBreakBlockAfterEvent,
-  PlayerBreakBlockBeforeEvent,
-  PlayerInteractWithBlockBeforeEvent,
-  PlayerSwingStartAfterEvent,
-} from "@minecraft/server";
+import type { CommandPermissionLevel, ItemStack, Player } from "@minecraft/server";
 
 export type CustomItemPermissionLevel =
   | CommandPermissionLevel.Any
@@ -24,37 +15,14 @@ export interface CustomItemEventAdapter<TEvent> {
   readonly getPlayer: (event: TEvent) => Player | undefined;
 }
 
-export interface BuiltinCustomItemEventMap {
-  playerBreakBlockBefore: PlayerBreakBlockBeforeEvent;
-  playerInteractWithBlockBefore: PlayerInteractWithBlockBeforeEvent;
-  itemUseBefore: ItemUseBeforeEvent;
-  playerBreakBlockAfter: PlayerBreakBlockAfterEvent;
-  playerSwingStartAfter: PlayerSwingStartAfterEvent;
-}
-
-export type BuiltinCustomItemEventName = keyof BuiltinCustomItemEventMap;
-
 export interface CustomItemManagerConfig {
-  readonly eventAdapters: Record<
-    BuiltinCustomItemEventName,
-    CustomItemEventAdapter<any>
-  >;
   readonly commandPrefix?: string;
-  readonly namespace?: string;
-  readonly dpKey?: string;
 }
 
-export type CustomItemEventBinding =
-  | {
-      readonly kind: "named";
-      readonly eventName: BuiltinCustomItemEventName;
-      readonly handler: (event: any) => void;
-    }
-  | {
-      readonly kind: "adapter";
-      readonly adapter: CustomItemEventAdapter<any>;
-      readonly handler: (event: any) => void;
-    };
+export interface CustomItemEventBinding {
+  readonly adapter: CustomItemEventAdapter<any>;
+  readonly handler: (event: any) => void;
+}
 
 export interface BuiltCustomItem {
   readonly name: string;
