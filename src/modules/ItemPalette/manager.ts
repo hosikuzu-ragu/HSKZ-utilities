@@ -1,6 +1,7 @@
-import { CommandPermissionLevel, ItemStack } from "@minecraft/server";
+import { ItemStack } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import { CustomItemBuilder } from "../../core/CustomItemManager/main.ts";
+import { isAdmin } from "../../utils/common.ts";
 import {
   DEFAULT_PALETTE_ICON,
   MAX_GLOBAL_PALETTES,
@@ -16,9 +17,9 @@ import {
 } from "./serializer.ts";
 import { ItemPaletteStorage } from "./storage.ts";
 import type {
+  ActionResult,
   CustomPaletteRecord,
   CustomPaletteStoreData,
-  PaletteActionResult,
   PalettePermission,
   ResolvedPaletteTab,
   SerializedItem,
@@ -75,9 +76,7 @@ function padItems(items: Array<ItemStack | undefined>): Array<ItemStack | undefi
 }
 
 export const ItemPaletteManager = {
-  isAdmin(player: Player): boolean {
-    return player.commandPermissionLevel >= CommandPermissionLevel.Admin;
-  },
+  isAdmin,
 
   countFilledSlots(palette: CustomPaletteRecord): number {
     let count = 0;
@@ -181,7 +180,7 @@ export const ItemPaletteManager = {
     rawName: string,
     rawIcon: string,
     permission: PalettePermission,
-  ): PaletteActionResult<{ palette: CustomPaletteRecord }> {
+  ): ActionResult<{ palette: CustomPaletteRecord }> {
     if (scope === "global" && !this.isAdmin(player)) {
       return { ok: false, error: "Admin permission is required for global palettes." };
     }
@@ -231,7 +230,7 @@ export const ItemPaletteManager = {
     player: Player,
     id: string,
     patch: { name?: string; icon?: string; permission?: PalettePermission },
-  ): PaletteActionResult<{ palette: CustomPaletteRecord }> {
+  ): ActionResult<{ palette: CustomPaletteRecord }> {
     if (scope === "global" && !this.isAdmin(player)) {
       return { ok: false, error: "Admin permission is required for global palettes." };
     }
@@ -278,7 +277,7 @@ export const ItemPaletteManager = {
     player: Player,
     id: string,
     items: ReadonlyArray<ItemStack | undefined>,
-  ): PaletteActionResult<{ palette: CustomPaletteRecord; filledCount: number }> {
+  ): ActionResult<{ palette: CustomPaletteRecord; filledCount: number }> {
     if (scope === "global" && !this.isAdmin(player)) {
       return { ok: false, error: "Admin permission is required for global palettes." };
     }

@@ -1,7 +1,14 @@
 import type { Player } from "@minecraft/server";
-import { registerPlayerCacheInvalidator } from "../../utils/DynamicPropertyBuilder/main.ts";
+import {
+  PlayerDynamicProperty,
+  registerPlayerCacheInvalidator,
+} from "../../utils/DynamicPropertyBuilder/main.ts";
 
-const DPKEY = "flyspeed";
+const FLY_SPEED_KEY = "FLY_SPEED";
+const LEGACY_FLY_SPEED_KEY = "flyspeed";
+
+const flySpeedProp = new PlayerDynamicProperty(FLY_SPEED_KEY, "number");
+const legacyFlySpeedProp = new PlayerDynamicProperty(LEGACY_FLY_SPEED_KEY, "number");
 const cache = new WeakMap<Player, number>();
 
 registerPlayerCacheInvalidator((player) => {
@@ -20,7 +27,7 @@ const getFlySpeed = (player: Player): number => {
   const cached = cache.get(player);
   if (cached !== undefined) return cached;
 
-  const raw = player.getDynamicProperty(DPKEY);
+  const raw = flySpeedProp.get(player) ?? legacyFlySpeedProp.get(player);
   const value = typeof raw === "number" && Number.isFinite(raw) ? raw : 0;
   cache.set(player, value);
   return value;
@@ -34,7 +41,12 @@ const setFlySpeed = (
   const fixed = clampFlySpeed(number);
   const next = fixed && fixed > 0 ? fixed : 0;
   cache.set(player, next);
-  player.setDynamicProperty(DPKEY, next > 0 ? next : undefined);
+  if (next > 0) {
+    flySpeedProp.set(player, next);
+  } else {
+    flySpeedProp.delete(player);
+  }
+  legacyFlySpeedProp.delete(player);
   return fixed;
 };
 

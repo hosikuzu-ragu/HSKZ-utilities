@@ -1,5 +1,6 @@
 import { world } from "@minecraft/server";
 import type { Player, StructurePlaceOptions, Vector3 } from "@minecraft/server";
+import type { ActionResult } from "../../utils/common.ts";
 import { Logger } from "../../utils/logger.ts";
 import type { StructureDetail, StructureEntry, StructureSource } from "./types.ts";
 
@@ -12,7 +13,7 @@ function getIdsSafe(getter: () => string[], label: string): string[] {
   }
 }
 
-export const StructureService = {
+export const StructureListManager = {
   getCounts(): { world: number; pack: number; all: number } {
     const worldIds = getIdsSafe(() => world.structureManager.getWorldStructureIds(), "world");
     const packIds = getIdsSafe(() => world.structureManager.getPackStructureIds(), "pack");
@@ -69,7 +70,7 @@ export const StructureService = {
     id: string,
     location: Vector3,
     options: StructurePlaceOptions,
-  ): { ok: true; location: Vector3 } | { ok: false; error: string } {
+  ): ActionResult<{ location: Vector3 }> {
     if (!player.isValid) {
       return { ok: false, error: "Player is no longer valid." };
     }
@@ -91,14 +92,14 @@ export const StructureService = {
     player: Player,
     id: string,
     options: StructurePlaceOptions,
-  ): { ok: true; location: Vector3 } | { ok: false; error: string } {
+  ): ActionResult<{ location: Vector3 }> {
     if (!player.isValid) {
       return { ok: false, error: "Player is no longer valid." };
     }
-    return StructureService.placeAtLocation(player, id, player.location, options);
+    return StructureListManager.placeAtLocation(player, id, player.location, options);
   },
 
-  deleteWorldStructure(id: string): { ok: true } | { ok: false; error: string } {
+  deleteWorldStructure(id: string): ActionResult {
     try {
       const removed = world.structureManager.delete(id);
       if (removed) return { ok: true };

@@ -1,4 +1,5 @@
 import type { ItemStack } from "@minecraft/server";
+export type { ActionResult } from "../../utils/common.ts";
 
 export type PalettePermission = "any" | "admin";
 export type PaletteScope = "builtin" | "global" | "personal";
@@ -72,6 +73,4 @@ export interface ResolvedPaletteTab {
   items: Array<ItemStack | undefined>;
 }
 
-export type PaletteActionResult<T> =
-  | ({ ok: true } & T)
-  | { ok: false; error: string };
+

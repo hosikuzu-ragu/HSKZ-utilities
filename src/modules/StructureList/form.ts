@@ -23,7 +23,7 @@ import {
 } from "../../utils/FormUI/main.ts";
 import { mainFormManager } from "../../core/MainForm/main.ts";
 import { messageBuilder } from "../../utils/logger.ts";
-import { StructureService } from "./manager.ts";
+import { StructureListManager } from "./manager.ts";
 import type { StructureEntry, StructureSource } from "./types.ts";
 
 const FORM_PAGE_SIZE = 10;
@@ -76,8 +76,8 @@ const showStructureListForm = async (
 ): Promise<ListAction> => {
   if (!player.isValid) return undefined;
 
-  const counts = StructureService.getCounts();
-  const entries = StructureService.list(uiState.source, uiState.keyword);
+  const counts = StructureListManager.getCounts();
+  const entries = StructureListManager.list(uiState.source, uiState.keyword);
   const paged = paginate(entries, uiState.page, FORM_PAGE_SIZE);
   uiState.page = paged.page;
 
@@ -150,7 +150,7 @@ const showStructureDetailForm = async (
 ): Promise<"back" | "exit"> => {
   if (!player.isValid) return "exit";
 
-  const detail = StructureService.getDetail(entry);
+  const detail = StructureListManager.getDetail(entry);
   const sizeLabel = detail.size
     ? `${detail.size.x} x ${detail.size.y} x ${detail.size.z}`
     : "N/A (pack)";
@@ -242,7 +242,7 @@ const showStructureDetailForm = async (
       integrity,
     };
 
-    const result = StructureService.placeAtLocation(player, entry.id, { x, y, z }, options);
+    const result = StructureListManager.placeAtLocation(player, entry.id, { x, y, z }, options);
     if (result.ok) {
       const { x: px, y: py, z: pz } = result.location;
       player.sendMessage(
@@ -268,7 +268,7 @@ const showStructureDetailForm = async (
     });
 
     if (confirmed && player.isValid) {
-      const deleteResult = StructureService.deleteWorldStructure(entry.id);
+      const deleteResult = StructureListManager.deleteWorldStructure(entry.id);
       if (deleteResult.ok) {
         player.sendMessage(messageBuilder(`Deleted "${entry.id}".`, "StructureList"));
       } else {

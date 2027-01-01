@@ -1,11 +1,11 @@
 import {
-  CommandPermissionLevel,
   GameMode,
   Player,
   system,
   world,
 } from "@minecraft/server";
 import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { isAdmin } from "../../utils/common.ts";
 import { messageBuilder } from "../../utils/logger.ts";
 import {
   INVISIBILITY_NOTIFY_COOLDOWN_MS,
@@ -26,7 +26,7 @@ const updatePlayerRestrictions = (): void => {
 
   for (const player of world.getPlayers()) {
     if (!player.isValid) continue;
-    if (player.commandPermissionLevel >= CommandPermissionLevel.Admin) continue;
+    if (isAdmin(player)) continue;
 
     if (settings.invisibilityMode === "block") {
       try {

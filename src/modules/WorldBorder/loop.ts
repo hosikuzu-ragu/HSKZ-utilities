@@ -1,5 +1,4 @@
 import {
-  CommandPermissionLevel,
   Entity,
   EntityComponentTypes,
   Player,
@@ -7,6 +6,7 @@ import {
   world,
 } from "@minecraft/server";
 import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { isAdmin } from "../../utils/common.ts";
 import { Logger } from "../../utils/logger.ts";
 import { WORLD_BORDER_CHECK_INTERVAL_TICKS } from "./config.ts";
 import { WorldBorderStorage } from "./storage.ts";
@@ -30,7 +30,7 @@ const checkWorldBorder = (): void => {
 
   for (const player of world.getPlayers()) {
     if (!player.isValid) continue;
-    if (exemptAdmins && player.commandPermissionLevel >= CommandPermissionLevel.Admin) {
+    if (exemptAdmins && isAdmin(player)) {
       continue;
     }
 

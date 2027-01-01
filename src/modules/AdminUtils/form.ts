@@ -20,6 +20,37 @@ import { messageBuilder } from "../../utils/logger.ts";
 
 const DP_LIST_PREVIEW_LIMIT = 40;
 const DP_MANAGER_PAGE_SIZE = 10;
+const CHUNK_KEY_PATTERN = /^(.+):(__count|__chunk_\d+)$/;
+
+interface WorldDpEntry {
+  key: string;
+  rawKeys: string[];
+  isChunked: boolean;
+}
+
+function groupWorldDpEntries(ids: string[]): WorldDpEntry[] {
+  const map = new Map<string, WorldDpEntry>();
+
+  for (const rawKey of ids) {
+    const match = CHUNK_KEY_PATTERN.exec(rawKey);
+    const logicalKey = match ? match[1] : rawKey;
+    const isChunkPart = match !== null;
+
+    const existing = map.get(logicalKey);
+    if (existing) {
+      existing.rawKeys.push(rawKey);
+      if (isChunkPart) existing.isChunked = true;
+    } else {
+      map.set(logicalKey, {
+        key: logicalKey,
+        rawKeys: [rawKey],
+        isChunked: isChunkPart,
+      });
+    }
+  }
+
+  return [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -58,25 +89,30 @@ function printRuntimeStats(player: Player): void {
 }
 
 function listWorldDpKeys(player: Player): void {
-  const ids = world.getDynamicPropertyIds().sort();
-  if (ids.length === 0) {
+  const rawIds = world.getDynamicPropertyIds();
+  if (rawIds.length === 0) {
     player.sendMessage(messageBuilder("No world dynamic properties found.", "Diagnostics"));
     return;
   }
 
-  const shown = ids.slice(0, DP_LIST_PREVIEW_LIMIT);
+  const entries = groupWorldDpEntries(rawIds);
+  const shown = entries.slice(0, DP_LIST_PREVIEW_LIMIT);
   const lines = [
-    `World DP Keys (${ids.length}, total ${formatBytes(world.getDynamicPropertyTotalByteCount())}):`,
-    ...shown.map((id) => `  - ${id}`),
+    `World DP Keys (${entries.length} logical / ${rawIds.length} raw, total ${formatBytes(world.getDynamicPropertyTotalByteCount())}):`,
+    ...shown.map((entry) =>
+      entry.isChunked
+        ? `  - ${entry.key} (chunked, ${entry.rawKeys.length} keys)`
+        : `  - ${entry.key}`,
+    ),
   ];
-  if (ids.length > DP_LIST_PREVIEW_LIMIT) {
-    lines.push(`  ...and ${ids.length - DP_LIST_PREVIEW_LIMIT} more`);
+  if (entries.length > DP_LIST_PREVIEW_LIMIT) {
+    lines.push(`  ...and ${entries.length - DP_LIST_PREVIEW_LIMIT} more`);
   }
   player.sendMessage(messageBuilder(lines.join("\n"), "Diagnostics"));
 }
 
 type WorldDpAction =
-  | { type: "delete"; key: string }
+  | { type: "delete"; entry: WorldDpEntry }
   | { type: "page"; page: number }
   | { type: "back" }
   | undefined;
@@ -87,8 +123,8 @@ const showWorldDpManagerForm = async (player: Player): Promise<void> => {
   let page = 0;
 
   while (player.isValid) {
-    const ids = world.getDynamicPropertyIds().sort();
-    const paged = paginate(ids, page, DP_MANAGER_PAGE_SIZE);
+    const entries = groupWorldDpEntries(world.getDynamicPropertyIds());
+    const paged = paginate(entries, page, DP_MANAGER_PAGE_SIZE);
     page = paged.page;
 
     const form = new CustomForm(player, "Manage World DPs");
@@ -104,9 +140,12 @@ const showWorldDpManagerForm = async (player: Player): Promise<void> => {
     if (paged.pageItems.length === 0) {
       form.label(indentLabel("No world dynamic properties found."));
     } else {
-      for (const key of paged.pageItems) {
-        form.button(key, () => {
-          state.action = { type: "delete", key };
+      for (const entry of paged.pageItems) {
+        const label = entry.isChunked
+          ? `${entry.key} [${entry.rawKeys.length} chunks]`
+          : entry.key;
+        form.button(label, () => {
+          state.action = { type: "delete", entry };
           form.close();
         });
       }
@@ -134,20 +173,28 @@ const showWorldDpManagerForm = async (player: Player): Promise<void> => {
     }
 
     if (state.action.type === "delete") {
-      const targetKey = state.action.key;
+      const targetEntry = state.action.entry;
       if (!(await waitNextFormTick(player))) return;
+      const chunkNote = targetEntry.isChunked
+        ? `\nRemoves all ${targetEntry.rawKeys.length} chunk keys.`
+        : "";
       const confirmed = await confirmDialog(player, {
         title: "Delete World DP",
-        body: `Delete world DP "${targetKey}"?`,
+        body: `Delete world DP "${targetEntry.key}"?${chunkNote}`,
         confirmLabel: "Delete",
         cancelLabel: "Cancel",
         logTag: "AdminUtils",
       });
       if (confirmed) {
-        world.setDynamicProperty(targetKey, undefined);
+        for (const rawKey of targetEntry.rawKeys) {
+          world.setDynamicProperty(rawKey, undefined);
+        }
         invalidateWorldDpCaches();
         player.sendMessage(
-          messageBuilder(`Deleted world DP "${targetKey}".`, "Diagnostics"),
+          messageBuilder(
+            `Deleted world DP "${targetEntry.key}"${targetEntry.isChunked ? ` (${targetEntry.rawKeys.length} keys)` : ""}.`,
+            "Diagnostics",
+          ),
         );
       }
       if (!(await waitNextFormTick(player))) return;

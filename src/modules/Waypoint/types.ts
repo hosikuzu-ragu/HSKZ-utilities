@@ -1,4 +1,5 @@
 import type { Vector2, Vector3 } from "@minecraft/server";
+export type { ActionResult } from "../../utils/common.ts";
 
 export type WaypointPermission = "any" | "admin";
 
@@ -33,10 +34,6 @@ export interface WaypointStoreData {
   nextId: number;
   nodes: Record<string, WaypointTreeNode>;
 }
-
-export type ActionResult<T = Record<string, never>> =
-  | ({ ok: true } & T)
-  | { ok: false; error: string };
 
 export interface SavedPosition {
   dimensionId: string;

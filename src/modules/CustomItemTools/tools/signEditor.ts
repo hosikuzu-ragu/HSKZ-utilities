@@ -1,6 +1,5 @@
 import {
   BlockComponentTypes,
-  CommandPermissionLevel,
   DyeColor,
   ItemStack,
   Player,
@@ -16,6 +15,7 @@ import {
 } from "@minecraft/server-ui";
 import type { DropdownItemData } from "@minecraft/server-ui";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
+import { isAdmin } from "../../../utils/common.ts";
 import {
   addTwoButtonRow,
   showCustomForm,
@@ -45,10 +45,7 @@ const signEditor = new CustomItemBuilder(
 
   ev.cancel = true;
 
-  if (
-    component.isWaxed &&
-    ev.player.commandPermissionLevel < CommandPermissionLevel.Admin
-  ) {
+  if (component.isWaxed && !isAdmin(ev.player)) {
     ev.player.sendMessage(
       messageBuilder("Admin permission is required to edit a waxed sign.", "SignEditor"),
     );

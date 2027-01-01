@@ -1,4 +1,5 @@
 import type { Player, Vector2, Vector3 } from "@minecraft/server";
+import { isRecord } from "../../utils/common.ts";
 import {
   CachedWorldJsonStore,
   PlayerDynamicProperty,
@@ -29,10 +30,6 @@ const quickTpProp = new PlayerDynamicProperty(WAYPOINT_QUICK_TP_KEY, "boolean");
 const prevPosProp = new PlayerDynamicProperty(WAYPOINT_PREV_POS_KEY, "string");
 const favoritesProp = new PlayerDynamicProperty(WAYPOINT_FAVORITES_KEY, "string");
 const recentProp = new PlayerDynamicProperty(WAYPOINT_RECENT_KEY, "string");
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function isValidPermission(value: unknown): value is WaypointPermission {
   return value === "any" || value === "admin";

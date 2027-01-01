@@ -2,7 +2,7 @@ import { CommandPermissionLevel, Player, system } from "@minecraft/server";
 import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
 import { messageBuilder } from "../../utils/logger.ts";
 import { structureListForm } from "./form.ts";
-import { StructureService } from "./manager.ts";
+import { StructureListManager } from "./manager.ts";
 import type { StructureSource } from "./types.ts";
 
 const CHAT_PAGE_SIZE = 20;
@@ -42,7 +42,7 @@ new CustomCommandBuilder()
     const source: StructureSource = mode;
     system.run(() => {
       if (!player.isValid) return;
-      const entries = StructureService.list(source, keyword);
+      const entries = StructureListManager.list(source, keyword);
       const totalPages = Math.max(1, Math.ceil(entries.length / CHAT_PAGE_SIZE));
       const page = Math.min(Math.max(1, requestedPage), totalPages);
       const pageEntries = entries.slice(
@@ -61,7 +61,7 @@ new CustomCommandBuilder()
         for (const entry of pageEntries) {
           const sizeSuffix = (() => {
             if (entry.source !== "world") return "";
-            const detail = StructureService.getDetail(entry);
+            const detail = StructureListManager.getDetail(entry);
             return detail.size
               ? ` (${detail.size.x}x${detail.size.y}x${detail.size.z})`
               : "";

@@ -4,16 +4,13 @@ import {
   ItemLockMode,
   ItemStack,
 } from "@minecraft/server";
+import { isRecord } from "../../utils/common.ts";
 import type {
   SerializedEnchantment,
   SerializedItem,
   SerializedRgb,
   StaticItemEntry,
 } from "./types.ts";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function isValidRgb(value: unknown): value is SerializedRgb {
   if (!isRecord(value)) return false;

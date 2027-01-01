@@ -1,14 +1,13 @@
-import { CommandPermissionLevel, world } from "@minecraft/server";
+import { world } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
+import { isAdmin } from "../../utils/common.ts";
 import { Logger } from "../../utils/logger.ts";
 import { MAX_FAVORITES, MAX_RECENT, roundCoord, roundRot } from "./config.ts";
 import { WaypointStorage } from "./storage.ts";
 import { canAccessInStore } from "./treeHelpers.ts";
 import type { ActionResult, SavedPosition, WaypointNode } from "./types.ts";
 
-export function isAdmin(player: Player): boolean {
-  return player.commandPermissionLevel >= CommandPermissionLevel.Admin;
-}
+export { isAdmin };
 
 export function isFavorite(player: Player, waypointId: string): boolean {
   return WaypointStorage.getFavorites(player).includes(waypointId);

@@ -10,16 +10,16 @@ export interface SpectatingState {
 const spectatingMap = new WeakMap<Player, SpectatingState>();
 const activeSpectators = new Set<Player>();
 
-export class SpectatingManager {
-  static hasActiveSpectators(): boolean {
+export const SpectatingManager = {
+  hasActiveSpectators(): boolean {
     return activeSpectators.size > 0;
-  }
+  },
 
-  static getActiveSpectators(): Player[] {
+  getActiveSpectators(): Player[] {
     return [...activeSpectators];
-  }
+  },
 
-  static setSpectatingState(
+  setSpectatingState(
     player: Player,
     target?: Player,
     options: { zoom?: number; previousGameMode?: GameMode } = {},
@@ -61,9 +61,9 @@ export class SpectatingManager {
       if (!state) return;
       player.sendMessage(messageBuilder("視点の固定を解除しました", "Spectating"));
     }
-  }
+  },
 
-  static clearOnLeave(player: Player): void {
+  clearOnLeave(player: Player): void {
     const state = spectatingMap.get(player);
     activeSpectators.delete(player);
     if (!state) return;
@@ -90,9 +90,9 @@ export class SpectatingManager {
         // 既に退出済み
       }
     });
-  }
+  },
 
-  static getSpectatingState(player: Player): SpectatingState | undefined {
+  getSpectatingState(player: Player): SpectatingState | undefined {
     return spectatingMap.get(player);
-  }
-}
+  },
+};

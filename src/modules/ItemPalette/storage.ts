@@ -1,4 +1,5 @@
 import type { Player } from "@minecraft/server";
+import { isRecord } from "../../utils/common.ts";
 import {
   CachedPlayerJsonStore,
   CachedWorldJsonStore,
@@ -17,10 +18,6 @@ import type {
   PalettePermission,
   SerializedItem,
 } from "./types.ts";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function createEmptyStore(): CustomPaletteStoreData {
   return { version: 1, nextId: 1, palettes: {} };

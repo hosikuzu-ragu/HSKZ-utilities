@@ -1,5 +1,6 @@
-import { CommandPermissionLevel, world } from "@minecraft/server";
+import { world } from "@minecraft/server";
 import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { isAdmin } from "../../utils/common.ts";
 import { messageBuilder } from "../../utils/logger.ts";
 import { HAZARD_BLOCK_IDS, HAZARD_ITEM_IDS } from "./config.ts";
 import { RestrictionStorage } from "./storage.ts";
@@ -29,7 +30,7 @@ eventManager.worldBeforeEvent.on("weatherChange", (ev) => {
 
 eventManager.worldBeforeEvent.on("playerPlaceBlock", (ev) => {
   if (!RestrictionStorage.get().preventHazardUseForNonAdmin) return;
-  if (ev.player.commandPermissionLevel >= CommandPermissionLevel.Admin) return;
+  if (isAdmin(ev.player)) return;
   if (HAZARD_BLOCK_IDS.has(ev.permutationToPlace.type.id)) {
     ev.cancel = true;
     ev.player.sendMessage(
@@ -40,7 +41,7 @@ eventManager.worldBeforeEvent.on("playerPlaceBlock", (ev) => {
 
 eventManager.worldBeforeEvent.on("playerInteractWithBlock", (ev) => {
   if (!RestrictionStorage.get().preventHazardUseForNonAdmin) return;
-  if (ev.player.commandPermissionLevel >= CommandPermissionLevel.Admin) return;
+  if (isAdmin(ev.player)) return;
   if (ev.itemStack && HAZARD_ITEM_IDS.has(ev.itemStack.typeId)) {
     ev.cancel = true;
     if (ev.isFirstEvent) {

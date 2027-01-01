@@ -1,5 +1,7 @@
-import { CommandPermissionLevel, world } from "@minecraft/server";
+import { world } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
+import { isAdmin } from "../../utils/common.ts";
+import type { ActionResult } from "../../utils/common.ts";
 import { Logger } from "../../utils/logger.ts";
 import { DEFAULT_BAN_REASON, MAX_REASON_LENGTH } from "./config.ts";
 import { ModerationStorage } from "./storage.ts";
@@ -21,9 +23,11 @@ function nameBanKey(name: string): string {
   return `name:${name.trim().toLowerCase()}`;
 }
 
-export type BanResult =
-  | { ok: true; entry: BanEntry; kicked: boolean; offline: boolean }
-  | { ok: false; error: string };
+export type BanResult = ActionResult<{
+  entry: BanEntry;
+  kicked: boolean;
+  offline: boolean;
+}>;
 
 export const ModerationManager = {
   isBanned(playerId: string): boolean {
@@ -92,7 +96,7 @@ export const ModerationManager = {
     if (!target.isValid) {
       return { ok: false, error: "Target player is no longer valid." };
     }
-    if (target.commandPermissionLevel >= CommandPermissionLevel.Admin) {
+    if (isAdmin(target)) {
       return { ok: false, error: "Cannot ban an admin player." };
     }
 
