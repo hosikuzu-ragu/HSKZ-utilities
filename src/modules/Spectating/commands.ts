@@ -1,5 +1,5 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
+import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
 import { registerPlayerFormCommand } from "../../utils/commandHelpers.ts";
 import { spectatingForm } from "./form.ts";
 import { SpectatingManager } from "./manager.ts";

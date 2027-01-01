@@ -1,5 +1,5 @@
 import { ButtonState, InputButton, world } from "@minecraft/server";
-import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
 import { vec3utils } from "../../utils/Math/vec3utils.ts";
 import { getFlySpeed } from "./storage.ts";
 

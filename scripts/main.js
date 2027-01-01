@@ -1,4 +1,4 @@
-// node_modules/@hosikuzu/shared/src/core/CustomCommandManager/config.ts
+// src/shared/core/CustomCommandManager/config.ts
 var CustomCommandConfig = {
   // pack 側が setCustomCommandNameSpace() で設定するまで空。
   // 未設定のままコマンドを組み立てると名前が ":コマンド名" になってしまうので、
@@ -12,7 +12,7 @@ function setCustomCommandNameSpace(nameSpace) {
   CustomCommandConfig.NAME_SPACE = nameSpace;
 }
 
-// node_modules/@hosikuzu/shared/src/core/CustomCommandManager/main.ts
+// src/shared/core/CustomCommandManager/main.ts
 import {
   CustomCommandParamType,
   CustomCommandStatus,
@@ -235,7 +235,7 @@ name:${this.name}, description:${this.description}, permissionLevel:${this.permi
   }
 };
 
-// node_modules/@hosikuzu/shared/src/core/CustomCommandManager/manager.ts
+// src/shared/core/CustomCommandManager/manager.ts
 import {
   CustomCommandParamType as CustomCommandParamType2,
   CustomCommandStatus as CustomCommandStatus2,
@@ -278,7 +278,7 @@ var setLoggerLogPrefix = (logPrefix) => {
 setCustomCommandNameSpace(globalConfig_default.NAME_SPACE);
 setLoggerLogPrefix(globalConfig_default.LOG_PREFIX);
 
-// node_modules/@hosikuzu/shared/src/core/EventManager/EventRegistry.ts
+// src/shared/core/EventManager/EventRegistry.ts
 var EventRegistry = class {
   constructor(signals) {
     this.signals = signals;
@@ -344,7 +344,7 @@ var EventRegistry = class {
   }
 };
 
-// node_modules/@hosikuzu/shared/src/core/EventManager/factory.ts
+// src/shared/core/EventManager/factory.ts
 function createEventManager(signals) {
   return {
     worldBeforeEvent: new EventRegistry(signals.worldBefore),
@@ -354,7 +354,7 @@ function createEventManager(signals) {
   };
 }
 
-// node_modules/@hosikuzu/shared/src/core/EventManager/generated/beta/signals.ts
+// src/shared/core/EventManager/generated/beta/signals.ts
 import { system as system3, world } from "@minecraft/server";
 var WorldBeforeEventSignals = {
   chatSend: world.beforeEvents.chatSend,
@@ -467,7 +467,7 @@ var EventSignals = {
   SystemAfterEventSignals
 };
 
-// node_modules/@hosikuzu/shared/src/core/EventManager/beta.ts
+// src/shared/core/EventManager/beta.ts
 var eventManager = createEventManager({
   worldBefore: EventSignals.WorldBeforeEventSignals,
   worldAfter: EventSignals.WorldAfterEventSignals,
@@ -475,7 +475,7 @@ var eventManager = createEventManager({
   systemAfter: EventSignals.SystemAfterEventSignals
 });
 
-// node_modules/@hosikuzu/shared/src/core/Scheduler/main.ts
+// src/shared/core/Scheduler/main.ts
 import { system as system4 } from "@minecraft/server";
 var nextId = 0;
 var TaskScheduler = class _TaskScheduler {

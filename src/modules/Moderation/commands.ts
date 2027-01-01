@@ -1,5 +1,5 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
+import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
 import { Logger, messageBuilder } from "../../utils/logger.ts";
 import { DEFAULT_BAN_REASON } from "./config.ts";
 import { moderationForm } from "./form.ts";

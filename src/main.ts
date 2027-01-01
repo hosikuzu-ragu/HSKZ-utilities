@@ -3,8 +3,8 @@
 import "./setup.ts";
 
 // Core (副作用あり: イベントブリッジ・スケジューラループを初期化)
-import "@hosikuzu/shared/core/EventManager/beta";
-import "@hosikuzu/shared/core/Scheduler";
+import "./shared/core/EventManager/beta.ts";
+import "./shared/core/Scheduler/index.ts";
 
 // Core (副作用なし: モジュール側で必要に応じて import する)
 // CustomCommandManager は startup イベントで自動登録されるため、

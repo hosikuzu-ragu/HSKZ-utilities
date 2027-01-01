@@ -1,5 +1,5 @@
 import { CommandPermissionLevel, world } from "@minecraft/server";
-import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { eventManager } from "../../shared/core/EventManager/beta.ts";
 import { messageBuilder } from "../../utils/logger.ts";
 import { HAZARD_BLOCK_IDS, HAZARD_ITEM_IDS } from "./config.ts";
 import { RestrictionStorage } from "./storage.ts";

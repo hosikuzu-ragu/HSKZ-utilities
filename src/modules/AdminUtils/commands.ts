@@ -8,7 +8,7 @@ import {
   world,
 } from "@minecraft/server";
 import type { Vector3 } from "@minecraft/server";
-import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
+import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
 import { messageBuilder } from "../../utils/logger.ts";
 
 const MIN_GIVE_AMOUNT = 1;

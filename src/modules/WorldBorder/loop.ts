@@ -6,7 +6,7 @@ import {
   system,
   world,
 } from "@minecraft/server";
-import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
 import { Logger } from "../../utils/logger.ts";
 import { WORLD_BORDER_CHECK_INTERVAL_TICKS } from "./config.ts";
 import { WorldBorderStorage } from "./storage.ts";

@@ -1,5 +1,5 @@
 import { CommandPermissionLevel } from "@minecraft/server";
-import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { eventManager } from "../../shared/core/EventManager/beta.ts";
 import { ModerationManager } from "./manager.ts";
 
 eventManager.worldAfterEvent.on("playerSpawn", (ev) => {

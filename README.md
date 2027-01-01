@@ -31,14 +31,13 @@ npm run build   # 一回だけバンドル
   - `@minecraft/server-ui`: `2.4.0-beta.1.26.66-stable`
   - `@minecraft/debug-utilities` / `diagnostics` / `server-gametest`:
     `1.0.0-beta.1.26.66-stable`
-- 共通部品はパック内に持たず、`@hosikuzu/shared`（git 依存、タグ固定）
-  から import する:
-  - EventManager: `@hosikuzu/shared/core/EventManager/beta`（beta エントリ）
-  - Scheduler: `@hosikuzu/shared/core/Scheduler`
-  - CustomCommandManager: `@hosikuzu/shared/core/CustomCommandManager`
-    （名前空間は globalConfig の `NAME_SPACE`（"hkutilv2"）を単一の
-    出どころとし、`src/main.ts` の先頭で import される `src/setup.ts` が
-    `setCustomCommandNameSpace` で渡す）
+- 共通部品（EventManager / Scheduler / CustomCommandManager / Logger）は
+  通常 `@hosikuzu/shared`（git 依存、タグ固定）から import するが、
+  **現在はコア更新のため一時的に `src/shared/` へ取り込み、相対 import で
+  使っている**。この期間の作業ルールは `AGENTS.md` を参照。
+  （名前空間は globalConfig の `NAME_SPACE`（"hkutilv2"）を単一の
+  出どころとし、`src/main.ts` の先頭で import される `src/setup.ts` が
+  `setCustomCommandNameSpace` で渡す）
 - パック内に残る core / utils: CustomItemManager（core）、
   MainForm（core、WIP）、DynamicPropertyBuilder（utils 分類）。
 - 移行時の判断や注意点は `MIGRATION-NOTES.md` を参照。

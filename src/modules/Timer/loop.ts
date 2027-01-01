@@ -1,5 +1,5 @@
 import { system, world } from "@minecraft/server";
-import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
 import { messageBuilder } from "../../utils/logger.ts";
 import { TimerManager } from "./manager.ts";
 
