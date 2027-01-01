@@ -4691,6 +4691,8 @@ import {
   CustomForm,
   DataDrivenScreenClosedReason
 } from "@minecraft/server-ui";
+
+// src/utils/FormUI/pure.ts
 var LABEL_INDENT = "\xA0\xA0";
 function indentLabel(text) {
   return text.split("\n").map((line) => `${LABEL_INDENT}${line}`).join("\n");
@@ -4701,6 +4703,20 @@ function parseFiniteNumber(raw) {
   const parsed = Number(trimmed);
   return Number.isFinite(parsed) ? parsed : void 0;
 }
+function paginate(items, requestedPage, pageSize) {
+  const safePageSize = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(items.length / safePageSize));
+  const page = Math.min(Math.max(0, requestedPage), totalPages - 1);
+  const pageItems = items.slice(page * safePageSize, (page + 1) * safePageSize);
+  return {
+    pageItems,
+    page,
+    totalPages,
+    totalItems: items.length
+  };
+}
+
+// src/utils/FormUI/main.ts
 async function waitNextFormTick(player) {
   await system8.waitTicks(1);
   return player.isValid;
@@ -4748,18 +4764,6 @@ async function confirmDialog(player, options) {
   );
   if (closedReason === void 0) return false;
   return state2.confirmed;
-}
-function paginate(items, requestedPage, pageSize) {
-  const safePageSize = Math.max(1, pageSize);
-  const totalPages = Math.max(1, Math.ceil(items.length / safePageSize));
-  const page = Math.min(Math.max(0, requestedPage), totalPages - 1);
-  const pageItems = items.slice(page * safePageSize, (page + 1) * safePageSize);
-  return {
-    pageItems,
-    page,
-    totalPages,
-    totalItems: items.length
-  };
 }
 function addPaginationRow(form, currentPage, totalPages, onSelectPage) {
   if (totalPages <= 1) return;
@@ -8491,7 +8495,7 @@ var WaypointStorage = {
   }
 };
 
-// src/modules/Waypoint/treeHelpers.ts
+// src/modules/Waypoint/treePure.ts
 function compareByName(a, b) {
   return a.name.localeCompare(b.name);
 }
@@ -8541,18 +8545,6 @@ function buildPathInStore(store, nodeId) {
   if (parts.length === 0) return "/";
   return `/${parts.reverse().join("/")}`;
 }
-function getNode(nodeId) {
-  return WaypointStorage.load().nodes[nodeId];
-}
-function getEffectivePermission(nodeId) {
-  return getEffectivePermissionInStore(WaypointStorage.load(), nodeId);
-}
-function canAccess(nodeId, playerIsAdmin) {
-  return canAccessInStore(WaypointStorage.load(), nodeId, playerIsAdmin);
-}
-function getPath(nodeId) {
-  return buildPathInStore(WaypointStorage.load(), nodeId);
-}
 function parsePathSegments(rawPath) {
   const trimmed = rawPath.trim();
   if (!trimmed || trimmed === "/") {
@@ -8568,13 +8560,12 @@ function parsePathSegments(rawPath) {
   }
   return { ok: true, segments };
 }
-function resolvePath(rawPath, playerIsAdmin) {
+function resolvePathInStore(store, rawPath, playerIsAdmin) {
   const parsed = parsePathSegments(rawPath);
   if (!parsed.ok) return parsed;
   if (parsed.segments.length === 0) {
     return { ok: true, node: null };
   }
-  const store = WaypointStorage.load();
   let currentParentId = null;
   let currentNode = null;
   for (let i = 0; i < parsed.segments.length; i++) {
@@ -8599,8 +8590,7 @@ function resolvePath(rawPath, playerIsAdmin) {
   }
   return { ok: true, node: currentNode };
 }
-function listChildren(parentId, playerIsAdmin) {
-  const store = WaypointStorage.load();
+function listChildrenInStore(store, parentId, playerIsAdmin) {
   const folders = [];
   const waypoints = [];
   for (const node of Object.values(store.nodes)) {
@@ -8616,12 +8606,12 @@ function listChildren(parentId, playerIsAdmin) {
   waypoints.sort(compareByName);
   return { folders, waypoints };
 }
-function countVisibleChildren(folderId, playerIsAdmin) {
-  const { folders, waypoints } = listChildren(folderId, playerIsAdmin);
+function countVisibleChildrenInStore(store, folderId, playerIsAdmin) {
+  const { folders, waypoints } = listChildrenInStore(store, folderId, playerIsAdmin);
   return folders.length + waypoints.length;
 }
-function buildTreeLines(rootFolderId, playerIsAdmin, maxLines2 = MAX_TREE_LINES) {
-  const lines = [getPath(rootFolderId)];
+function buildTreeLinesInStore(store, rootFolderId, playerIsAdmin, maxLines2 = MAX_TREE_LINES) {
+  const lines = [buildPathInStore(store, rootFolderId)];
   const bodyLines = [];
   const visited = /* @__PURE__ */ new Set();
   if (rootFolderId !== null) {
@@ -8631,7 +8621,7 @@ function buildTreeLines(rootFolderId, playerIsAdmin, maxLines2 = MAX_TREE_LINES)
   let totalWaypoints = 0;
   let omittedCount = 0;
   const walk = (folderId, prefix) => {
-    const { folders, waypoints } = listChildren(folderId, playerIsAdmin);
+    const { folders, waypoints } = listChildrenInStore(store, folderId, playerIsAdmin);
     const children = [...folders, ...waypoints];
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
@@ -8675,8 +8665,7 @@ function buildTreeLines(rootFolderId, playerIsAdmin, maxLines2 = MAX_TREE_LINES)
   lines.push(`${totalFolders} folder(s), ${totalWaypoints} waypoint(s)`);
   return lines;
 }
-function searchNodes(keyword, playerIsAdmin) {
-  const store = WaypointStorage.load();
+function searchNodesInStore(store, keyword, playerIsAdmin) {
   const query = keyword.trim().toLowerCase();
   const folders = [];
   const waypoints = [];
@@ -8696,8 +8685,7 @@ function searchNodes(keyword, playerIsAdmin) {
   waypoints.sort(byPath);
   return { folders, waypoints };
 }
-function countDescendants(folderId) {
-  const store = WaypointStorage.load();
+function countDescendantsInStore(store, folderId) {
   const childrenByParent = /* @__PURE__ */ new Map();
   for (const node of Object.values(store.nodes)) {
     if (node.parentId === null) continue;
@@ -8726,8 +8714,7 @@ function countDescendants(folderId) {
   }
   return { folders, waypoints };
 }
-function getValidMoveTargets(nodeId) {
-  const store = WaypointStorage.load();
+function getValidMoveTargetsInStore(store, nodeId) {
   const node = store.nodes[nodeId];
   if (!node) return [];
   const targets = [];
@@ -8749,6 +8736,41 @@ function getValidMoveTargets(nodeId) {
   }
   folderTargets.sort((a, b) => a.path.localeCompare(b.path));
   return [...targets, ...folderTargets];
+}
+
+// src/modules/Waypoint/treeHelpers.ts
+function getNode(nodeId) {
+  return WaypointStorage.load().nodes[nodeId];
+}
+function getEffectivePermission(nodeId) {
+  return getEffectivePermissionInStore(WaypointStorage.load(), nodeId);
+}
+function canAccess(nodeId, playerIsAdmin) {
+  return canAccessInStore(WaypointStorage.load(), nodeId, playerIsAdmin);
+}
+function getPath(nodeId) {
+  return buildPathInStore(WaypointStorage.load(), nodeId);
+}
+function resolvePath(rawPath, playerIsAdmin) {
+  return resolvePathInStore(WaypointStorage.load(), rawPath, playerIsAdmin);
+}
+function listChildren(parentId, playerIsAdmin) {
+  return listChildrenInStore(WaypointStorage.load(), parentId, playerIsAdmin);
+}
+function countVisibleChildren(folderId, playerIsAdmin) {
+  return countVisibleChildrenInStore(WaypointStorage.load(), folderId, playerIsAdmin);
+}
+function buildTreeLines(rootFolderId, playerIsAdmin, maxLines2 = MAX_TREE_LINES) {
+  return buildTreeLinesInStore(WaypointStorage.load(), rootFolderId, playerIsAdmin, maxLines2);
+}
+function searchNodes(keyword, playerIsAdmin) {
+  return searchNodesInStore(WaypointStorage.load(), keyword, playerIsAdmin);
+}
+function countDescendants(folderId) {
+  return countDescendantsInStore(WaypointStorage.load(), folderId);
+}
+function getValidMoveTargets(nodeId) {
+  return getValidMoveTargetsInStore(WaypointStorage.load(), nodeId);
 }
 
 // src/modules/Waypoint/playerActions.ts
@@ -11597,8 +11619,8 @@ CustomCommandManager.registerAll(dimtpCommand, giveidCommand);
 import { CommandPermissionLevel as CommandPermissionLevel29, system as system28, world as world20 } from "@minecraft/server";
 import { collectPluginStats, collectRuntimeStats } from "@minecraft/debug-utilities";
 import { CustomForm as CustomForm19 } from "@minecraft/server-ui";
-var DP_LIST_PREVIEW_LIMIT = 40;
-var DP_MANAGER_PAGE_SIZE = 10;
+
+// src/modules/AdminUtils/dpUtils.ts
 var CHUNK_KEY_PATTERN = /^(.+):(__count|__chunk_\d+)$/;
 function groupWorldDpEntries(ids) {
   const map = /* @__PURE__ */ new Map();
@@ -11625,6 +11647,10 @@ function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
+
+// src/modules/AdminUtils/form.ts
+var DP_LIST_PREVIEW_LIMIT = 40;
+var DP_MANAGER_PAGE_SIZE = 10;
 function printRuntimeStats(player) {
   const lines = [];
   try {
@@ -12317,10 +12343,65 @@ import {
   ItemLockMode,
   ItemStack as ItemStack13
 } from "@minecraft/server";
+
+// src/modules/ItemPalette/sanitize.ts
+var VALID_LOCK_MODES = /* @__PURE__ */ new Set(["inventory", "slot"]);
+function isRecord2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 function isValidRgb(value) {
-  if (!isRecord(value)) return false;
+  if (!isRecord2(value)) return false;
   return typeof value.red === "number" && Number.isFinite(value.red) && typeof value.green === "number" && Number.isFinite(value.green) && typeof value.blue === "number" && Number.isFinite(value.blue);
 }
+function sanitizeSerializedItem(raw) {
+  if (!isRecord2(raw)) return null;
+  if (typeof raw.typeId !== "string" || raw.typeId.length === 0) return null;
+  const amount = typeof raw.amount === "number" && Number.isFinite(raw.amount) ? Math.max(1, Math.round(raw.amount)) : 1;
+  const result = {
+    typeId: raw.typeId,
+    amount
+  };
+  if (typeof raw.nameTag === "string" && raw.nameTag.length > 0) {
+    result.nameTag = raw.nameTag;
+  }
+  if (Array.isArray(raw.lore)) {
+    const lore = raw.lore.filter((line) => typeof line === "string");
+    if (lore.length > 0) {
+      result.lore = lore;
+    }
+  }
+  if (raw.keepOnDeath === true) {
+    result.keepOnDeath = true;
+  }
+  if (typeof raw.lockMode === "string" && VALID_LOCK_MODES.has(raw.lockMode)) {
+    result.lockMode = raw.lockMode;
+  }
+  if (typeof raw.damage === "number" && Number.isFinite(raw.damage) && raw.damage > 0) {
+    result.damage = Math.round(raw.damage);
+  }
+  if (Array.isArray(raw.enchantments)) {
+    const enchantments = [];
+    for (const enc of raw.enchantments) {
+      if (!isRecord2(enc)) continue;
+      if (typeof enc.id !== "string" || enc.id.length === 0) continue;
+      if (typeof enc.level !== "number" || !Number.isFinite(enc.level)) continue;
+      enchantments.push({ id: enc.id, level: Math.max(1, Math.round(enc.level)) });
+    }
+    if (enchantments.length > 0) {
+      result.enchantments = enchantments;
+    }
+  }
+  if (isValidRgb(raw.dyeColor)) {
+    result.dyeColor = {
+      red: raw.dyeColor.red,
+      green: raw.dyeColor.green,
+      blue: raw.dyeColor.blue
+    };
+  }
+  return result;
+}
+
+// src/modules/ItemPalette/serializer.ts
 function resolveLockMode(raw) {
   if (raw === ItemLockMode.inventory) return ItemLockMode.inventory;
   if (raw === ItemLockMode.slot) return ItemLockMode.slot;
@@ -12429,53 +12510,6 @@ function deserializeItemStack(data) {
     }
   }
   return stack;
-}
-function sanitizeSerializedItem(raw) {
-  if (!isRecord(raw)) return null;
-  if (typeof raw.typeId !== "string" || raw.typeId.length === 0) return null;
-  const amount = typeof raw.amount === "number" && Number.isFinite(raw.amount) ? Math.max(1, Math.round(raw.amount)) : 1;
-  const result = {
-    typeId: raw.typeId,
-    amount
-  };
-  if (typeof raw.nameTag === "string" && raw.nameTag.length > 0) {
-    result.nameTag = raw.nameTag;
-  }
-  if (Array.isArray(raw.lore)) {
-    const lore = raw.lore.filter((line) => typeof line === "string");
-    if (lore.length > 0) {
-      result.lore = lore;
-    }
-  }
-  if (raw.keepOnDeath === true) {
-    result.keepOnDeath = true;
-  }
-  if (typeof raw.lockMode === "string" && resolveLockMode(raw.lockMode)) {
-    result.lockMode = raw.lockMode;
-  }
-  if (typeof raw.damage === "number" && Number.isFinite(raw.damage) && raw.damage > 0) {
-    result.damage = Math.round(raw.damage);
-  }
-  if (Array.isArray(raw.enchantments)) {
-    const enchantments = [];
-    for (const enc of raw.enchantments) {
-      if (!isRecord(enc)) continue;
-      if (typeof enc.id !== "string" || enc.id.length === 0) continue;
-      if (typeof enc.level !== "number" || !Number.isFinite(enc.level)) continue;
-      enchantments.push({ id: enc.id, level: Math.max(1, Math.round(enc.level)) });
-    }
-    if (enchantments.length > 0) {
-      result.enchantments = enchantments;
-    }
-  }
-  if (isValidRgb(raw.dyeColor)) {
-    result.dyeColor = {
-      red: raw.dyeColor.red,
-      green: raw.dyeColor.green,
-      blue: raw.dyeColor.blue
-    };
-  }
-  return result;
 }
 function createStaticItem(entry) {
   const id = typeof entry === "string" ? entry : entry.id;

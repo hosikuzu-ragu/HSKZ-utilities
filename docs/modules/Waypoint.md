@@ -89,7 +89,8 @@
 | [manager.ts](../../src/modules/Waypoint/manager.ts) | CRUD・移動・再帰削除などのファサード |
 | [playerActions.ts](../../src/modules/Waypoint/playerActions.ts) | テレポート・帰還・お気に入り・履歴操作 |
 | [storage.ts](../../src/modules/Waypoint/storage.ts) | チャンク対応 World DP・Player DP 読み書きと破損/循環参照修復 |
-| [treeHelpers.ts](../../src/modules/Waypoint/treeHelpers.ts) | パス解析・権限継承・ツリー描画・検索・移動先計算 |
+| [treeHelpers.ts](../../src/modules/Waypoint/treeHelpers.ts) | ストレージ経由のツリー操作ラッパーと純粋関数の再エクスポート |
+| [treePure.ts](../../src/modules/Waypoint/treePure.ts) | パス解析・権限継承・ツリー描画・検索・移動先計算の純粋関数群 |
 | [types.ts](../../src/modules/Waypoint/types.ts) | ノード・ストア・保存位置の型定義 |
 
 - **@hosikuzu/shared**: `CustomCommandManager`、`DynamicPropertyBuilder`（`CachedWorldJsonStore` / `CachedPlayerJsonStore` / `PlayerDynamicProperty`）、`Common`（`ActionResult` / `isAdmin` / `isRecord`）、`Logger`

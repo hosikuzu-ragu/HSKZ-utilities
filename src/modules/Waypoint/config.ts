@@ -64,5 +64,3 @@ export function roundRot(value: number): number {
 export function clampPitch(pitch: number): number {
   return roundRot(Math.min(90, Math.max(-90, pitch)));
 }
-
-export { parseFiniteNumber } from "../../utils/FormUI/main.ts";

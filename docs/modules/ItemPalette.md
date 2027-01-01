@@ -71,6 +71,7 @@
 | [manager.ts](../../src/modules/ItemPalette/manager.ts) | タブ解決、CRUD、権限チェック、上限チェック |
 | [presets.ts](../../src/modules/ItemPalette/presets.ts) | 組み込みパレット定義 |
 | [serializer.ts](../../src/modules/ItemPalette/serializer.ts) | `ItemStack` シリアライズ／デシリアライズ／静的生成 |
+| [sanitize.ts](../../src/modules/ItemPalette/sanitize.ts) | `SerializedItem` サニタイズ・RGB / lockMode 検証の純粋関数群 |
 | [storage.ts](../../src/modules/ItemPalette/storage.ts) | チャンク対応 `CachedWorldJsonStore` / `CachedPlayerJsonStore` とサニタイズ |
 | [types.ts](../../src/modules/ItemPalette/types.ts) | 型定義 |
 

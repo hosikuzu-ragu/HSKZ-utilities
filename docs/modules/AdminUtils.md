@@ -47,6 +47,7 @@
 | [main.ts](../../src/modules/AdminUtils/main.ts) | `commands.ts` / `form.ts` を読み込むエントリポイント |
 | [commands.ts](../../src/modules/AdminUtils/commands.ts) | `/hkutilv2:dimtp`・`/hkutilv2:giveid` の定義と登録 |
 | [form.ts](../../src/modules/AdminUtils/form.ts) | `Admin Diagnostics`・`Manage World DPs` フォームと MainForm 登録 |
+| [dpUtils.ts](../../src/modules/AdminUtils/dpUtils.ts) | DP キーのチャンクグルーピング・バイト数整形の純粋関数群 |
 
 - **@hosikuzu/shared**: `CustomCommandManager`、`DynamicPropertyBuilder`（`invalidateWorldDpCaches` / `invalidatePlayerDpCaches`）、`TPS`（`getTPS`）、`Logger`（`messageBuilder`）
 - **パック内コア / util**: `MainForm`、`FormUI`（`addPaginationRow` / `confirmDialog` / `indentLabel` / `paginate` / `showCustomForm` / `waitNextFormTick`）
