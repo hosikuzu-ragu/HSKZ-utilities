@@ -15,8 +15,8 @@ import type { Dimension, Vector3 } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { eventManager } from "../../../shared/core/EventManager/beta.ts";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
-import { messageBuilder } from "../../../utils/logger.ts";
-import { vec3utils } from "../../../utils/Math/vec3utils.ts";
+import { messageBuilder } from "../../../shared/utils/Logger/index.ts";
+import { vec3utils } from "../../../shared/utils/Math/index.ts";
 
 type MarkerMode = "box" | "line" | "both";
 

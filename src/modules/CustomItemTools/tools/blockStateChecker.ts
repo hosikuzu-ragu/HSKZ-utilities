@@ -1,7 +1,7 @@
 import { ItemStack } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data"
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
-import { messageBuilder } from "../../../utils/logger.ts";
+import { messageBuilder } from "../../../shared/utils/Logger/index.ts";
 
 const blockStateChecker = new CustomItemBuilder(
   "blockStateChecker",

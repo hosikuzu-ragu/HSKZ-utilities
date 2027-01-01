@@ -18,7 +18,7 @@ import {
   showCustomForm,
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
-import { messageBuilder } from "../../utils/logger.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { DEFAULT_PALETTE_ICON } from "./config.ts";
 import {
   openPaletteBrowser,

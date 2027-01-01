@@ -1,5 +1,5 @@
 import type { Vector2, Vector3 } from "@minecraft/server";
-export type { ActionResult } from "../../utils/common.ts";
+export type { ActionResult } from "../../shared/utils/Common/index.ts";
 
 export type WaypointPermission = "any" | "admin";
 

@@ -1,9 +1,9 @@
 import type { Player } from "@minecraft/server";
-import { isRecord } from "../../utils/common.ts";
+import { isRecord } from "../../shared/utils/Common/index.ts";
 import {
   CachedPlayerJsonStore,
   CachedWorldJsonStore,
-} from "../../utils/DynamicPropertyBuilder/main.ts";
+} from "../../shared/utils/DynamicPropertyBuilder/index.ts";
 import {
   DEFAULT_PALETTE_ICON,
   GLOBAL_PALETTE_KEY,

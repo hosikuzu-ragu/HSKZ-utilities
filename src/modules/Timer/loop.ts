@@ -1,6 +1,6 @@
 import { system, world } from "@minecraft/server";
 import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { messageBuilder } from "../../utils/logger.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { TimerManager } from "./manager.ts";
 
 const TIMER_UPDATE_INTERVAL_TICKS = 4;

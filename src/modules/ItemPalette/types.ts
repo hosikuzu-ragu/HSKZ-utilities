@@ -1,5 +1,5 @@
 import type { ItemStack } from "@minecraft/server";
-export type { ActionResult } from "../../utils/common.ts";
+export type { ActionResult } from "../../shared/utils/Common/index.ts";
 
 export type PalettePermission = "any" | "admin";
 export type PaletteScope = "builtin" | "global" | "personal";

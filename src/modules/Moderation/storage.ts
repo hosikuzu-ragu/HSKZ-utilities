@@ -1,4 +1,4 @@
-import { CachedWorldJsonStore } from "../../utils/DynamicPropertyBuilder/main.ts";
+import { CachedWorldJsonStore } from "../../shared/utils/DynamicPropertyBuilder/index.ts";
 import { MAX_REASON_LENGTH, MODERATION_BAN_KEY } from "./config.ts";
 import type { BanEntry, BanStoreData } from "./types.ts";
 

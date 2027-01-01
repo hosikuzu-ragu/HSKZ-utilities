@@ -1,8 +1,8 @@
 import { world } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
-import { isAdmin } from "../../utils/common.ts";
-import type { ActionResult } from "../../utils/common.ts";
-import { Logger } from "../../utils/logger.ts";
+import { isAdmin } from "../../shared/utils/Common/index.ts";
+import type { ActionResult } from "../../shared/utils/Common/index.ts";
+import { Logger } from "../../shared/utils/Logger/index.ts";
 import { DEFAULT_BAN_REASON, MAX_REASON_LENGTH } from "./config.ts";
 import { ModerationStorage } from "./storage.ts";
 import type { BanEntry } from "./types.ts";

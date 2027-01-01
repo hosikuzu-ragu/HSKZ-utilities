@@ -10,7 +10,7 @@ import {
 } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
-import { Logger, messageBuilder } from "../../utils/logger.ts";
+import { Logger, messageBuilder } from "../../shared/utils/Logger/index.ts";
 import {
   BROWSER_CONTAINER_SIZE,
   PALETTE_CONTENT_SLOTS,

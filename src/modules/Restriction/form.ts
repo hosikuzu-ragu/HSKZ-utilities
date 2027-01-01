@@ -8,7 +8,7 @@ import {
 import type { DropdownItemData } from "@minecraft/server-ui";
 import { mainFormManager } from "../../core/MainForm/main.ts";
 import { addTwoButtonRow, showCustomForm } from "../../utils/FormUI/main.ts";
-import { messageBuilder } from "../../utils/logger.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { RestrictionStorage } from "./storage.ts";
 import type {
   InvisibilityRestrictionMode,

@@ -254,7 +254,7 @@ var globalConfig_default = {
   LOG_PREFIX: "\xA7eHKUTIL \xA78|\xA7r"
 };
 
-// src/utils/logger.ts
+// src/shared/utils/Logger/logger.ts
 var LOG_PREFIX = "HSKZ-LOGGER";
 var Logger = {
   info: (...args) => {
@@ -267,11 +267,11 @@ var Logger = {
     console.error(LOG_PREFIX, ...args);
   }
 };
-var messageBuilder = (content, sender = "SYSTEM") => {
-  return `\xA7e${sender} \xA78| \xA7r${content}`;
-};
 var setLoggerLogPrefix = (logPrefix) => {
   LOG_PREFIX = logPrefix;
+};
+var messageBuilder = (content, sender = "SYSTEM") => {
+  return `\xA7e${sender} \xA78| \xA7r${content}`;
 };
 
 // src/setup.ts
@@ -537,7 +537,7 @@ system4.runInterval(() => {
 // src/modules/SystemNotice/events.ts
 import { world as world2 } from "@minecraft/server";
 
-// src/utils/time.ts
+// src/shared/utils/Time/time.ts
 var getJST = (date = /* @__PURE__ */ new Date()) => new Date(date.getTime() + 9 * 60 * 60 * 1e3);
 var formatDate = (formatStr, date = /* @__PURE__ */ new Date()) => {
   const jst = getJST(date);
@@ -604,7 +604,7 @@ eventManager.systemBeforeEvent.on("shutdown", () => {
 // src/modules/SystemUtils/commands.ts
 import { CommandPermissionLevel, Player, system as system6 } from "@minecraft/server";
 
-// src/utils/getTPS.ts
+// src/shared/utils/TPS/getTPS.ts
 import { system as system5 } from "@minecraft/server";
 var MAX_SAMPLES = 20;
 var PAUSE_GAP_MS = 1500;
@@ -4657,10 +4657,10 @@ new CustomItemBuilder("mainMenu", () => new ItemStack2(MinecraftItemTypes.Book))
   });
 }).register();
 
-// src/utils/DynamicPropertyBuilder/main.ts
-import { Player as Player5, World } from "@minecraft/server";
+// src/shared/utils/DynamicPropertyBuilder/index.ts
+import { Entity, Player as Player6, World as World2 } from "@minecraft/server";
 
-// src/utils/DynamicPropertyBuilder/DynamicPropertyBuilder.ts
+// src/shared/utils/DynamicPropertyBuilder/DynamicPropertyBuilder.ts
 var DynamicPropertyBuilder = class {
   targetType;
   identifier;
@@ -4780,9 +4780,8 @@ var ChunkedJsonDynamicProperty = class {
   }
 };
 
-// src/utils/DynamicPropertyBuilder/cachedStore.ts
-import { world as world4 } from "@minecraft/server";
-import { Player as PlayerClass, World as WorldClass } from "@minecraft/server";
+// src/shared/utils/DynamicPropertyBuilder/cachedStore.ts
+import { Player as Player5, World, world as world4 } from "@minecraft/server";
 var worldCacheInvalidators = /* @__PURE__ */ new Set();
 var playerCacheInvalidators = /* @__PURE__ */ new Set();
 function registerWorldCacheInvalidator(fn) {
@@ -4810,11 +4809,11 @@ var CachedWorldJsonStore = class {
     this.#sanitize = sanitize;
     if (options?.chunked) {
       this.#chunkedProp = new ChunkedJsonDynamicProperty(
-        WorldClass,
+        World,
         identifier
       );
     } else {
-      this.#plainProp = new DynamicPropertyBuilder(WorldClass, identifier, "string");
+      this.#plainProp = new DynamicPropertyBuilder(World, identifier, "string");
     }
     registerWorldCacheInvalidator(() => {
       this.invalidate();
@@ -4870,11 +4869,11 @@ var CachedPlayerJsonStore = class {
     this.#sanitize = sanitize;
     if (options?.chunked) {
       this.#chunkedProp = new ChunkedJsonDynamicProperty(
-        PlayerClass,
+        Player5,
         identifier
       );
     } else {
-      this.#plainProp = new DynamicPropertyBuilder(PlayerClass, identifier, "string");
+      this.#plainProp = new DynamicPropertyBuilder(Player5, identifier, "string");
     }
     registerPlayerCacheInvalidator((player) => {
       this.invalidate(player);
@@ -4928,10 +4927,10 @@ var CachedPlayerJsonStore = class {
   }
 };
 
-// src/utils/DynamicPropertyBuilder/main.ts
+// src/shared/utils/DynamicPropertyBuilder/index.ts
 var PlayerDynamicProperty = class extends DynamicPropertyBuilder {
   constructor(identifier, valueType) {
-    super(Player5, identifier, valueType);
+    super(Player6, identifier, valueType);
   }
 };
 
@@ -5094,7 +5093,7 @@ registerPlayerFormCommand({
 // src/modules/Restriction/events.ts
 import { world as world5 } from "@minecraft/server";
 
-// src/utils/common.ts
+// src/shared/utils/Common/common.ts
 import { CommandPermissionLevel as CommandPermissionLevel6 } from "@minecraft/server";
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -5195,7 +5194,7 @@ var updatePlayerRestrictions = () => {
 TaskScheduler.register(updatePlayerRestrictions);
 
 // src/modules/FormTests/main.ts
-import { CommandPermissionLevel as CommandPermissionLevel7, Player as Player7, system as system12 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel7, Player as Player8, system as system12 } from "@minecraft/server";
 
 // src/modules/FormTests/ddui/customForm.ts
 import {
@@ -5286,7 +5285,7 @@ var testForms = {
   messageBox: showTestMessageBox
 };
 new CustomCommandBuilder().setName("test").setDescription("none").setPermissionLevel(CommandPermissionLevel7.Admin).enum("formkind", Object.keys(testForms)).handler((origin, formkind) => {
-  if (origin.sourceEntity instanceof Player7) {
+  if (origin.sourceEntity instanceof Player8) {
     const player = origin.sourceEntity;
     system12.run(() => {
       testForms[formkind](player);
@@ -5295,7 +5294,7 @@ new CustomCommandBuilder().setName("test").setDescription("none").setPermissionL
 }).register();
 
 // src/modules/FlySpeedChanger/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel9, Player as Player8, system as system13 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel9, Player as Player9, system as system13 } from "@minecraft/server";
 
 // src/modules/FlySpeedChanger/storage.ts
 var FLY_SPEED_KEY = "FLY_SPEED";
@@ -5383,7 +5382,7 @@ mainFormManager.register({
 
 // src/modules/FlySpeedChanger/commands.ts
 new CustomCommandBuilder().setName("flyspeed").setDescription("Open fly speed menu or set speed directly").setPermissionLevel(CommandPermissionLevel9.Any).integer("speed", true).handler((origin, flyspeed) => {
-  if (!(origin.sourceEntity instanceof Player8)) {
+  if (!(origin.sourceEntity instanceof Player9)) {
     return CustomCommandBuilder.failure(
       "This command can only be executed by a player."
     );
@@ -5409,7 +5408,7 @@ new CustomCommandBuilder().setName("flyspeed").setDescription("Open fly speed me
 // src/modules/FlySpeedChanger/loop.ts
 import { ButtonState, InputButton, world as world7 } from "@minecraft/server";
 
-// src/utils/Math/_Utils.ts
+// src/shared/utils/Math/_Utils.ts
 var _Utils = class {
   static radToDeg(rad) {
     return rad * 180 / Math.PI;
@@ -5430,8 +5429,123 @@ var _Utils = class {
 };
 var _Math_Utils = _Utils;
 
-// src/utils/Math/vec3utils.ts
-var warnPrefix = "HKlibs.Math.Vector3.";
+// src/shared/utils/Math/vec2utils.ts
+var warnPrefix = "HKlibs.Math.Vector2.";
+var _Vector2 = class {
+  static NEGATIVE_ONE = Object.freeze({ x: -1, y: -1 });
+  static ZERO = Object.freeze({ x: 0, y: 0 });
+  static ONE = Object.freeze({ x: 1, y: 1 });
+  static #_Infinity = Object.freeze({
+    x: Infinity,
+    y: Infinity
+  });
+  static create(x, y) {
+    return { x, y };
+  }
+  static equals(v1, v2) {
+    return v1.x === v2.x && v1.y === v2.y;
+  }
+  static toString(v, options) {
+    const decimals = options?.decimals ?? 2;
+    const str = [v.x.toFixed(decimals), v.y.toFixed(decimals)];
+    return str.join(options?.delimiter ?? ", ");
+  }
+  // === calculation ===
+  static add(v1, v2) {
+    return { x: v1.x + v2.x, y: v1.y + v2.y };
+  }
+  static sub(v1, v2) {
+    return { x: v1.x - v2.x, y: v1.y - v2.y };
+  }
+  static inverse(v) {
+    return { x: -v.x, y: -v.y };
+  }
+  static normalize(v) {
+    const length = this.length(v);
+    if (length === 0) {
+      console.warn(warnPrefix + "normalize: zero length vector - returning zero vector");
+      return { ...this.ZERO };
+    }
+    const inv = 1 / length;
+    return { x: v.x * inv, y: v.y * inv };
+  }
+  static lengthSquared(v) {
+    return v.x ** 2 + v.y ** 2;
+  }
+  static length(v) {
+    return Math.sqrt(this.lengthSquared(v));
+  }
+  static distanceSquared(v1, v2) {
+    return this.lengthSquared(this.sub(v1, v2));
+  }
+  static distance(v1, v2) {
+    return this.length(this.sub(v1, v2));
+  }
+  /** @returns radian */
+  static angle(v1, v2) {
+    const denominator = Math.sqrt(this.lengthSquared(v1) * this.lengthSquared(v2));
+    if (denominator === 0) {
+      console.warn(warnPrefix + "angle: zero length vectors - returning infinity");
+      return Infinity;
+    }
+    return Math.acos(_Math_Utils.clamp(this.dot(v1, v2) / denominator, -1, 1));
+  }
+  static rotate(v, rad) {
+    const c = Math.cos(rad), s = Math.sin(rad);
+    return { x: v.x * c - v.y * s, y: v.x * s + v.y * c };
+  }
+  static dot(v1, v2) {
+    return v1.x * v2.x + v1.y * v2.y;
+  }
+  static lerp(v1, v2, t) {
+    return {
+      x: _Math_Utils.lerp(v1.x, v2.x, t),
+      y: _Math_Utils.lerp(v1.y, v2.y, t)
+    };
+  }
+  static clamp(v, min, max) {
+    return {
+      x: _Math_Utils.clamp(v.x, min.x, max.x),
+      y: _Math_Utils.clamp(v.y, min.y, max.y)
+    };
+  }
+  static abs(v) {
+    return { x: Math.abs(v.x), y: Math.abs(v.y) };
+  }
+  static floor(v) {
+    return { x: Math.floor(v.x), y: Math.floor(v.y) };
+  }
+  static ceil(v) {
+    return { x: Math.ceil(v.x), y: Math.ceil(v.y) };
+  }
+  static round(v) {
+    return { x: Math.round(v.x), y: Math.round(v.y) };
+  }
+  // === scalar ===
+  static addScalar(v, s) {
+    return { x: v.x + s, y: v.y + s };
+  }
+  static subScalar(v, s) {
+    return { x: v.x - s, y: v.y - s };
+  }
+  static multiplyScalar(v, s) {
+    return { x: v.x * s, y: v.y * s };
+  }
+  static divideScalar(v, s) {
+    if (s === 0) {
+      console.warn(
+        warnPrefix + "divideScalar: division by zero - returning infinite components"
+      );
+      return { ...this.#_Infinity };
+    }
+    const inv = 1 / s;
+    return { x: v.x * inv, y: v.y * inv };
+  }
+};
+var vec2utils = _Vector2;
+
+// src/shared/utils/Math/vec3utils.ts
+var warnPrefix2 = "HKlibs.Math.Vector3.";
 var _Vector3 = class {
   static NEGATIVE_ONE = Object.freeze({ x: -1, y: -1, z: -1 });
   static ZERO = Object.freeze({ x: 0, y: 0, z: 0 });
@@ -5487,7 +5601,7 @@ var _Vector3 = class {
   static normalize(v) {
     const length = this.length(v);
     if (length === 0) {
-      console.warn(warnPrefix + "normalize: zero length vector - returning zero vector");
+      console.warn(warnPrefix2 + "normalize: zero length vector - returning zero vector");
       return { ...this.ZERO };
     }
     const inv = 1 / length;
@@ -5509,7 +5623,7 @@ var _Vector3 = class {
   static angle(v1, v2) {
     const denominator = Math.sqrt(this.lengthSquared(v1) * this.lengthSquared(v2));
     if (denominator === 0) {
-      console.warn(warnPrefix + "angle: zero length vectors - returning infinity");
+      console.warn(warnPrefix2 + "angle: zero length vectors - returning infinity");
       return Infinity;
     }
     return Math.acos(_Math_Utils.clamp(this.dot(v1, v2) / denominator, -1, 1));
@@ -5575,7 +5689,7 @@ var _Vector3 = class {
   static divideScalar(v, s) {
     if (s === 0) {
       console.warn(
-        warnPrefix + "divideScalar: division by zero - returning infinite components"
+        warnPrefix2 + "divideScalar: division by zero - returning infinite components"
       );
       return { ...this.#_Infinity };
     }
@@ -5584,6 +5698,131 @@ var _Vector3 = class {
   }
 };
 var vec3utils = _Vector3;
+
+// src/shared/utils/Math/vecXZutils.ts
+var warnPrefix3 = "HKlibs.Math.VectorXZ.";
+var _VectorXZ = class {
+  static NEGATIVE_ONE = Object.freeze({ x: -1, z: -1 });
+  static ZERO = Object.freeze({ x: 0, z: 0 });
+  static ONE = Object.freeze({ x: 1, z: 1 });
+  static #_Infinity = Object.freeze({
+    x: Infinity,
+    z: Infinity
+  });
+  static create(x, z) {
+    return { x, z };
+  }
+  static equals(v1, v2) {
+    return v1.x === v2.x && v1.z === v2.z;
+  }
+  static toString(v, options) {
+    const decimals = options?.decimals ?? 2;
+    const str = [v.x.toFixed(decimals), v.z.toFixed(decimals)];
+    return str.join(options?.delimiter ?? ", ");
+  }
+  // === calculation ===
+  static add(v1, v2) {
+    return { x: v1.x + v2.x, z: v1.z + v2.z };
+  }
+  static sub(v1, v2) {
+    return { x: v1.x - v2.x, z: v1.z - v2.z };
+  }
+  static inverse(v) {
+    return { x: -v.x, z: -v.z };
+  }
+  static normalize(v) {
+    const length = this.length(v);
+    if (length === 0) {
+      console.warn(warnPrefix3 + "normalize: zero length vector - returning zero vector");
+      return { ...this.ZERO };
+    }
+    const inv = 1 / length;
+    return { x: v.x * inv, z: v.z * inv };
+  }
+  static lengthSquared(v) {
+    return v.x ** 2 + v.z ** 2;
+  }
+  static length(v) {
+    return Math.sqrt(this.lengthSquared(v));
+  }
+  static distanceSquared(v1, v2) {
+    return this.lengthSquared(this.sub(v1, v2));
+  }
+  static distance(v1, v2) {
+    return this.length(this.sub(v1, v2));
+  }
+  /** @returns radian */
+  static angle(v1, v2) {
+    const denominator = Math.sqrt(this.lengthSquared(v1) * this.lengthSquared(v2));
+    if (denominator === 0) {
+      console.warn(warnPrefix3 + "angle: zero length vectors - returning infinity");
+      return Infinity;
+    }
+    return Math.acos(_Math_Utils.clamp(this.dot(v1, v2) / denominator, -1, 1));
+  }
+  static rotate(v, rad) {
+    const c = Math.cos(rad), s = Math.sin(rad);
+    return { x: v.x * c + v.z * s, z: -v.x * s + v.z * c };
+  }
+  static dot(v1, v2) {
+    return v1.x * v2.x + v1.z * v2.z;
+  }
+  static lerp(v1, v2, t) {
+    return {
+      x: _Math_Utils.lerp(v1.x, v2.x, t),
+      z: _Math_Utils.lerp(v1.z, v2.z, t)
+    };
+  }
+  static clamp(v, min, max) {
+    return {
+      x: _Math_Utils.clamp(v.x, min.x, max.x),
+      z: _Math_Utils.clamp(v.z, min.z, max.z)
+    };
+  }
+  static abs(v) {
+    return { x: Math.abs(v.x), z: Math.abs(v.z) };
+  }
+  static floor(v) {
+    return { x: Math.floor(v.x), z: Math.floor(v.z) };
+  }
+  static ceil(v) {
+    return { x: Math.ceil(v.x), z: Math.ceil(v.z) };
+  }
+  static round(v) {
+    return { x: Math.round(v.x), z: Math.round(v.z) };
+  }
+  // === scalar ===
+  static addScalar(v, s) {
+    return { x: v.x + s, z: v.z + s };
+  }
+  static subScalar(v, s) {
+    return { x: v.x - s, z: v.z - s };
+  }
+  static multiplyScalar(v, s) {
+    return { x: v.x * s, z: v.z * s };
+  }
+  static divideScalar(v, s) {
+    if (s === 0) {
+      console.warn(
+        warnPrefix3 + "divideScalar: division by zero - returning infinite components"
+      );
+      return { ...this.#_Infinity };
+    }
+    const inv = 1 / s;
+    return { x: v.x * inv, z: v.z * inv };
+  }
+};
+var vecXZutils = _VectorXZ;
+
+// src/shared/utils/Math/index.ts
+var HKlibs = Object.freeze({
+  Math: Object.freeze({
+    Utils: _Math_Utils,
+    Vector2: vec2utils,
+    Vector3: vec3utils,
+    VectorXZ: vecXZutils
+  })
+});
 
 // src/modules/FlySpeedChanger/loop.ts
 var loop = () => {
@@ -5620,7 +5859,7 @@ var loop = () => {
 TaskScheduler.register(loop);
 
 // src/modules/Spectating/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel11, Player as Player11, system as system15 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel11, Player as Player12, system as system15 } from "@minecraft/server";
 
 // src/modules/Spectating/form.ts
 import { CommandPermissionLevel as CommandPermissionLevel10, GameMode as GameMode3, world as world8 } from "@minecraft/server";
@@ -5771,7 +6010,7 @@ mainFormManager.register({
 
 // src/modules/Spectating/commands.ts
 new CustomCommandBuilder().setName("setspectating").setDescription("Lock or unlock spectator camera on a player").setPermissionLevel(CommandPermissionLevel11.Admin).playerSelector("player", true).handler((origin, selectedPlayers) => {
-  if (!(origin.sourceEntity instanceof Player11)) {
+  if (!(origin.sourceEntity instanceof Player12)) {
     return CustomCommandBuilder.failure(
       "This command can only be executed by a player."
     );
@@ -5784,7 +6023,7 @@ new CustomCommandBuilder().setName("setspectating").setDescription("Lock or unlo
     });
     return CustomCommandBuilder.success();
   }
-  if (Array.isArray(selectedPlayers) && selectedPlayers[0] instanceof Player11) {
+  if (Array.isArray(selectedPlayers) && selectedPlayers[0] instanceof Player12) {
     const targetPlayer = selectedPlayers[0];
     if (player === targetPlayer) {
       return CustomCommandBuilder.failure("Target cannot be yourself.");
@@ -6185,7 +6424,7 @@ import {
   EntityComponentTypes as EntityComponentTypes2,
   EquipmentSlot,
   ItemStack as ItemStack7,
-  Player as Player14,
+  Player as Player15,
   system as system19,
   world as world9
 } from "@minecraft/server";
@@ -6202,7 +6441,7 @@ var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) =
   let finished = false;
   const interrupt = (interruptEv) => {
     if (interrupted || finished) return;
-    if (!(interruptEv.source instanceof Player14)) return;
+    if (!(interruptEv.source instanceof Player15)) return;
     const tempInterrupter = interruptEv.source;
     if (tempInterrupter.id !== ev.player.id) return;
     if (jobId === void 0) return;
@@ -7043,7 +7282,7 @@ var loop2 = () => {
 TaskScheduler.register(loop2);
 
 // src/modules/EffectManager/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel17, Player as Player18, system as system23 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel17, Player as Player19, system as system23 } from "@minecraft/server";
 
 // src/modules/EffectManager/config.ts
 import { EffectTypes } from "@minecraft/server";
@@ -7312,7 +7551,7 @@ mainFormManager.register({
 
 // src/modules/EffectManager/commands.ts
 new CustomCommandBuilder().setName("effectmanager").setDescription("Manage persistent player effects").setPermissionLevel(CommandPermissionLevel17.Any).enum("effectid", EFFECT_IDS, true).boolean("enable", true).integer("amplifier", true).handler((origin, rawEffectId, rawEnable, rawAmplifier) => {
-  if (!(origin.sourceEntity instanceof Player18)) {
+  if (!(origin.sourceEntity instanceof Player19)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
   const player = origin.sourceEntity;
@@ -7360,7 +7599,7 @@ eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
 });
 
 // src/modules/StructureList/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel19, Player as Player19, system as system24 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel19, Player as Player20, system as system24 } from "@minecraft/server";
 
 // src/modules/StructureList/form.ts
 import {
@@ -7713,7 +7952,7 @@ mainFormManager.register({
 // src/modules/StructureList/commands.ts
 var CHAT_PAGE_SIZE = 20;
 new CustomCommandBuilder().setName("structurelist").setDescription("List, inspect, place, or delete structures").setPermissionLevel(CommandPermissionLevel19.Admin).enum("structurelistmode", ["form", "world", "pack", "all"], true).string("filter", true).integer("page", true).handler((origin, rawMode, rawFilter, rawPage) => {
-  if (!(origin.sourceEntity instanceof Player19)) {
+  if (!(origin.sourceEntity instanceof Player20)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
   const player = origin.sourceEntity;
@@ -7763,7 +8002,7 @@ new CustomCommandBuilder().setName("structurelist").setDescription("List, inspec
 }).register();
 
 // src/modules/Waypoint/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel21, Player as Player20, system as system25 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel21, Player as Player21, system as system25 } from "@minecraft/server";
 
 // src/modules/Waypoint/config.ts
 var WAYPOINT_STORE_KEY = "WAYPOINT_STORE";
@@ -9471,7 +9710,7 @@ mainFormManager.register({
 
 // src/modules/Waypoint/commands.ts
 new CustomCommandBuilder().setName("waypoint").setDescription("Manage global waypoints and folders").setPermissionLevel(CommandPermissionLevel21.Any).enum("waypointaction", ["form", "editor", "tp", "back", "add", "mkdir", "list", "tree", "rm"], true).string("path", true).enum("waypointperm", ["any", "admin"], true).handler((origin, rawAction, rawPath, rawPerm) => {
-  if (!(origin.sourceEntity instanceof Player20)) {
+  if (!(origin.sourceEntity instanceof Player21)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
   const player = origin.sourceEntity;
@@ -9706,7 +9945,7 @@ new CustomCommandBuilder().setName("waypoint").setDescription("Manage global way
 }).register();
 
 // src/modules/InfoBar/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel23, Player as Player21, system as system26 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel23, Player as Player22, system as system26 } from "@minecraft/server";
 
 // src/modules/InfoBar/form.ts
 import { CommandPermissionLevel as CommandPermissionLevel22 } from "@minecraft/server";
@@ -9872,7 +10111,7 @@ mainFormManager.register({
 
 // src/modules/InfoBar/commands.ts
 new CustomCommandBuilder().setName("infobar").setDescription("Configure action bar info display").setPermissionLevel(CommandPermissionLevel23.Any).enum("infobaraction", ["form", "toggle"], true).handler((origin, rawAction) => {
-  if (!(origin.sourceEntity instanceof Player21)) {
+  if (!(origin.sourceEntity instanceof Player22)) {
     return CustomCommandBuilder.failure("This command can only be executed by a player.");
   }
   const player = origin.sourceEntity;
@@ -10299,7 +10538,7 @@ var checkWorldBorder = () => {
 TaskScheduler.register(checkWorldBorder);
 
 // src/modules/Moderation/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel27, Player as Player23, system as system29 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel27, Player as Player24, system as system29 } from "@minecraft/server";
 
 // src/modules/Moderation/config.ts
 var MODERATION_BAN_KEY = "MODERATION_BANS";
@@ -10771,7 +11010,7 @@ function sendFeedback(sender, text) {
   }
 }
 new CustomCommandBuilder().setName("moderation").setDescription("Manage player bans").setPermissionLevel(CommandPermissionLevel27.Admin).enum("moderationaction", ["form", "ban", "unban", "list"], true).string("target", true).string("reason", true).handler((origin, rawAction, rawTarget, rawReason) => {
-  const sender = origin.sourceEntity instanceof Player23 ? origin.sourceEntity : void 0;
+  const sender = origin.sourceEntity instanceof Player24 ? origin.sourceEntity : void 0;
   const action = typeof rawAction === "string" ? rawAction : "form";
   const target = typeof rawTarget === "string" ? rawTarget.trim() : "";
   const reason = typeof rawReason === "string" && rawReason.trim().length > 0 ? rawReason.trim() : DEFAULT_BAN_REASON;
@@ -10861,10 +11100,10 @@ eventManager.worldAfterEvent.on("playerSpawn", (ev) => {
 // src/modules/AdminUtils/commands.ts
 import {
   CommandPermissionLevel as CommandPermissionLevel28,
-  Entity as Entity2,
+  Entity as Entity3,
   EntityComponentTypes as EntityComponentTypes5,
   ItemStack as ItemStack12,
-  Player as Player24,
+  Player as Player25,
   system as system30,
   world as world18
 } from "@minecraft/server";
@@ -10876,7 +11115,7 @@ function isVector3(value) {
   return typeof v.x === "number" && typeof v.y === "number" && typeof v.z === "number" && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
 }
 new CustomCommandBuilder().setName("dimtp").setDescription("Teleport entities to coordinates in a specified dimension").setPermissionLevel(CommandPermissionLevel28.Admin).entitySelector("targets").location("destination").enum("dimtpdimension", ["overworld", "nether", "the_end"], true).handler((origin, rawTargets, rawDestination, rawDimension) => {
-  const targets = Array.isArray(rawTargets) ? rawTargets.filter((e) => e instanceof Entity2) : [];
+  const targets = Array.isArray(rawTargets) ? rawTargets.filter((e) => e instanceof Entity3) : [];
   if (targets.length === 0) {
     return CustomCommandBuilder.failure("No valid target entities found.");
   }
@@ -10889,7 +11128,7 @@ new CustomCommandBuilder().setName("dimtp").setDescription("Teleport entities to
     y: rawDestination.y,
     z: rawDestination.z
   };
-  const sender = origin.sourceEntity instanceof Player24 ? origin.sourceEntity : void 0;
+  const sender = origin.sourceEntity instanceof Player25 ? origin.sourceEntity : void 0;
   system30.run(() => {
     let targetDimension;
     try {
@@ -10922,7 +11161,7 @@ new CustomCommandBuilder().setName("dimtp").setDescription("Teleport entities to
   return CustomCommandBuilder.success();
 }).register();
 new CustomCommandBuilder().setName("giveid").setDescription("Give an item by string ID to target players").setPermissionLevel(CommandPermissionLevel28.Admin).playerSelector("targets").string("itemid").integer("amount", true).handler((origin, rawTargets, rawItemId, rawAmount) => {
-  const targets = Array.isArray(rawTargets) ? rawTargets.filter((p) => p instanceof Player24) : [];
+  const targets = Array.isArray(rawTargets) ? rawTargets.filter((p) => p instanceof Player25) : [];
   if (targets.length === 0) {
     return CustomCommandBuilder.failure("No valid target players found.");
   }
@@ -10936,7 +11175,7 @@ new CustomCommandBuilder().setName("giveid").setDescription("Give an item by str
       `Amount must be an integer between ${MIN_GIVE_AMOUNT} and ${MAX_GIVE_AMOUNT}.`
     );
   }
-  const sender = origin.sourceEntity instanceof Player24 ? origin.sourceEntity : void 0;
+  const sender = origin.sourceEntity instanceof Player25 ? origin.sourceEntity : void 0;
   system30.run(() => {
     let probeStack;
     try {
@@ -11542,7 +11781,7 @@ var updateTimer = () => {
 TaskScheduler.register(updateTimer);
 
 // src/modules/ItemPalette/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel33, Player as Player25, system as system34 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel33, Player as Player26, system as system34 } from "@minecraft/server";
 
 // src/modules/ItemPalette/container.ts
 import {
@@ -12817,7 +13056,7 @@ mainFormManager.register({
 
 // src/modules/ItemPalette/commands.ts
 new CustomCommandBuilder().setName("palette").setDescription("Open item palette virtual container or manager").setPermissionLevel(CommandPermissionLevel33.Any).enum("paletteaction", ["open", "manage"], true).string("name", true).handler((origin, rawAction, rawName) => {
-  if (!(origin.sourceEntity instanceof Player25)) {
+  if (!(origin.sourceEntity instanceof Player26)) {
     return CustomCommandBuilder.failure(
       "This command can only be executed by a player."
     );

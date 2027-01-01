@@ -1,4 +1,4 @@
-import { Player, World } from "@minecraft/server";
+import { Entity, Player, World } from "@minecraft/server";
 import {
   ChunkedJsonDynamicProperty,
   ChunkedStringDynamicProperty,
@@ -29,7 +29,18 @@ export class WorldDynamicProperty<
 }
 
 /**
- * 3. Player専用のチャンク分割文字列プロパティ
+ * 3. Entity専用のビルダー（第1型引数を typeof Entity に固定）
+ */
+export class EntityDynamicProperty<
+  ValueKeyT extends keyof ValueTypeMap,
+> extends DynamicPropertyBuilder<typeof Entity, ValueKeyT> {
+  constructor(identifier: string, valueType: ValueKeyT) {
+    super(Entity, identifier, valueType);
+  }
+}
+
+/**
+ * 4. Player専用のチャンク分割文字列プロパティ
  */
 export class PlayerChunkedStringProperty extends ChunkedStringDynamicProperty<
   typeof Player
@@ -40,7 +51,7 @@ export class PlayerChunkedStringProperty extends ChunkedStringDynamicProperty<
 }
 
 /**
- * 4. World専用のチャンク分割文字列プロパティ
+ * 5. World専用のチャンク分割文字列プロパティ
  */
 export class WorldChunkedStringProperty extends ChunkedStringDynamicProperty<
   typeof World
@@ -51,7 +62,18 @@ export class WorldChunkedStringProperty extends ChunkedStringDynamicProperty<
 }
 
 /**
- * 5. Player専用のチャンク分割 JSON プロパティ
+ * 6. Entity専用のチャンク分割文字列プロパティ
+ */
+export class EntityChunkedStringProperty extends ChunkedStringDynamicProperty<
+  typeof Entity
+> {
+  constructor(identifier: string) {
+    super(Entity, identifier);
+  }
+}
+
+/**
+ * 7. Player専用のチャンク分割 JSON プロパティ
  */
 export class PlayerChunkedJsonProperty<DataT> extends ChunkedJsonDynamicProperty<
   typeof Player,
@@ -63,7 +85,7 @@ export class PlayerChunkedJsonProperty<DataT> extends ChunkedJsonDynamicProperty
 }
 
 /**
- * 6. World専用のチャンク分割 JSON プロパティ
+ * 8. World専用のチャンク分割 JSON プロパティ
  */
 export class WorldChunkedJsonProperty<DataT> extends ChunkedJsonDynamicProperty<
   typeof World,
@@ -73,6 +95,29 @@ export class WorldChunkedJsonProperty<DataT> extends ChunkedJsonDynamicProperty<
     super(World, identifier);
   }
 }
+
+/**
+ * 9. Entity専用のチャンク分割 JSON プロパティ
+ */
+export class EntityChunkedJsonProperty<DataT> extends ChunkedJsonDynamicProperty<
+  typeof Entity,
+  DataT
+> {
+  constructor(identifier: string) {
+    super(Entity, identifier);
+  }
+}
+
+export {
+  ChunkedJsonDynamicProperty,
+  ChunkedStringDynamicProperty,
+  DynamicPropertyBuilder,
+} from "./DynamicPropertyBuilder.ts";
+export type {
+  DynamicPropertyTarget,
+  DynamicPropertyTargetClass,
+  ValueTypeMap,
+} from "./DynamicPropertyBuilder.ts";
 
 export {
   CachedPlayerJsonStore,

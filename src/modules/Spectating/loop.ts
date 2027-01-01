@@ -5,8 +5,8 @@ import {
   InputButton,
 } from "@minecraft/server";
 import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { messageBuilder } from "../../utils/logger.ts";
-import { vec3utils } from "../../utils/Math/vec3utils.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { vec3utils } from "../../shared/utils/Math/index.ts";
 import { SpectatingManager } from "./manager.ts";
 
 const MIN_ZOOM = 1.0;

@@ -13,8 +13,8 @@ import type {
   PlayerBreakBlockAfterEvent,
 } from "@minecraft/server";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
-import { messageBuilder } from "../../../utils/logger.ts";
-import { vec3utils } from "../../../utils/Math/vec3utils.ts";
+import { messageBuilder } from "../../../shared/utils/Logger/index.ts";
+import { vec3utils } from "../../../shared/utils/Math/index.ts";
 
 /**
  * @param ev - プレイヤーがブロックを破壊した後のイベントオブジェクト。

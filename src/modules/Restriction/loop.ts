@@ -5,8 +5,8 @@ import {
   world,
 } from "@minecraft/server";
 import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { isAdmin } from "../../utils/common.ts";
-import { messageBuilder } from "../../utils/logger.ts";
+import { isAdmin } from "../../shared/utils/Common/index.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import {
   INVISIBILITY_NOTIFY_COOLDOWN_MS,
   RESTRICTION_LOOP_INTERVAL_TICKS,

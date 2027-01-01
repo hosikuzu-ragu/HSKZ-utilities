@@ -1,5 +1,5 @@
 import { GameMode, InputPermissionCategory, Player, system } from "@minecraft/server";
-import { messageBuilder } from "../../utils/logger.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 
 export interface SpectatingState {
   target: Player;

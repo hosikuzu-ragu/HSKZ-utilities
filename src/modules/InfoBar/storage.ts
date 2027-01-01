@@ -1,5 +1,5 @@
 import type { Player } from "@minecraft/server";
-import { CachedPlayerJsonStore } from "../../utils/DynamicPropertyBuilder/main.ts";
+import { CachedPlayerJsonStore } from "../../shared/utils/DynamicPropertyBuilder/index.ts";
 import { DEFAULT_INFOBAR_SETTINGS, INFOBAR_CONFIG_KEY } from "./config.ts";
 import type { InfoBarSettings } from "./types.ts";
 

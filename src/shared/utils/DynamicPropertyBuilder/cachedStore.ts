@@ -1,10 +1,8 @@
-import { world } from "@minecraft/server";
-import type { Player } from "@minecraft/server";
+import { Player, World, world } from "@minecraft/server";
 import {
   ChunkedJsonDynamicProperty,
   DynamicPropertyBuilder,
 } from "./DynamicPropertyBuilder.ts";
-import { Player as PlayerClass, World as WorldClass } from "@minecraft/server";
 
 const worldCacheInvalidators = new Set<() => void>();
 const playerCacheInvalidators = new Set<(player: Player) => void>();
@@ -34,8 +32,8 @@ export interface CachedJsonStoreOptions {
 }
 
 export class CachedWorldJsonStore<T> {
-  #chunkedProp?: ChunkedJsonDynamicProperty<typeof WorldClass, T>;
-  #plainProp?: DynamicPropertyBuilder<typeof WorldClass, "string">;
+  #chunkedProp?: ChunkedJsonDynamicProperty<typeof World, T>;
+  #plainProp?: DynamicPropertyBuilder<typeof World, "string">;
   #sanitize: (raw: unknown) => T;
   #cached: T | null = null;
 
@@ -46,12 +44,12 @@ export class CachedWorldJsonStore<T> {
   ) {
     this.#sanitize = sanitize;
     if (options?.chunked) {
-      this.#chunkedProp = new ChunkedJsonDynamicProperty<typeof WorldClass, T>(
-        WorldClass,
+      this.#chunkedProp = new ChunkedJsonDynamicProperty<typeof World, T>(
+        World,
         identifier,
       );
     } else {
-      this.#plainProp = new DynamicPropertyBuilder(WorldClass, identifier, "string");
+      this.#plainProp = new DynamicPropertyBuilder(World, identifier, "string");
     }
     registerWorldCacheInvalidator(() => {
       this.invalidate();
@@ -104,8 +102,8 @@ export class CachedWorldJsonStore<T> {
 }
 
 export class CachedPlayerJsonStore<T> {
-  #chunkedProp?: ChunkedJsonDynamicProperty<typeof PlayerClass, T>;
-  #plainProp?: DynamicPropertyBuilder<typeof PlayerClass, "string">;
+  #chunkedProp?: ChunkedJsonDynamicProperty<typeof Player, T>;
+  #plainProp?: DynamicPropertyBuilder<typeof Player, "string">;
   #sanitize: (raw: unknown) => T;
   #cache = new WeakMap<Player, T>();
 
@@ -116,12 +114,12 @@ export class CachedPlayerJsonStore<T> {
   ) {
     this.#sanitize = sanitize;
     if (options?.chunked) {
-      this.#chunkedProp = new ChunkedJsonDynamicProperty<typeof PlayerClass, T>(
-        PlayerClass,
+      this.#chunkedProp = new ChunkedJsonDynamicProperty<typeof Player, T>(
+        Player,
         identifier,
       );
     } else {
-      this.#plainProp = new DynamicPropertyBuilder(PlayerClass, identifier, "string");
+      this.#plainProp = new DynamicPropertyBuilder(Player, identifier, "string");
     }
     registerPlayerCacheInvalidator((player) => {
       this.invalidate(player);

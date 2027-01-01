@@ -2,7 +2,7 @@ import { DebugBox, debugDrawer } from "@minecraft/debug-utilities";
 import type { DebugShape } from "@minecraft/debug-utilities";
 import type { Player, Vector3 } from "@minecraft/server";
 import { eventManager } from "../../../shared/core/EventManager/beta.ts";
-import { vec3utils } from "../../../utils/Math/vec3utils.ts";
+import { vec3utils } from "../../../shared/utils/Math/index.ts";
 
 export interface SelectionBounds {
   min: Vector3;

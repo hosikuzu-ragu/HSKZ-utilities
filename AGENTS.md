@@ -89,4 +89,15 @@
 エージェントは、上のルールで「引き継ぎメモに書く」とされた事項を
 ここへ追記すること。日付と、関係するファイル名を添える。
 
-（まだ何もない）
+- **2027-01-01** `src/shared/` 内部リファクタ（非破壊・stable 互換）
+  - `src/shared/utils/Logger/logger.ts`: `setLoggerLogPrefix(logPrefix: string)` を追加。パック側の重複ファイル `src/utils/logger.ts` を廃止し、`src/shared/utils/Logger/index.ts` に一本化。
+  - `src/shared/core/Scheduler/main.ts`: `interval` の下限・整数正規化（`Math.max(1, Math.floor(interval))`）、`delete()` 時の空バケット削除、実行中 `delete()` 安全化のためのスナップショット走査を追加。
+  - `src/shared/core/EventManager/EventRegistry.ts`: `handlerIndex`（`handlerId -> eventName`）を追加して `off()` を O(1) 化、エラーログに `[EventManager]` プレフィックスを付与。`generated/` および `beta.ts` は未変更。
+- **2027-01-01** stable 互換ユーティリティの `src/shared/utils/` への昇格・移動（ユーザー承認済み）
+  - `src/utils/time.ts` → `src/shared/utils/Time/`（`time.ts`, `index.ts`）
+  - `src/utils/common.ts` → `src/shared/utils/Common/`（`common.ts`, `index.ts`: `ActionResult`, `isRecord`, `isAdmin`）
+  - `src/utils/Math/` → `src/shared/utils/Math/`（`_Utils.ts`, `vec2utils.ts`, `vec3utils.ts`, `vecXZutils.ts`, `index.ts`）
+  - `src/utils/DynamicPropertyBuilder/` → `src/shared/utils/DynamicPropertyBuilder/`（`DynamicPropertyBuilder.ts`, `cachedStore.ts`, `index.ts`）。`EntityDynamicProperty` / `EntityChunkedStringProperty` / `EntityChunkedJsonProperty` を追加し、`DynamicPropertyBuilder` / `Chunked*` 本体・型も re-export。
+  - `src/utils/getTPS.ts` → `src/shared/utils/TPS/`（`getTPS.ts`, `index.ts`）。import 時に `system.runInterval` を登録する副作用があるため、`src/shared/utils/index.ts` からは re-export せずサブパス専用とした。
+  - 昇格したコードはいずれも stable API のみを使用（beta 専用 API なし）。`src/utils/FormUI/`（beta DDUI 依存）および `src/utils/commandHelpers.ts`（CustomCommandManager 分離予定のため保留）はパック側に残した。
+  - **切り戻し時の注意**: shared 側 `package.json` の `exports` に `"./utils/TPS"`（必要に応じて `./utils/Time`, `./utils/Common`, `./utils/Math`, `./utils/DynamicPropertyBuilder` も）のサブパス定義を追加し、`src/shared/utils/index.ts` からは TPS を除外したまま維持すること。

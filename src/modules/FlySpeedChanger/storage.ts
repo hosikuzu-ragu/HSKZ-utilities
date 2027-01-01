@@ -2,7 +2,7 @@ import type { Player } from "@minecraft/server";
 import {
   PlayerDynamicProperty,
   registerPlayerCacheInvalidator,
-} from "../../utils/DynamicPropertyBuilder/main.ts";
+} from "../../shared/utils/DynamicPropertyBuilder/index.ts";
 
 const FLY_SPEED_KEY = "FLY_SPEED";
 const LEGACY_FLY_SPEED_KEY = "flyspeed";

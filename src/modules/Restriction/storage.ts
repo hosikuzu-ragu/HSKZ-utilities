@@ -1,4 +1,4 @@
-import { CachedWorldJsonStore } from "../../utils/DynamicPropertyBuilder/main.ts";
+import { CachedWorldJsonStore } from "../../shared/utils/DynamicPropertyBuilder/index.ts";
 import { DEFAULT_RESTRICTION_SETTINGS, RESTRICTION_CONFIG_KEY } from "./config.ts";
 import type { RestrictionSettings } from "./types.ts";
 

@@ -1,7 +1,7 @@
 import { EntityComponentTypes, EquipmentSlot, system, world } from "@minecraft/server";
 import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { getTPS } from "../../utils/getTPS.ts";
-import { getStandardFormattedTime } from "../../utils/time.ts";
+import { getTPS } from "../../shared/utils/TPS/index.ts";
+import { getStandardFormattedTime } from "../../shared/utils/Time/index.ts";
 import {
   CONFLICTING_ACTIONBAR_ITEMS,
   INFOBAR_UPDATE_INTERVAL_TICKS,

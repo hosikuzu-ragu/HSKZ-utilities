@@ -1,8 +1,8 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
 import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
-import { getTPS } from "../../utils/getTPS.ts";
-import { messageBuilder } from "../../utils/logger.ts";
-import { getStandardFormattedDate } from "../../utils/time.ts";
+import { getTPS } from "../../shared/utils/TPS/index.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { getStandardFormattedDate } from "../../shared/utils/Time/index.ts";
 
 new CustomCommandBuilder()
   .setName("currenttick")

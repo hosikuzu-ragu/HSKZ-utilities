@@ -1,7 +1,7 @@
 import { ItemStack } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import { CustomItemBuilder } from "../../core/CustomItemManager/main.ts";
-import { isAdmin } from "../../utils/common.ts";
+import { isAdmin } from "../../shared/utils/Common/index.ts";
 import {
   DEFAULT_PALETTE_ICON,
   MAX_GLOBAL_PALETTES,

@@ -9,7 +9,7 @@ import {
 } from "@minecraft/server";
 import type { Vector3 } from "@minecraft/server";
 import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
-import { messageBuilder } from "../../utils/logger.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 
 const MIN_GIVE_AMOUNT = 1;
 const MAX_GIVE_AMOUNT = 2304;

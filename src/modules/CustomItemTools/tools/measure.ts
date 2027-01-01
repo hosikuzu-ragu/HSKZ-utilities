@@ -12,8 +12,8 @@ import {
   DebugLine,
 } from "@minecraft/debug-utilities";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
-import { messageBuilder } from "../../../utils/logger.ts";
-import { vec3utils } from "../../../utils/Math/vec3utils.ts";
+import { messageBuilder } from "../../../shared/utils/Logger/index.ts";
+import { vec3utils } from "../../../shared/utils/Math/index.ts";
 import { TwoPointSelectionManager } from "./selectionHelper.ts";
 
 const MAX_HIGHLIGHT_BLOCKS = 256;

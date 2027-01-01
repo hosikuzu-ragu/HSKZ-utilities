@@ -1,7 +1,7 @@
 import { system, world } from "@minecraft/server";
 import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { messageBuilder } from "../../utils/logger.ts";
-import { getJST, getStandardFormattedTime } from "../../utils/time.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { getJST, getStandardFormattedTime } from "../../shared/utils/Time/index.ts";
 import { TimeSignalConfig } from "./config.ts";
 
 let lastNotifiedKey: string | undefined;

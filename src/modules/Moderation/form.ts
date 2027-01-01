@@ -11,7 +11,7 @@ import {
   showCustomForm,
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
-import { messageBuilder } from "../../utils/logger.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { DEFAULT_BAN_REASON, FORM_PAGE_SIZE, MAX_REASON_LENGTH } from "./config.ts";
 import { ModerationManager } from "./manager.ts";
 import type { BanEntry } from "./types.ts";

@@ -1,5 +1,5 @@
 import type { Player } from "@minecraft/server";
-import { Logger } from "../../utils/logger.ts";
+import { Logger } from "../../shared/utils/Logger/index.ts";
 import {
   clampAmplifier,
   DEFAULT_AMPLIFIER,

@@ -22,7 +22,7 @@ import {
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
 import { mainFormManager } from "../../core/MainForm/main.ts";
-import { messageBuilder } from "../../utils/logger.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { StructureListManager } from "./manager.ts";
 import type { StructureEntry, StructureSource } from "./types.ts";
 

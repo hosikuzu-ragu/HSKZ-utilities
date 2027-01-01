@@ -1,6 +1,6 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
 import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
-import { messageBuilder } from "../../utils/logger.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { CHAT_PAGE_SIZE, formatDimensionShort } from "./config.ts";
 import { waypointForm } from "./form.ts";
 import { WaypointManager } from "./manager.ts";

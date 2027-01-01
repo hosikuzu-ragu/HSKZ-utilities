@@ -1,9 +1,9 @@
 import type { Player, Vector2, Vector3 } from "@minecraft/server";
-import { isRecord } from "../../utils/common.ts";
+import { isRecord } from "../../shared/utils/Common/index.ts";
 import {
   CachedWorldJsonStore,
   PlayerDynamicProperty,
-} from "../../utils/DynamicPropertyBuilder/main.ts";
+} from "../../shared/utils/DynamicPropertyBuilder/index.ts";
 import {
   MAX_FAVORITES,
   MAX_RECENT,

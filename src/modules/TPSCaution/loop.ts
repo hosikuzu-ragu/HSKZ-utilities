@@ -1,7 +1,7 @@
 import { world } from "@minecraft/server";
 import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { getTPS } from "../../utils/getTPS.ts";
-import { messageBuilder } from "../../utils/logger.ts";
+import { getTPS } from "../../shared/utils/TPS/index.ts";
+import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { TPSCautionConfig } from "./config.ts";
 
 const TPS_CAUTION_THRESHOLD = TPSCautionConfig.TPS_CAUTION_THRESHOLD ?? 15;

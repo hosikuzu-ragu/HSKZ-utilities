@@ -19,7 +19,7 @@ import {
   indentLabel,
   showCustomForm,
 } from "../../../utils/FormUI/main.ts";
-import { messageBuilder } from "../../../utils/logger.ts";
+import { messageBuilder } from "../../../shared/utils/Logger/index.ts";
 
 type StateValue = boolean | number | string;
 
