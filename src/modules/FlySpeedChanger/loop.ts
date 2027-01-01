@@ -1,6 +1,6 @@
 import { ButtonState, InputButton, world } from "@minecraft/server";
-import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { vec3utils } from "../../shared/utils/Math/index.ts";
+import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { vec3utils } from "@hosikuzu/shared/utils/Math";
 import { getFlySpeed } from "./storage.ts";
 
 const loop = () => {

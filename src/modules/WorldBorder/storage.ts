@@ -1,4 +1,4 @@
-import { CachedWorldJsonStore } from "../../shared/utils/DynamicPropertyBuilder/index.ts";
+import { CachedWorldJsonStore } from "@hosikuzu/shared/utils/DynamicPropertyBuilder";
 import {
   DEFAULT_WORLD_BORDER_SETTINGS,
   MAX_HARD_MARGIN,

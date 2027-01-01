@@ -1,8 +1,8 @@
 import { world } from "@minecraft/server";
-import { CooldownManager } from "../../shared/core/CooldownManager/index.ts";
-import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { getTPS } from "../../shared/utils/TPS/index.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { CooldownManager } from "@hosikuzu/shared/core/CooldownManager";
+import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { getTPS } from "@hosikuzu/shared/utils/TPS";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { TPSCautionConfig } from "./config.ts";
 
 const TPS_CAUTION_THRESHOLD = TPSCautionConfig.TPS_CAUTION_THRESHOLD ?? 15;

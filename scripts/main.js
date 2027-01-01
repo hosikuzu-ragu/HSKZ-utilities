@@ -1,4 +1,4 @@
-// src/shared/core/CustomCommandManager/config.ts
+// node_modules/@hosikuzu/shared/src/core/CustomCommandManager/config.ts
 var CustomCommandConfig = {
   // pack 側が setCustomCommandNameSpace() で設定するまで空。
   // CustomCommandManager が startup 登録時に NAME_SPACE を解決し、
@@ -12,7 +12,7 @@ function setCustomCommandNameSpace(nameSpace) {
   CustomCommandConfig.NAME_SPACE = nameSpace;
 }
 
-// src/shared/core/CustomCommandManager/builder.ts
+// node_modules/@hosikuzu/shared/src/core/CustomCommandManager/builder.ts
 import { CustomCommandParamType, CustomCommandStatus } from "@minecraft/server";
 var CustomCommandBuilder = class {
   static success(message) {
@@ -200,7 +200,7 @@ name:${this.#name}, description:${this.#description}, permissionLevel:${this.#pe
   }
 };
 
-// src/shared/core/CustomCommandManager/manager.ts
+// node_modules/@hosikuzu/shared/src/core/CustomCommandManager/manager.ts
 import { CustomCommandStatus as CustomCommandStatus2, system } from "@minecraft/server";
 var registeredCommands = [];
 function toNamespaced(namespace, rawName) {
@@ -280,7 +280,7 @@ var globalConfig_default = {
   LOG_PREFIX: "\xA7eHKUTIL \xA78|\xA7r"
 };
 
-// src/shared/utils/Logger/logger.ts
+// node_modules/@hosikuzu/shared/src/utils/Logger/logger.ts
 var LOG_PREFIX = "HSKZ-LOGGER";
 var Logger = {
   info: (...args) => {
@@ -304,7 +304,7 @@ var messageBuilder = (content, sender = "SYSTEM") => {
 setCustomCommandNameSpace(globalConfig_default.NAME_SPACE);
 setLoggerLogPrefix(globalConfig_default.LOG_PREFIX);
 
-// src/shared/core/EventManager/EventRegistry.ts
+// node_modules/@hosikuzu/shared/src/core/EventManager/EventRegistry.ts
 var EventRegistry = class {
   constructor(signals) {
     this.signals = signals;
@@ -374,7 +374,7 @@ var EventRegistry = class {
   }
 };
 
-// src/shared/core/EventManager/factory.ts
+// node_modules/@hosikuzu/shared/src/core/EventManager/factory.ts
 function createEventManager(signals) {
   return {
     worldBeforeEvent: new EventRegistry(signals.worldBefore),
@@ -384,7 +384,7 @@ function createEventManager(signals) {
   };
 }
 
-// src/shared/core/EventManager/generated/beta/signals.ts
+// node_modules/@hosikuzu/shared/src/core/EventManager/generated/beta/signals.ts
 import { system as system2, world } from "@minecraft/server";
 var WorldBeforeEventSignals = {
   chatSend: world.beforeEvents.chatSend,
@@ -497,7 +497,7 @@ var EventSignals = {
   SystemAfterEventSignals
 };
 
-// src/shared/core/EventManager/beta.ts
+// node_modules/@hosikuzu/shared/src/core/EventManager/beta.ts
 var eventManager = createEventManager({
   worldBefore: EventSignals.WorldBeforeEventSignals,
   worldAfter: EventSignals.WorldAfterEventSignals,
@@ -505,7 +505,7 @@ var eventManager = createEventManager({
   systemAfter: EventSignals.SystemAfterEventSignals
 });
 
-// src/shared/core/Scheduler/main.ts
+// node_modules/@hosikuzu/shared/src/core/Scheduler/main.ts
 import { system as system3 } from "@minecraft/server";
 var nextId = 0;
 var TaskScheduler = class _TaskScheduler {
@@ -563,7 +563,7 @@ system3.runInterval(() => {
 // src/modules/SystemNotice/events.ts
 import { world as world2 } from "@minecraft/server";
 
-// src/shared/utils/Time/time.ts
+// node_modules/@hosikuzu/shared/src/utils/Time/time.ts
 var getJST = (date = /* @__PURE__ */ new Date()) => new Date(date.getTime() + 9 * 60 * 60 * 1e3);
 var formatDate = (formatStr, date = /* @__PURE__ */ new Date()) => {
   const jst = getJST(date);
@@ -630,7 +630,7 @@ eventManager.systemBeforeEvent.on("shutdown", () => {
 // src/modules/SystemUtils/commands.ts
 import { CommandPermissionLevel, Player, system as system5 } from "@minecraft/server";
 
-// src/shared/utils/TPS/getTPS.ts
+// node_modules/@hosikuzu/shared/src/utils/TPS/getTPS.ts
 import { system as system4 } from "@minecraft/server";
 var MAX_SAMPLES = 20;
 var PAUSE_GAP_MS = 1500;
@@ -704,7 +704,7 @@ CustomCommandManager.registerAll(currentTickCommand, tpsCommand, nowCommand);
 // src/modules/TPSCaution/loop.ts
 import { world as world4 } from "@minecraft/server";
 
-// src/shared/core/PlayerStore/main.ts
+// node_modules/@hosikuzu/shared/src/core/PlayerStore/main.ts
 import { world as world3 } from "@minecraft/server";
 var activeStores = /* @__PURE__ */ new Set();
 world3.beforeEvents.playerLeave.subscribe((ev) => {
@@ -807,7 +807,7 @@ function createPlayerStore(options = {}) {
   return new PlayerStore(options);
 }
 
-// src/shared/core/CooldownManager/main.ts
+// node_modules/@hosikuzu/shared/src/core/CooldownManager/main.ts
 var CooldownManager = class {
   #expiresAt = /* @__PURE__ */ new Map();
   isReady(key = "default", now = Date.now()) {
@@ -4891,10 +4891,10 @@ new CustomItemBuilder("mainMenu", () => new ItemStack2(MinecraftItemTypes.Book))
   });
 }).register();
 
-// src/shared/utils/DynamicPropertyBuilder/index.ts
+// node_modules/@hosikuzu/shared/src/utils/DynamicPropertyBuilder/index.ts
 import { Entity, Player as Player6, World as World2 } from "@minecraft/server";
 
-// src/shared/utils/DynamicPropertyBuilder/DynamicPropertyBuilder.ts
+// node_modules/@hosikuzu/shared/src/utils/DynamicPropertyBuilder/DynamicPropertyBuilder.ts
 var DynamicPropertyBuilder = class {
   targetType;
   identifier;
@@ -5014,7 +5014,7 @@ var ChunkedJsonDynamicProperty = class {
   }
 };
 
-// src/shared/utils/DynamicPropertyBuilder/cachedStore.ts
+// node_modules/@hosikuzu/shared/src/utils/DynamicPropertyBuilder/cachedStore.ts
 import { Player as Player5, World, world as world5 } from "@minecraft/server";
 var worldCacheInvalidators = /* @__PURE__ */ new Set();
 var playerCacheInvalidators = /* @__PURE__ */ new Set();
@@ -5161,7 +5161,7 @@ var CachedPlayerJsonStore = class {
   }
 };
 
-// src/shared/utils/DynamicPropertyBuilder/index.ts
+// node_modules/@hosikuzu/shared/src/utils/DynamicPropertyBuilder/index.ts
 var PlayerDynamicProperty = class extends DynamicPropertyBuilder {
   constructor(identifier, valueType) {
     super(Player6, identifier, valueType);
@@ -5327,7 +5327,7 @@ registerPlayerFormCommand({
 // src/modules/Restriction/events.ts
 import { world as world6 } from "@minecraft/server";
 
-// src/shared/utils/Common/common.ts
+// node_modules/@hosikuzu/shared/src/utils/Common/common.ts
 import { CommandPermissionLevel as CommandPermissionLevel6 } from "@minecraft/server";
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -5643,7 +5643,7 @@ CustomCommandManager.register(flySpeedCommand);
 // src/modules/FlySpeedChanger/loop.ts
 import { ButtonState, InputButton, world as world8 } from "@minecraft/server";
 
-// src/shared/utils/Math/_Utils.ts
+// node_modules/@hosikuzu/shared/src/utils/Math/_Utils.ts
 var _Utils = class {
   static radToDeg(rad) {
     return rad * 180 / Math.PI;
@@ -5664,7 +5664,7 @@ var _Utils = class {
 };
 var _Math_Utils = _Utils;
 
-// src/shared/utils/Math/vec2utils.ts
+// node_modules/@hosikuzu/shared/src/utils/Math/vec2utils.ts
 var warnPrefix = "HKlibs.Math.Vector2.";
 var _Vector2 = class {
   static NEGATIVE_ONE = Object.freeze({ x: -1, y: -1 });
@@ -5779,7 +5779,7 @@ var _Vector2 = class {
 };
 var vec2utils = _Vector2;
 
-// src/shared/utils/Math/vec3utils.ts
+// node_modules/@hosikuzu/shared/src/utils/Math/vec3utils.ts
 var warnPrefix2 = "HKlibs.Math.Vector3.";
 var _Vector3 = class {
   static NEGATIVE_ONE = Object.freeze({ x: -1, y: -1, z: -1 });
@@ -5934,7 +5934,7 @@ var _Vector3 = class {
 };
 var vec3utils = _Vector3;
 
-// src/shared/utils/Math/vecXZutils.ts
+// node_modules/@hosikuzu/shared/src/utils/Math/vecXZutils.ts
 var warnPrefix3 = "HKlibs.Math.VectorXZ.";
 var _VectorXZ = class {
   static NEGATIVE_ONE = Object.freeze({ x: -1, z: -1 });
@@ -6049,7 +6049,7 @@ var _VectorXZ = class {
 };
 var vecXZutils = _VectorXZ;
 
-// src/shared/utils/Math/index.ts
+// node_modules/@hosikuzu/shared/src/utils/Math/index.ts
 var HKlibs = Object.freeze({
   Math: Object.freeze({
     Utils: _Math_Utils,
@@ -10345,7 +10345,7 @@ CustomCommandManager.register(infoBarCommand);
 // src/modules/InfoBar/loop.ts
 import { EntityComponentTypes as EntityComponentTypes4, EquipmentSlot as EquipmentSlot3, system as system27 } from "@minecraft/server";
 
-// src/shared/core/ActionBarManager/main.ts
+// node_modules/@hosikuzu/shared/src/core/ActionBarManager/main.ts
 import { EntityComponentTypes as EntityComponentTypes3, EquipmentSlot as EquipmentSlot2, system as system26, world as world15 } from "@minecraft/server";
 var defaultSink = (player, text) => {
   try {

@@ -2,7 +2,7 @@ import { CommandPermissionLevel, Player, system } from "@minecraft/server";
 import {
   CustomCommandBuilder,
   CustomCommandManager,
-} from "../../shared/core/CustomCommandManager/index.ts";
+} from "@hosikuzu/shared/core/CustomCommandManager";
 import { showTestCustomForm } from "./ddui/customForm.ts";
 import { showTestMessageBox } from "./ddui/messageBox.ts";
 import { showTestActionFormData } from "./oldui/actionFormData.ts";

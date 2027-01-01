@@ -1,8 +1,8 @@
 import { DebugBox, debugDrawer } from "@minecraft/debug-utilities";
 import type { DebugShape } from "@minecraft/debug-utilities";
 import type { Player, Vector3 } from "@minecraft/server";
-import { createPlayerStore } from "../../../shared/core/PlayerStore/index.ts";
-import { vec3utils } from "../../../shared/utils/Math/index.ts";
+import { createPlayerStore } from "@hosikuzu/shared/core/PlayerStore";
+import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
 export interface SelectionBounds {
   min: Vector3;

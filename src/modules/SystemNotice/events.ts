@@ -1,7 +1,7 @@
 import { world } from "@minecraft/server";
-import { eventManager } from "../../shared/core/EventManager/beta.ts";
-import { Logger, messageBuilder } from "../../shared/utils/Logger/index.ts";
-import { getStandardFormattedDate } from "../../shared/utils/Time/index.ts";
+import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { Logger, messageBuilder } from "@hosikuzu/shared/utils/Logger";
+import { getStandardFormattedDate } from "@hosikuzu/shared/utils/Time";
 
 Logger.info("loaded");
 

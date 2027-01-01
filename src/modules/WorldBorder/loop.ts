@@ -5,9 +5,9 @@ import {
   system,
   world,
 } from "@minecraft/server";
-import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { isAdmin } from "../../shared/utils/Common/index.ts";
-import { Logger } from "../../shared/utils/Logger/index.ts";
+import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { isAdmin } from "@hosikuzu/shared/utils/Common";
+import { Logger } from "@hosikuzu/shared/utils/Logger";
 import { WORLD_BORDER_CHECK_INTERVAL_TICKS } from "./config.ts";
 import { WorldBorderStorage } from "./storage.ts";
 

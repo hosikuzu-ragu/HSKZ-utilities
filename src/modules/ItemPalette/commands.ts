@@ -2,7 +2,7 @@ import { CommandPermissionLevel, Player, system } from "@minecraft/server";
 import {
   CustomCommandBuilder,
   CustomCommandManager,
-} from "../../shared/core/CustomCommandManager/index.ts";
+} from "@hosikuzu/shared/core/CustomCommandManager";
 import { openPaletteBrowser } from "./container.ts";
 import { itemPaletteForm } from "./form.ts";
 

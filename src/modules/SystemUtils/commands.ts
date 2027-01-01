@@ -2,10 +2,10 @@ import { CommandPermissionLevel, Player, system } from "@minecraft/server";
 import {
   CustomCommandBuilder,
   CustomCommandManager,
-} from "../../shared/core/CustomCommandManager/index.ts";
-import { getTPS } from "../../shared/utils/TPS/index.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
-import { getStandardFormattedDate } from "../../shared/utils/Time/index.ts";
+} from "@hosikuzu/shared/core/CustomCommandManager";
+import { getTPS } from "@hosikuzu/shared/utils/TPS";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
+import { getStandardFormattedDate } from "@hosikuzu/shared/utils/Time";
 
 const currentTickCommand = new CustomCommandBuilder()
   .setName("currenttick")

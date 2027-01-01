@@ -1,6 +1,6 @@
 import type { Player } from "@minecraft/server";
-import { isRecord } from "../../shared/utils/Common/index.ts";
-import { CachedPlayerJsonStore } from "../../shared/utils/DynamicPropertyBuilder/index.ts";
+import { isRecord } from "@hosikuzu/shared/utils/Common";
+import { CachedPlayerJsonStore } from "@hosikuzu/shared/utils/DynamicPropertyBuilder";
 import {
   clampAmplifier,
   DEFAULT_AMPLIFIER,

@@ -5,7 +5,7 @@ import {
 } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
-import { vec3utils } from "../../../shared/utils/Math/index.ts";
+import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
 const MAX_DISTANCE = 200;
 

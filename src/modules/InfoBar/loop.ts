@@ -1,8 +1,8 @@
 import { EntityComponentTypes, EquipmentSlot, system } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
-import { ActionBarManager } from "../../shared/core/ActionBarManager/index.ts";
-import { getTPS } from "../../shared/utils/TPS/index.ts";
-import { getStandardFormattedTime } from "../../shared/utils/Time/index.ts";
+import { ActionBarManager } from "@hosikuzu/shared/core/ActionBarManager";
+import { getTPS } from "@hosikuzu/shared/utils/TPS";
+import { getStandardFormattedTime } from "@hosikuzu/shared/utils/Time";
 import {
   CONFLICTING_ACTIONBAR_ITEMS,
   INFOBAR_UPDATE_INTERVAL_TICKS,

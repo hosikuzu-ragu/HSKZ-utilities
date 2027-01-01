@@ -1,6 +1,6 @@
 import { GameMode, InputPermissionCategory, Player, system } from "@minecraft/server";
-import { createPlayerStore } from "../../shared/core/PlayerStore/index.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { createPlayerStore } from "@hosikuzu/shared/core/PlayerStore";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 
 export interface SpectatingState {
   target: Player;

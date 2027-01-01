@@ -1,4 +1,4 @@
-import { eventManager } from "../../shared/core/EventManager/beta.ts";
+import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
 import { SpectatingManager } from "./manager.ts";
 
 eventManager.worldBeforeEvent.on("playerLeave", (ev) => {

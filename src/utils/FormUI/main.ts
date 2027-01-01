@@ -4,7 +4,7 @@ import {
   CustomForm,
   DataDrivenScreenClosedReason,
 } from "@minecraft/server-ui";
-import { Logger } from "../../shared/utils/Logger/index.ts";
+import { Logger } from "@hosikuzu/shared/utils/Logger";
 import type { ConfirmDialogOptions, PaginatedResult } from "./types.ts";
 
 /** OreUI の label 先頭が潰れないようノーブレークスペースでインデントする */

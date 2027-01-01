@@ -2,7 +2,7 @@ import { CommandPermissionLevel, ItemStack, Player, system } from "@minecraft/se
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { CustomForm } from "@minecraft/server-ui";
 import { registerPlayerFormCommand } from "../../utils/commandHelpers.ts";
-import { Logger } from "../../shared/utils/Logger/index.ts";
+import { Logger } from "@hosikuzu/shared/utils/Logger";
 import { CustomItemBuilder } from "../CustomItemManager/main.ts";
 import { indentLabel, showCustomForm, waitNextFormTick } from "../../utils/FormUI/main.ts";
 import type { MainFormCategory, MainFormFormData } from "./types.ts";

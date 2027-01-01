@@ -1,7 +1,7 @@
 import { system, world } from "@minecraft/server";
-import { ActionBarManager } from "../../shared/core/ActionBarManager/index.ts";
-import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { ActionBarManager } from "@hosikuzu/shared/core/ActionBarManager";
+import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { TimerManager } from "./manager.ts";
 
 const TIMER_UPDATE_INTERVAL_TICKS = 4;

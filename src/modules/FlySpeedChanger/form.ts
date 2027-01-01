@@ -7,7 +7,7 @@ import {
   showCustomForm,
 } from "../../utils/FormUI/main.ts";
 import { mainFormManager } from "../../core/MainForm/main.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { getFlySpeed, setFlySpeed } from "./storage.ts";
 
 export const flySpeedForm = async (player: Player): Promise<void> => {

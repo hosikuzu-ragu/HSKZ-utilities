@@ -2,7 +2,7 @@ import { CommandPermissionLevel, Player, system } from "@minecraft/server";
 import {
   CustomCommandBuilder,
   CustomCommandManager,
-} from "../../shared/core/CustomCommandManager/index.ts";
+} from "@hosikuzu/shared/core/CustomCommandManager";
 import { registerPlayerFormCommand } from "../../utils/commandHelpers.ts";
 import { spectatingForm } from "./form.ts";
 import { SpectatingManager } from "./manager.ts";

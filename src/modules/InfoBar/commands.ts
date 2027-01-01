@@ -2,8 +2,8 @@ import { CommandPermissionLevel, Player, system } from "@minecraft/server";
 import {
   CustomCommandBuilder,
   CustomCommandManager,
-} from "../../shared/core/CustomCommandManager/index.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+} from "@hosikuzu/shared/core/CustomCommandManager";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { infoBarForm } from "./form.ts";
 import { InfoBarStorage } from "./storage.ts";
 

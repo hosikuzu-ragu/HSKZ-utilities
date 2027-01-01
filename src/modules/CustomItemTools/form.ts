@@ -10,7 +10,7 @@ import {
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
 import { mainFormManager } from "../../core/MainForm/main.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 
 const PAGE_SIZE = 10;
 

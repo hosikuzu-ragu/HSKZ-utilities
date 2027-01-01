@@ -6,7 +6,7 @@ import { mainFormManager } from "../../core/MainForm/main.ts";
 import {
   invalidatePlayerDpCaches,
   invalidateWorldDpCaches,
-} from "../../shared/utils/DynamicPropertyBuilder/index.ts";
+} from "@hosikuzu/shared/utils/DynamicPropertyBuilder";
 import {
   addPaginationRow,
   confirmDialog,
@@ -15,8 +15,8 @@ import {
   showCustomForm,
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
-import { getTPS } from "../../shared/utils/TPS/index.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { getTPS } from "@hosikuzu/shared/utils/TPS";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 
 const DP_LIST_PREVIEW_LIMIT = 40;
 const DP_MANAGER_PAGE_SIZE = 10;

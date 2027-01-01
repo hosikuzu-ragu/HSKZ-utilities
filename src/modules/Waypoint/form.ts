@@ -2,7 +2,7 @@ import { CommandPermissionLevel } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import { mainFormManager } from "../../core/MainForm/main.ts";
 import { waitNextFormTick } from "../../utils/FormUI/main.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { formatDimensionShort } from "./config.ts";
 import {
   confirmDeleteNode,

@@ -31,10 +31,11 @@ npm run build   # 一回だけバンドル
   - `@minecraft/server-ui`: `2.4.0-beta.1.26.66-stable`
   - `@minecraft/debug-utilities` / `diagnostics` / `server-gametest`:
     `1.0.0-beta.1.26.66-stable`
-- 共通部品（EventManager / Scheduler / CustomCommandManager / Logger）は
-  通常 `@hosikuzu/shared`（git 依存、タグ固定）から import するが、
-  **現在はコア更新のため一時的に `src/shared/` へ取り込み、相対 import で
-  使っている**。この期間の作業ルールは `AGENTS.md` を参照。
+- 共通部品はパック内に持たず、`@hosikuzu/shared`（git 依存、タグ固定）
+  から import する。core は EventManager（beta エントリ）/ Scheduler /
+  CustomCommandManager / PlayerStore / CooldownManager / ActionBarManager、
+  utils は Logger / Time / Common / Math / DynamicPropertyBuilder / TPS
+  （TPS は副作用があるためサブパス専用）。作業ルールは `AGENTS.md` を参照。
   （名前空間は globalConfig の `NAME_SPACE`（"hkutilv2"）を単一の
   出どころとし、`src/main.ts` の先頭で import される `src/setup.ts` が
   `setCustomCommandNameSpace` で渡す）

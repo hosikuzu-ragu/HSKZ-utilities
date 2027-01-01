@@ -11,8 +11,8 @@ import type { Vector3 } from "@minecraft/server";
 import {
   CustomCommandBuilder,
   CustomCommandManager,
-} from "../../shared/core/CustomCommandManager/index.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+} from "@hosikuzu/shared/core/CustomCommandManager";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 
 const MIN_GIVE_AMOUNT = 1;
 const MAX_GIVE_AMOUNT = 2304;

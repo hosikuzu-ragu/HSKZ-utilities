@@ -1,7 +1,7 @@
 import { world } from "@minecraft/server";
 import type { Player, StructurePlaceOptions, Vector3 } from "@minecraft/server";
-import type { ActionResult } from "../../shared/utils/Common/index.ts";
-import { Logger } from "../../shared/utils/Logger/index.ts";
+import type { ActionResult } from "@hosikuzu/shared/utils/Common";
+import { Logger } from "@hosikuzu/shared/utils/Logger";
 import type { StructureDetail, StructureEntry, StructureSource } from "./types.ts";
 
 function getIdsSafe(getter: () => string[], label: string): string[] {

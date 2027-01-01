@@ -1,6 +1,6 @@
 // src/main.ts を scripts/main.js へバンドルする。
 // ゲーム提供モジュール（@minecraft/server 等）だけ external にし、
-// src/shared（コア更新期間の一時取り込み）と @minecraft/vanilla-data はバンドルへ含める。
+// @hosikuzu/shared と @minecraft/vanilla-data はバンドルへ含める。
 import * as esbuild from "esbuild";
 
 const watch = process.argv.includes("--watch");

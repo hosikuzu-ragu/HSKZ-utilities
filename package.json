@@ -1,4 +1,7 @@
 {
+    "dependencies": {
+        "@hosikuzu/shared": "github:hosikuzu-ragu/minecraft-beta-script-shared#v2.13.0-beta.1.26.70-2"
+    },
     "devDependencies": {
         "@minecraft/debug-utilities": "1.0.0-beta.1.26.70-stable",
         "@minecraft/diagnostics": "1.0.0-beta.1.26.70-stable",

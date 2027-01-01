@@ -13,7 +13,7 @@ import {
   showCustomForm,
   waitNextFormTick,
 } from "../../utils/FormUI/main.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { TimerManager } from "./manager.ts";
 
 type TimerAction =

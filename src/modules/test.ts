@@ -1,4 +1,4 @@
 import { ButtonState, world } from "@minecraft/server";
-import { eventManager } from "../shared/core/EventManager/beta.ts";
-import { TaskScheduler } from "../shared/core/Scheduler/index.ts";
-import { vec3utils } from "../shared/utils/Math/index.ts";
+import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { vec3utils } from "@hosikuzu/shared/utils/Math";

@@ -1,7 +1,7 @@
 import { world } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
-import { isAdmin } from "../../shared/utils/Common/index.ts";
-import { Logger } from "../../shared/utils/Logger/index.ts";
+import { isAdmin } from "@hosikuzu/shared/utils/Common";
+import { Logger } from "@hosikuzu/shared/utils/Logger";
 import { MAX_FAVORITES, MAX_RECENT, roundCoord, roundRot } from "./config.ts";
 import { WaypointStorage } from "./storage.ts";
 import { canAccessInStore } from "./treeHelpers.ts";

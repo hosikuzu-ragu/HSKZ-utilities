@@ -15,8 +15,8 @@ import type {
 import {
   CustomCommandBuilder,
   CustomCommandManager,
-} from "../../shared/core/CustomCommandManager/index.ts";
-import { eventManager } from "../../shared/core/EventManager/beta.ts";
+} from "@hosikuzu/shared/core/CustomCommandManager";
+import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
 import type { CustomItemPermissionLevel } from "./types.ts";
 
 interface EventDefinition<TEvent> {

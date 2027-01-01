@@ -13,10 +13,10 @@ import {
 } from "@minecraft/server";
 import type { Dimension, Vector3 } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
-import { createPlayerStore } from "../../../shared/core/PlayerStore/index.ts";
+import { createPlayerStore } from "@hosikuzu/shared/core/PlayerStore";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
-import { messageBuilder } from "../../../shared/utils/Logger/index.ts";
-import { vec3utils } from "../../../shared/utils/Math/index.ts";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
+import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
 type MarkerMode = "box" | "line" | "both";
 

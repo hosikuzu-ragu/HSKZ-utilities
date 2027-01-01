@@ -1,7 +1,7 @@
 import { ItemStack, system } from "@minecraft/server";
 import { MinecraftBlockTypes, MinecraftItemTypes } from "@minecraft/vanilla-data";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
-import { vec3utils } from "../../../shared/utils/Math/index.ts";
+import { vec3utils } from "@hosikuzu/shared/utils/Math";
 
 const ironDoorUnlocker = new CustomItemBuilder(
   "ironDoorUnlocker",

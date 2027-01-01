@@ -14,7 +14,7 @@ import {
   parseFiniteNumber,
   showCustomForm,
 } from "../../utils/FormUI/main.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import {
   MAX_HARD_MARGIN,
   MAX_RADIUS,

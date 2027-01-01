@@ -1,8 +1,8 @@
 import { GameMode, system, world } from "@minecraft/server";
-import { PlayerCooldown } from "../../shared/core/CooldownManager/index.ts";
-import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
-import { isAdmin } from "../../shared/utils/Common/index.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { PlayerCooldown } from "@hosikuzu/shared/core/CooldownManager";
+import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { isAdmin } from "@hosikuzu/shared/utils/Common";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import {
   INVISIBILITY_NOTIFY_COOLDOWN_MS,
   RESTRICTION_LOOP_INTERVAL_TICKS,

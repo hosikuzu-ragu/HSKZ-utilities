@@ -1,5 +1,5 @@
-import { eventManager } from "../../shared/core/EventManager/beta.ts";
-import { isAdmin } from "../../shared/utils/Common/index.ts";
+import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { isAdmin } from "@hosikuzu/shared/utils/Common";
 import { ModerationManager } from "./manager.ts";
 
 eventManager.worldAfterEvent.on("playerSpawn", (ev) => {

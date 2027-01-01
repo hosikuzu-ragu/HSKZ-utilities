@@ -4,7 +4,7 @@ import {
   ItemLockMode,
   ItemStack,
 } from "@minecraft/server";
-import { isRecord } from "../../shared/utils/Common/index.ts";
+import { isRecord } from "@hosikuzu/shared/utils/Common";
 import type {
   SerializedEnchantment,
   SerializedItem,

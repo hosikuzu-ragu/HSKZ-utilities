@@ -1,7 +1,7 @@
 import { world } from "@minecraft/server";
-import { eventManager } from "../../shared/core/EventManager/beta.ts";
-import { isAdmin } from "../../shared/utils/Common/index.ts";
-import { messageBuilder } from "../../shared/utils/Logger/index.ts";
+import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { isAdmin } from "@hosikuzu/shared/utils/Common";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 import { HAZARD_BLOCK_IDS, HAZARD_ITEM_IDS } from "./config.ts";
 import { RestrictionStorage } from "./storage.ts";
 

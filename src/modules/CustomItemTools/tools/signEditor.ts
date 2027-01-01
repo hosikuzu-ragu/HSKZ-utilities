@@ -15,12 +15,12 @@ import {
 } from "@minecraft/server-ui";
 import type { DropdownItemData } from "@minecraft/server-ui";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
-import { isAdmin } from "../../../shared/utils/Common/index.ts";
+import { isAdmin } from "@hosikuzu/shared/utils/Common";
 import {
   addTwoButtonRow,
   showCustomForm,
 } from "../../../utils/FormUI/main.ts";
-import { messageBuilder } from "../../../shared/utils/Logger/index.ts";
+import { messageBuilder } from "@hosikuzu/shared/utils/Logger";
 
 const DYE_COLOR_KEYS = Object.keys(DyeColor) as Array<keyof typeof DyeColor>;
 const DYE_COLOR_VALUES: ReadonlyArray<string> = ["none", ...DYE_COLOR_KEYS];
