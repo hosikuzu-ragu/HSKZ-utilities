@@ -27,10 +27,10 @@ npm run build   # 一回だけバンドル
 - manifest.json の script モジュールの entry は `scripts/main.js` を指す。
 - `@minecraft/*` の devDependencies は beta を **exact に固定** する
   （`^` を付けると preview 系の別版に飛ぶ）:
-  - `@minecraft/server`: `2.12.0-beta.1.26.66-stable`
-  - `@minecraft/server-ui`: `2.4.0-beta.1.26.66-stable`
+  - `@minecraft/server`: `2.13.0-beta.1.26.70-stable`
+  - `@minecraft/server-ui`: `2.5.0-beta.1.26.70-stable`
   - `@minecraft/debug-utilities` / `diagnostics` / `server-gametest`:
-    `1.0.0-beta.1.26.66-stable`
+    `1.0.0-beta.1.26.70-stable`
 - 共通部品はパック内に持たず、`@hosikuzu/shared`（git 依存、タグ固定）
   から import する。core は EventManager（beta エントリ）/ Scheduler /
   CustomCommandManager / PlayerStore / CooldownManager / ActionBarManager、
@@ -40,5 +40,9 @@ npm run build   # 一回だけバンドル
   出どころとし、`src/main.ts` の先頭で import される `src/setup.ts` が
   `setCustomCommandNameSpace` で渡す）
 - パック内に残る core / utils: CustomItemManager（core）、
-  MainForm（core、WIP）、DynamicPropertyBuilder（utils 分類）。
+  MainForm（core、WIP）、FormUI（utils）、commandHelpers.ts（utils）。
 - 移行時の判断や注意点は `MIGRATION-NOTES.md` を参照。
+
+## ドキュメント
+- 各モジュールの仕様・コマンド・権限・DynamicProperty・ファイル構成は
+  [`docs/README.md`](./docs/README.md) を参照してください。
