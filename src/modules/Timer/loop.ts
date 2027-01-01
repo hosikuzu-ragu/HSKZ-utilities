@@ -1,4 +1,5 @@
 import { system, world } from "@minecraft/server";
+import { ActionBarManager } from "../../shared/core/ActionBarManager/index.ts";
 import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
 import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 import { TimerManager } from "./manager.ts";
@@ -10,35 +11,20 @@ const updateTimer = (): void => {
   if (system.currentTick % TIMER_UPDATE_INTERVAL_TICKS !== 0) return;
 
   const result = TimerManager.tick();
-  if (!result) return;
+  if (!result || !result.finished) return;
 
-  if (result.finished) {
-    world.sendMessage(
-      messageBuilder(`Timer "${result.label}" finished.`, "Timer"),
-    );
-    for (const player of world.getPlayers()) {
-      if (!player.isValid) continue;
-      try {
-        player.onScreenDisplay.setTitle("§eTimer Finished", {
-          subtitle: result.label,
-          fadeInDuration: 5,
-          stayDuration: 40,
-          fadeOutDuration: 10,
-        });
-      } catch {
-        // 表示失敗時は無視
-      }
-    }
-    return;
-  }
-
-  if (!result.showActionBar) return;
-
-  const text = `§e${result.label}§r §f${result.displayText}`;
+  world.sendMessage(
+    messageBuilder(`Timer "${result.label}" finished.`, "Timer"),
+  );
   for (const player of world.getPlayers()) {
     if (!player.isValid) continue;
     try {
-      player.onScreenDisplay.setActionBar(text);
+      player.onScreenDisplay.setTitle("§eTimer Finished", {
+        subtitle: result.label,
+        fadeInDuration: 5,
+        stayDuration: 40,
+        fadeOutDuration: 10,
+      });
     } catch {
       // 表示失敗時は無視
     }
@@ -46,3 +32,13 @@ const updateTimer = (): void => {
 };
 
 TaskScheduler.register(updateTimer);
+
+ActionBarManager.registerProvider({
+  id: "timer",
+  priority: 50,
+  getText: () => {
+    const snap = TimerManager.getSnapshot();
+    if (!snap.running || !snap.showActionBar) return undefined;
+    return `§e${snap.label}§r §f${snap.displayText}`;
+  },
+});

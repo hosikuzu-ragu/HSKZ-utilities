@@ -1,4 +1,5 @@
 import { GameMode, InputPermissionCategory, Player, system } from "@minecraft/server";
+import { createPlayerStore } from "../../shared/core/PlayerStore/index.ts";
 import { messageBuilder } from "../../shared/utils/Logger/index.ts";
 
 export interface SpectatingState {
@@ -7,16 +8,42 @@ export interface SpectatingState {
   previousGameMode: GameMode;
 }
 
-const spectatingMap = new WeakMap<Player, SpectatingState>();
-const activeSpectators = new Set<Player>();
+function restorePlayerOnLeave(player: Player, state: SpectatingState): void {
+  try {
+    player.inputPermissions.setPermissionCategory(
+      InputPermissionCategory.Movement,
+      true,
+    );
+    player.setGameMode(state.previousGameMode);
+  } catch {
+    // 退出処理中に無効化された場合は無視
+  }
+  system.run(() => {
+    if (!player.isValid) return;
+    try {
+      player.camera.clear();
+      player.inputPermissions.setPermissionCategory(
+        InputPermissionCategory.Movement,
+        true,
+      );
+      player.setGameMode(state.previousGameMode);
+    } catch {
+      // 既に退出済み
+    }
+  });
+}
+
+const spectatingStore = createPlayerStore<SpectatingState>({
+  onLeave: restorePlayerOnLeave,
+});
 
 export const SpectatingManager = {
   hasActiveSpectators(): boolean {
-    return activeSpectators.size > 0;
+    return spectatingStore.size > 0;
   },
 
   getActiveSpectators(): Player[] {
-    return [...activeSpectators];
+    return spectatingStore.players();
   },
 
   setSpectatingState(
@@ -28,15 +55,14 @@ export const SpectatingManager = {
 
     if (target) {
       if (!target.isValid) return;
-      const prevState = spectatingMap.get(player);
-      spectatingMap.set(player, {
+      const prevState = spectatingStore.get(player);
+      spectatingStore.set(player, {
         target,
         zoom: options.zoom ?? (prevState ? prevState.zoom : 5.0),
         previousGameMode:
           options.previousGameMode ??
           (prevState ? prevState.previousGameMode : player.getGameMode()),
       });
-      activeSpectators.add(player);
       player.setGameMode(GameMode.Spectator);
       player.inputPermissions.setPermissionCategory(
         InputPermissionCategory.Movement,
@@ -46,9 +72,8 @@ export const SpectatingManager = {
         messageBuilder(`Locked camera onto ${target.name}.`, "Spectating"),
       );
     } else {
-      const state = spectatingMap.get(player);
-      spectatingMap.delete(player);
-      activeSpectators.delete(player);
+      const state = spectatingStore.get(player);
+      spectatingStore.delete(player);
       system.run(() => {
         if (!player.isValid) return;
         player.camera.clear();
@@ -64,35 +89,10 @@ export const SpectatingManager = {
   },
 
   clearOnLeave(player: Player): void {
-    const state = spectatingMap.get(player);
-    activeSpectators.delete(player);
-    if (!state) return;
-    spectatingMap.delete(player);
-    try {
-      player.inputPermissions.setPermissionCategory(
-        InputPermissionCategory.Movement,
-        true,
-      );
-      player.setGameMode(state.previousGameMode);
-    } catch {
-      // 退出処理中に無効化された場合は無視
-    }
-    system.run(() => {
-      if (!player.isValid) return;
-      try {
-        player.camera.clear();
-        player.inputPermissions.setPermissionCategory(
-          InputPermissionCategory.Movement,
-          true,
-        );
-        player.setGameMode(state.previousGameMode);
-      } catch {
-        // 既に退出済み
-      }
-    });
+    spectatingStore.handleLeave(player);
   },
 
   getSpectatingState(player: Player): SpectatingState | undefined {
-    return spectatingMap.get(player);
+    return spectatingStore.get(player);
   },
 };

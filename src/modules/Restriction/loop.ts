@@ -1,9 +1,5 @@
-import {
-  GameMode,
-  Player,
-  system,
-  world,
-} from "@minecraft/server";
+import { GameMode, system, world } from "@minecraft/server";
+import { PlayerCooldown } from "../../shared/core/CooldownManager/index.ts";
 import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
 import { isAdmin } from "../../shared/utils/Common/index.ts";
 import { messageBuilder } from "../../shared/utils/Logger/index.ts";
@@ -14,7 +10,7 @@ import {
 } from "./config.ts";
 import { RestrictionStorage } from "./storage.ts";
 
-const lastInvisNotifyAt = new WeakMap<Player, number>();
+const invisNotifyCooldown = new PlayerCooldown();
 
 const updatePlayerRestrictions = (): void => {
   if (system.currentTick % RESTRICTION_LOOP_INTERVAL_TICKS !== 0) return;
@@ -30,14 +26,18 @@ const updatePlayerRestrictions = (): void => {
 
     if (settings.invisibilityMode === "block") {
       try {
-        if (player.removeEffect("invisibility")) {
-          const last = lastInvisNotifyAt.get(player) ?? 0;
-          if (now - last >= INVISIBILITY_NOTIFY_COOLDOWN_MS) {
-            lastInvisNotifyAt.set(player, now);
-            player.sendMessage(
-              messageBuilder("Invisibility is disabled.", "Restriction"),
-            );
-          }
+        if (
+          player.removeEffect("invisibility") &&
+          invisNotifyCooldown.consume(
+            player,
+            INVISIBILITY_NOTIFY_COOLDOWN_MS,
+            "invisibility",
+            now,
+          )
+        ) {
+          player.sendMessage(
+            messageBuilder("Invisibility is disabled.", "Restriction"),
+          );
         }
       } catch {
         // エフェクト解除失敗時は無視

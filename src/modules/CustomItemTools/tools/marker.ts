@@ -13,7 +13,7 @@ import {
 } from "@minecraft/server";
 import type { Dimension, Vector3 } from "@minecraft/server";
 import { MinecraftItemTypes } from "@minecraft/vanilla-data";
-import { eventManager } from "../../../shared/core/EventManager/beta.ts";
+import { createPlayerStore } from "../../../shared/core/PlayerStore/index.ts";
 import { CustomItemBuilder } from "../../../core/CustomItemManager/main.ts";
 import { messageBuilder } from "../../../shared/utils/Logger/index.ts";
 import { vec3utils } from "../../../shared/utils/Math/index.ts";
@@ -50,23 +50,7 @@ class MarkerData {
   }
 }
 
-const cache = new WeakMap<Player, MarkerData>();
-const activePlayers = new Set<Player>();
-
-const getData = (player: Player): MarkerData => {
-  let data = cache.get(player);
-  if (!data) {
-    data = new MarkerData();
-    cache.set(player, data);
-  }
-  activePlayers.add(player);
-  return data;
-};
-
-const clearPlayerShapes = (player: Player): void => {
-  const data = cache.get(player);
-  activePlayers.delete(player);
-  if (!data) return;
+function clearDataShapes(data: MarkerData): void {
   for (const shape of data.boxes) {
     safeRemove(shape);
   }
@@ -74,12 +58,16 @@ const clearPlayerShapes = (player: Player): void => {
     safeRemove(shape);
   }
   safeRemove(data.previousBox);
-  cache.delete(player);
-};
+}
 
-eventManager.worldBeforeEvent.on("playerLeave", (ev) => {
-  clearPlayerShapes(ev.player);
+const markerStore = createPlayerStore<MarkerData>({
+  onLeave: (_player, data) => clearDataShapes(data),
+  onDelete: (_player, data) => clearDataShapes(data),
 });
+
+const getData = (player: Player): MarkerData => {
+  return markerStore.getOrCreate(player, () => new MarkerData());
+};
 
 const drawBox = (player: Player, location: Vector3): void => {
   const data = getData(player);
@@ -146,7 +134,7 @@ const marker = new CustomItemBuilder(
     if (
       player.inputInfo.getButtonState(InputButton.Sneak) === ButtonState.Pressed
     ) {
-      clearPlayerShapes(player);
+      markerStore.delete(player);
       player.sendMessage(messageBuilder("Cleared markers.", "Marker"));
     }
   })

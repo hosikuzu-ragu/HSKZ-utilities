@@ -102,13 +102,6 @@ export const infoBarForm = async (player: Player): Promise<void> => {
   };
 
   InfoBarStorage.set(player, next);
-  if (!next.enabled) {
-    try {
-      player.onScreenDisplay.setActionBar("");
-    } catch {
-      // 無視
-    }
-  }
   player.sendMessage(
     messageBuilder(`Info bar ${next.enabled ? "enabled" : "disabled"}.`, "InfoBar"),
   );

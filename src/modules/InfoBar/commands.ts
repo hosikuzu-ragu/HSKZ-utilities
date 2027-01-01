@@ -25,13 +25,6 @@ const infoBarCommand = new CustomCommandBuilder()
         const current = InfoBarStorage.get(player);
         const nextEnabled = !current.enabled;
         InfoBarStorage.set(player, { ...current, enabled: nextEnabled });
-        if (!nextEnabled) {
-          try {
-            player.onScreenDisplay.setActionBar("");
-          } catch {
-            // 無視
-          }
-        }
         player.sendMessage(
           messageBuilder(`Info bar ${nextEnabled ? "enabled" : "disabled"}.`, "InfoBar"),
         );

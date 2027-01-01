@@ -1,7 +1,7 @@
 import { DebugBox, debugDrawer } from "@minecraft/debug-utilities";
 import type { DebugShape } from "@minecraft/debug-utilities";
 import type { Player, Vector3 } from "@minecraft/server";
-import { eventManager } from "../../../shared/core/EventManager/beta.ts";
+import { createPlayerStore } from "../../../shared/core/PlayerStore/index.ts";
 import { vec3utils } from "../../../shared/utils/Math/index.ts";
 
 export interface SelectionBounds {
@@ -47,32 +47,37 @@ function safeRemoveShape(shape: DebugShape | null): void {
   }
 }
 
+function clearStateShapes(state: TwoPointState): void {
+  safeRemoveShape(state.pos1Shape);
+  safeRemoveShape(state.pos2Shape);
+  for (const shape of state.extraShapes) {
+    safeRemoveShape(shape);
+  }
+  state.pos1Shape = null;
+  state.pos2Shape = null;
+  state.extraShapes = [];
+}
+
 export class TwoPointSelectionManager {
   #posScale: number;
-  #states = new WeakMap<Player, TwoPointState>();
-  #activePlayers = new Set<Player>();
+  #store = createPlayerStore<TwoPointState>({
+    onLeave: (_player, state) => clearStateShapes(state),
+    onDelete: (_player, state) => clearStateShapes(state),
+  });
 
   constructor(options?: { posScale?: number }) {
     this.#posScale = options?.posScale ?? 1.05;
-    eventManager.worldBeforeEvent.on("playerLeave", (ev) => {
-      this.clearAll(ev.player);
-    });
   }
 
   get(player: Player): TwoPointState {
-    let state = this.#states.get(player);
-    if (!state) {
-      state = {
-        dimensionId: null,
-        pos1: null,
-        pos2: null,
-        pos1Shape: null,
-        pos2Shape: null,
-        extraShapes: [],
-      };
-      this.#states.set(player, state);
-    }
-    return state;
+    return this.#store.getOrCreate(player, () => ({
+      dimensionId: null,
+      pos1: null,
+      pos2: null,
+      pos1Shape: null,
+      pos2Shape: null,
+      extraShapes: [],
+    }));
   }
 
   #resetIfDimensionChanged(state: TwoPointState, dimensionId: string): void {
@@ -80,16 +85,9 @@ export class TwoPointSelectionManager {
       state.dimensionId = dimensionId;
       return;
     }
-    safeRemoveShape(state.pos1Shape);
-    safeRemoveShape(state.pos2Shape);
-    for (const shape of state.extraShapes) {
-      safeRemoveShape(shape);
-    }
+    clearStateShapes(state);
     state.pos1 = null;
     state.pos2 = null;
-    state.pos1Shape = null;
-    state.pos2Shape = null;
-    state.extraShapes = [];
     state.dimensionId = dimensionId;
   }
 
@@ -108,7 +106,6 @@ export class TwoPointSelectionManager {
 
     state.pos1 = pos;
     state.pos1Shape = box;
-    this.#activePlayers.add(player);
     return state;
   }
 
@@ -127,18 +124,16 @@ export class TwoPointSelectionManager {
 
     state.pos2 = pos;
     state.pos2Shape = box;
-    this.#activePlayers.add(player);
     return state;
   }
 
   addExtraShape(player: Player, shape: DebugShape): void {
     const state = this.get(player);
     state.extraShapes.push(shape);
-    this.#activePlayers.add(player);
   }
 
   clearExtraShapes(player: Player): void {
-    const state = this.#states.get(player);
+    const state = this.#store.get(player);
     if (!state) return;
     for (const shape of state.extraShapes) {
       safeRemoveShape(shape);
@@ -147,14 +142,6 @@ export class TwoPointSelectionManager {
   }
 
   clearAll(player: Player): void {
-    const state = this.#states.get(player);
-    this.#activePlayers.delete(player);
-    if (!state) return;
-    safeRemoveShape(state.pos1Shape);
-    safeRemoveShape(state.pos2Shape);
-    for (const shape of state.extraShapes) {
-      safeRemoveShape(shape);
-    }
-    this.#states.delete(player);
+    this.#store.delete(player);
   }
 }

@@ -1,4 +1,5 @@
 import { world } from "@minecraft/server";
+import { CooldownManager } from "../../shared/core/CooldownManager/index.ts";
 import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
 import { getTPS } from "../../shared/utils/TPS/index.ts";
 import { messageBuilder } from "../../shared/utils/Logger/index.ts";
@@ -9,8 +10,10 @@ const TPS_CAUTION_SUSTAIN_MS = TPSCautionConfig.TPS_CAUTION_SUSTAIN_MS ?? 3000;
 const TPS_CAUTION_MIN_TICKS = TPSCautionConfig.TPS_CAUTION_MIN_TICKS ?? 21;
 const TPS_NOTICE_INTERVAL_MS = TPSCautionConfig.TPS_NOTICE_INTERVAL_MS ?? 60000;
 
+const TPS_NOTICE_KEY = "tps_low";
+const tpsNoticeCooldown = new CooldownManager();
+
 let isTpsLow = false;
-let lastTPSNoticeTimeStamp = 0;
 let lowStartedAt: number | undefined;
 let lowTickCount = 0;
 
@@ -23,7 +26,7 @@ const tpsCaution = () => {
     lowTickCount = 0;
     if (isTpsLow) {
       isTpsLow = false;
-      lastTPSNoticeTimeStamp = 0;
+      tpsNoticeCooldown.reset(TPS_NOTICE_KEY);
       world.sendMessage(messageBuilder("TPS has recovered.", "TPSCaution"));
     }
     return;
@@ -38,7 +41,7 @@ const tpsCaution = () => {
       now - lowStartedAt >= TPS_CAUTION_SUSTAIN_MS
     ) {
       isTpsLow = true;
-      lastTPSNoticeTimeStamp = now;
+      tpsNoticeCooldown.trigger(TPS_NOTICE_KEY, TPS_NOTICE_INTERVAL_MS, now);
       world.sendMessage(
         messageBuilder(`TPS is low (TPS: ${Math.round(currentTPS)}).`, "TPSCaution"),
       );
@@ -46,8 +49,7 @@ const tpsCaution = () => {
     return;
   }
 
-  if (now - lastTPSNoticeTimeStamp >= TPS_NOTICE_INTERVAL_MS) {
-    lastTPSNoticeTimeStamp = now;
+  if (tpsNoticeCooldown.consume(TPS_NOTICE_KEY, TPS_NOTICE_INTERVAL_MS, now)) {
     world.sendMessage(
       messageBuilder(`TPS is low (TPS: ${Math.round(currentTPS)}).`, "TPSCaution"),
     );
