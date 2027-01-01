@@ -1,5 +1,5 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
+import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
 import { messageBuilder } from "../../utils/logger.ts";
 import { structureListForm } from "./form.ts";
 import { StructureListManager } from "./manager.ts";

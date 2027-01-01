@@ -7,7 +7,7 @@
 // 必要がある。ESM は import の並び順にモジュールを評価するので、
 // 「main.ts の冒頭の import」として置くことで全モジュールより先に実行される
 // （main.ts の本体に書くと、import 済みモジュールの評価が先に終わってしまう）。
-import { setCustomCommandNameSpace } from "@hosikuzu/shared/core/CustomCommandManager";
+import { setCustomCommandNameSpace } from "./shared/core/CustomCommandManager/index.ts";
 import globalConfig from "./globalConfig/globalConfig.ts";
 import { setLoggerLogPrefix } from "./utils/logger.ts";
 

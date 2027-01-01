@@ -12,8 +12,8 @@ import type {
   PlayerInteractWithBlockBeforeEvent,
   PlayerSwingStartAfterEvent,
 } from "@minecraft/server";
-import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
-import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
+import { eventManager } from "../../shared/core/EventManager/beta.ts";
 import type { CustomItemPermissionLevel } from "./types.ts";
 
 interface EventDefinition<TEvent> {

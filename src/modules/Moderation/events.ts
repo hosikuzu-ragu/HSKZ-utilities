@@ -1,4 +1,4 @@
-import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { eventManager } from "../../shared/core/EventManager/beta.ts";
 import { isAdmin } from "../../utils/common.ts";
 import { ModerationManager } from "./manager.ts";
 

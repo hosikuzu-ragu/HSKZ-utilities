@@ -1,6 +1,6 @@
 import { Player, system } from "@minecraft/server";
 import type { CommandPermissionLevel } from "@minecraft/server";
-import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
+import { CustomCommandBuilder } from "../shared/core/CustomCommandManager/index.ts";
 
 export interface PlayerFormCommandOptions {
   name: string;

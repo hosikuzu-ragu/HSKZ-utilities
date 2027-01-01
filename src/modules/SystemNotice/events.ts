@@ -1,5 +1,5 @@
 import { world } from "@minecraft/server";
-import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { eventManager } from "../../shared/core/EventManager/beta.ts";
 import { Logger, messageBuilder } from "../../utils/logger.ts";
 import { getStandardFormattedDate } from "../../utils/time.ts";
 

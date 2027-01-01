@@ -1,4 +1,4 @@
-import { eventManager } from "@hosikuzu/shared/core/EventManager/beta";
+import { eventManager } from "../../shared/core/EventManager/beta.ts";
 import { EffectManager } from "./manager.ts";
 
 eventManager.worldAfterEvent.on("playerSpawn", (ev) => {

@@ -1,5 +1,5 @@
 import { EntityComponentTypes, EquipmentSlot, system, world } from "@minecraft/server";
-import { TaskScheduler } from "@hosikuzu/shared/core/Scheduler";
+import { TaskScheduler } from "../../shared/core/Scheduler/index.ts";
 import { getTPS } from "../../utils/getTPS.ts";
 import { getStandardFormattedTime } from "../../utils/time.ts";
 import {

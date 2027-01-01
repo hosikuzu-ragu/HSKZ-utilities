@@ -1,5 +1,5 @@
 import { CommandPermissionLevel, Player, system } from "@minecraft/server";
-import { CustomCommandBuilder } from "@hosikuzu/shared/core/CustomCommandManager";
+import { CustomCommandBuilder } from "../../shared/core/CustomCommandManager/index.ts";
 import { showTestCustomForm } from "./ddui/customForm.ts";
 import { showTestMessageBox } from "./ddui/messageBox.ts";
 import { showTestActionFormData } from "./oldui/actionFormData.ts";
