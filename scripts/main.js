@@ -286,6 +286,8 @@ var EventRegistry = class {
   signals;
   id = 0;
   events = /* @__PURE__ */ new Map();
+  /** handlerId → eventName の逆引き（off() を O(1) 化） */
+  handlerIndex = /* @__PURE__ */ new Map();
   /** 本物のAPIに渡したコールバックを保持（unsubscribe用） */
   subscriptions = /* @__PURE__ */ new Map();
   on(eventName, callback, options = {}) {
@@ -301,6 +303,7 @@ var EventRegistry = class {
     }
     list.push(handler);
     list.sort((a, b) => b.priority - a.priority);
+    this.handlerIndex.set(handler.id, eventName);
     if (!this.subscriptions.has(eventName)) {
       const signal = this.signals[eventName];
       if (signal) {
@@ -308,7 +311,7 @@ var EventRegistry = class {
         signal.subscribe(wrapperCallback);
         this.subscriptions.set(eventName, wrapperCallback);
       } else {
-        console.error(`${String(eventName)} is undefined`);
+        console.error(`[EventManager] ${String(eventName)} is undefined`);
       }
     }
     return handler.id;
@@ -320,26 +323,27 @@ var EventRegistry = class {
       try {
         handler.callback(event);
       } catch (e) {
-        console.error(e);
+        console.error(`[EventManager] Handler error in ${String(eventName)}:`, e);
       }
     }
   }
   off(handlerId) {
-    for (const [eventName, list] of this.events.entries()) {
-      const index = list.findIndex((h) => h.id === handlerId);
-      if (index !== -1) {
-        list.splice(index, 1);
-        if (list.length === 0) {
-          this.events.delete(eventName);
-          const wrapperCallback = this.subscriptions.get(eventName);
-          const signal = this.signals[eventName];
-          if (signal && wrapperCallback) {
-            signal.unsubscribe(wrapperCallback);
-          }
-          this.subscriptions.delete(eventName);
-        }
-        return;
+    const eventName = this.handlerIndex.get(handlerId);
+    if (eventName === void 0) return;
+    this.handlerIndex.delete(handlerId);
+    const list = this.events.get(eventName);
+    if (!list) return;
+    const index = list.findIndex((h) => h.id === handlerId);
+    if (index === -1) return;
+    list.splice(index, 1);
+    if (list.length === 0) {
+      this.events.delete(eventName);
+      const wrapperCallback = this.subscriptions.get(eventName);
+      const signal = this.signals[eventName];
+      if (signal && wrapperCallback) {
+        signal.unsubscribe(wrapperCallback);
       }
+      this.subscriptions.delete(eventName);
     }
   }
 };
@@ -487,34 +491,40 @@ var TaskScheduler = class _TaskScheduler {
    * @returns タスクID
    */
   static register(callback, interval = 1) {
+    const safeInterval = Number.isFinite(interval) ? Math.max(1, Math.floor(interval)) : 1;
     const task = {
       id: ++nextId,
       callback
     };
-    if (!_TaskScheduler.tasks.has(interval)) {
-      _TaskScheduler.tasks.set(interval, []);
+    let list = _TaskScheduler.tasks.get(safeInterval);
+    if (!list) {
+      list = [];
+      _TaskScheduler.tasks.set(safeInterval, list);
     }
-    _TaskScheduler.tasks.get(interval)?.push(task);
-    return nextId;
+    list.push(task);
+    return task.id;
   }
   /**
    * タスクを削除する
    * @param id タスクID
    */
   static delete(id) {
-    for (const list of _TaskScheduler.tasks.values()) {
+    for (const [interval, list] of _TaskScheduler.tasks) {
       const index = list.findIndex((t) => t.id === id);
       if (index !== -1) {
         list.splice(index, 1);
+        if (list.length === 0) {
+          _TaskScheduler.tasks.delete(interval);
+        }
         return;
       }
     }
   }
 };
 system4.runInterval(() => {
-  for (const [interval, tasks] of TaskScheduler.tasks) {
+  for (const [interval, tasks] of [...TaskScheduler.tasks]) {
     if (system4.currentTick % interval !== 0) continue;
-    for (const task of tasks) {
+    for (const task of [...tasks]) {
       try {
         task.callback();
       } catch (e) {
@@ -5287,10 +5297,6 @@ new CustomCommandBuilder().setName("test").setDescription("none").setPermissionL
 // src/modules/FlySpeedChanger/commands.ts
 import { CommandPermissionLevel as CommandPermissionLevel9, Player as Player8, system as system13 } from "@minecraft/server";
 
-// src/modules/FlySpeedChanger/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel8 } from "@minecraft/server";
-import { CustomForm as CustomForm5, ObservableNumber as ObservableNumber3 } from "@minecraft/server-ui";
-
 // src/modules/FlySpeedChanger/storage.ts
 var FLY_SPEED_KEY = "FLY_SPEED";
 var LEGACY_FLY_SPEED_KEY = "flyspeed";
@@ -5330,6 +5336,8 @@ var setFlySpeed = (player, number = void 0) => {
 };
 
 // src/modules/FlySpeedChanger/form.ts
+import { CommandPermissionLevel as CommandPermissionLevel8 } from "@minecraft/server";
+import { CustomForm as CustomForm5, ObservableNumber as ObservableNumber3 } from "@minecraft/server-ui";
 var flySpeedForm = async (player) => {
   if (!player.isValid) return;
   const current = getFlySpeed(player);
