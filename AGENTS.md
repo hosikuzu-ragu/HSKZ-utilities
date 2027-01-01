@@ -110,4 +110,12 @@
     - `CustomCommandBuilder.setCheatsRequired()` が `this` を返すよう修正。
     - `itemType()` を追加（互換のため `itemtype()` も `@deprecated` として維持）。
     - `CustomCommandManager.success()` / `failure()` のエイリアスを追加（`CustomCommandBuilder.success()` / `failure()` も引き続き利用可能）。
-    - `NAME_SPACE` の付与を `startup` 登録時に遅延解決するよう変更（未設定時は例外送出）。enum 名の重複は同一値ならスキップ、異なる値なら例外送出。必須項目の不足・handler 未設定は `register()` 呼び出し時点で即 throw。
+    - `NAME_SPACE` の付与を `startup` 登録時に遅延解決するよう変更（未設定時は例外送出）。enum 名重複は同一値ならスキップ、異なる値なら例外送出。必須項目の不足・handler 未設定は `register()` 呼び出し時点で即 throw。
+- **2027-01-01** `src/shared/core/` に 3 つの stable 互換コアを追加（ユーザー承認済み）
+  - `src/shared/core/PlayerStore/`（`main.ts`, `index.ts`）: `WeakMap` + `Set` による退出時自動クリーンアップ付き状態ストア（`createPlayerStore` / `PlayerStore`）。`world.beforeEvents.playerLeave` を 1 度だけ購読。
+  - `src/shared/core/CooldownManager/`（`main.ts`, `index.ts`）: グローバル用 `CooldownManager` と `PlayerStore` ベースの `PlayerCooldown`。
+  - `src/shared/core/ActionBarManager/`（`types.ts`, `main.ts`, `index.ts`）: 優先度付き合成・`exclusive` 単独表示・一時メッセージ `push` / `pushAll`・競合アイテムによる自動ミュート・差し替え可能な `setSink()` を備えたアクションバー調停役（`TaskScheduler` + `PlayerStore` 依存）。
+  - **切り戻し時の注意**: shared 側 `package.json` の `exports` に `"./core/PlayerStore"`, `"./core/CooldownManager"`, `"./core/ActionBarManager"` を追加すること。
+- **2027-01-01** 将来のコア検討メモ（未実装・保留）
+  - 保留: `CustomItemManager` の shared 昇格（任意イベントを柔軟に購読できる登録設計にしてから）、`ItemSerializer` / `InventoryUtils`（後日検討）。
+  - 将来案: `ScoreboardManager`, `TimerEngine`, `JobManager`。アクションバー調停を複数アドオン横断で単体アドオン化（`scriptevent` 経由）する場合は `ActionBarManager.setSink()` をトランスポート送信に差し替える構成を想定。
