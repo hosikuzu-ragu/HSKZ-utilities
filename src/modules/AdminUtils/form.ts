@@ -85,13 +85,13 @@ function printRuntimeStats(player: Player): void {
     lines.push(`Plugin stats unavailable: ${String(err)}`);
   }
 
-  player.sendMessage(messageBuilder(lines.join("\n"), "Diagnostics"));
+  player.sendMessage(messageBuilder(lines.join("\n"), "AdminUtils"));
 }
 
 function listWorldDpKeys(player: Player): void {
   const rawIds = world.getDynamicPropertyIds();
   if (rawIds.length === 0) {
-    player.sendMessage(messageBuilder("No world dynamic properties found.", "Diagnostics"));
+    player.sendMessage(messageBuilder("No world dynamic properties found.", "AdminUtils"));
     return;
   }
 
@@ -108,7 +108,7 @@ function listWorldDpKeys(player: Player): void {
   if (entries.length > DP_LIST_PREVIEW_LIMIT) {
     lines.push(`  ...and ${entries.length - DP_LIST_PREVIEW_LIMIT} more`);
   }
-  player.sendMessage(messageBuilder(lines.join("\n"), "Diagnostics"));
+  player.sendMessage(messageBuilder(lines.join("\n"), "AdminUtils"));
 }
 
 type WorldDpAction =
@@ -193,7 +193,7 @@ const showWorldDpManagerForm = async (player: Player): Promise<void> => {
         player.sendMessage(
           messageBuilder(
             `Deleted world DP "${targetEntry.key}"${targetEntry.isChunked ? ` (${targetEntry.rawKeys.length} keys)` : ""}.`,
-            "Diagnostics",
+            "AdminUtils",
           ),
         );
       }
@@ -287,7 +287,7 @@ export const adminDiagnosticsForm = async (player: Player): Promise<void> => {
       const count = player.getDynamicPropertyIds().length;
       if (count === 0) {
         player.sendMessage(
-          messageBuilder("No dynamic properties found on your player.", "Diagnostics"),
+          messageBuilder("No dynamic properties found on your player.", "AdminUtils"),
         );
         return;
       }
@@ -303,7 +303,7 @@ export const adminDiagnosticsForm = async (player: Player): Promise<void> => {
         player.clearDynamicProperties();
         invalidatePlayerDpCaches(player);
         player.sendMessage(
-          messageBuilder(`Cleared ${count} dynamic properties on yourself.`, "Diagnostics"),
+          messageBuilder(`Cleared ${count} dynamic properties on yourself.`, "AdminUtils"),
         );
       }
       return;

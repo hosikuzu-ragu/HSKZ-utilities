@@ -60,7 +60,7 @@ const chainDestruction = (
       world.beforeEvents.itemUse.unsubscribe(interrupt);
       if (tempInterrupter.isValid) {
         tempInterrupter.sendMessage(
-          messageBuilder("interrupted", customItem.name),
+          messageBuilder("Chain destruction interrupted.", customItem.name),
         );
       }
     });
@@ -105,7 +105,9 @@ const chainDestruction = (
           yield;
         }
         if (ev.player.isValid) {
-          ev.player.sendMessage(messageBuilder("finished", customItem.name));
+          ev.player.sendMessage(
+            messageBuilder("Chain destruction finished.", customItem.name),
+          );
         }
       } finally {
         finished = true;
@@ -117,7 +119,7 @@ const chainDestruction = (
 
 const superAxe = new CustomItemBuilder("superAxe", () => {
   const itemStack = new ItemStack(MinecraftItemTypes.StoneAxe);
-  itemStack.setLore(["右クリックで中断"]);
+  itemStack.setLore(["Right-click to stop"]);
   return itemStack;
 }).addEventHandler("playerBreakBlockAfter", (ev) => {
   const allowedBlockTypeId = [
@@ -154,7 +156,7 @@ superAxe.register();
 
 const superPickaxe = new CustomItemBuilder("superPickaxe", () => {
   const itemStack = new ItemStack(MinecraftItemTypes.StonePickaxe);
-  itemStack.setLore(["右クリックで中断"]);
+  itemStack.setLore(["Right-click to stop"]);
   return itemStack;
 }).addEventHandler("playerBreakBlockAfter", (ev) => {
   const allowedBlockTypeId = [
@@ -191,7 +193,7 @@ superPickaxe.register();
 
 const hyperPickaxe = new CustomItemBuilder("hyperPickaxe", () => {
   const itemStack = new ItemStack(MinecraftItemTypes.NetheritePickaxe);
-  itemStack.setLore(["右クリックで中断"]);
+  itemStack.setLore(["Right-click to stop"]);
   return itemStack;
 })
   .setPermissionLevel(CommandPermissionLevel.Admin)

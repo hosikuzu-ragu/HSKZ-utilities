@@ -28,7 +28,7 @@ TaskScheduler.register(() => {
       SpectatingManager.setSpectatingState(p);
       p.sendMessage(
         messageBuilder(
-          "プレイヤーが退出したため視点の固定を解除しました",
+          "Unlocked camera because the target left the game.",
           "Spectating",
         ),
       );
@@ -39,7 +39,7 @@ TaskScheduler.register(() => {
       SpectatingManager.setSpectatingState(p);
       p.sendMessage(
         messageBuilder(
-          "対象が別ディメンションへ移動したため視点の固定を解除しました",
+          "Unlocked camera because the target changed dimension.",
           "Spectating",
         ),
       );

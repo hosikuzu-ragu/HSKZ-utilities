@@ -39,11 +39,13 @@ export const flySpeedForm = async (player: Player): Promise<void> => {
   if (state.action === "save") {
     const fixed = setFlySpeed(player, speedObs.getData());
     player.sendMessage(
-      messageBuilder(`Fly speed set to ${fixed || "default"}.`, "FlySpeed"),
+      messageBuilder(`Fly speed set to ${fixed || "default"}.`, "FlySpeedChanger"),
     );
   } else if (state.action === "reset") {
     setFlySpeed(player, 0);
-    player.sendMessage(messageBuilder("Fly speed reset to default.", "FlySpeed"));
+    player.sendMessage(
+      messageBuilder("Fly speed reset to default.", "FlySpeedChanger"),
+    );
   }
 };
 

@@ -13,7 +13,7 @@ const blockStateChecker = new CustomItemBuilder(
   element.push(`${ev.block.typeId} | ${Object.values(ev.block.location)}`);
   element.push(JSON.stringify(ev.block.permutation.getAllStates(), null, 1));
   ev.player.sendMessage(
-    messageBuilder(element.join("\n"), blockStateChecker.name),
+    messageBuilder(element.join("\n"), "BlockStateChecker"),
   );
 });
 blockStateChecker.register();

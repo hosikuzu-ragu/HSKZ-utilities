@@ -630,25 +630,37 @@ function getTPS() {
 }
 
 // src/modules/SystemUtils/commands.ts
-new CustomCommandBuilder().setName("currentTick").setDescription("show currentTick").setPermissionLevel(CommandPermissionLevel.Admin).handler((origin) => {
+new CustomCommandBuilder().setName("currenttick").setDescription("Show current world tick").setPermissionLevel(CommandPermissionLevel.Admin).handler((origin) => {
   if (!(origin.sourceEntity instanceof Player)) {
-    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+    return CustomCommandBuilder.failure(
+      "This command can only be executed by a player."
+    );
   }
-  origin.sourceEntity.sendMessage(`currentTick : ${system6.currentTick}`);
+  origin.sourceEntity.sendMessage(
+    messageBuilder(`Current tick: ${system6.currentTick}`, "SystemUtils")
+  );
   return CustomCommandBuilder.success();
 }).register();
-new CustomCommandBuilder().setName("tps").setDescription("show current tps").setPermissionLevel(CommandPermissionLevel.Admin).handler((origin) => {
+new CustomCommandBuilder().setName("tps").setDescription("Show current TPS").setPermissionLevel(CommandPermissionLevel.Admin).handler((origin) => {
   if (!(origin.sourceEntity instanceof Player)) {
-    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+    return CustomCommandBuilder.failure(
+      "This command can only be executed by a player."
+    );
   }
-  origin.sourceEntity.sendMessage(`tps: ${getTPS().toFixed(2)}`);
+  origin.sourceEntity.sendMessage(
+    messageBuilder(`TPS: ${getTPS().toFixed(2)}`, "SystemUtils")
+  );
   return CustomCommandBuilder.success();
 }).register();
-new CustomCommandBuilder().setName("now").setDescription("show current JST").setPermissionLevel(CommandPermissionLevel.Any).handler((origin) => {
+new CustomCommandBuilder().setName("now").setDescription("Show current JST time").setPermissionLevel(CommandPermissionLevel.Any).handler((origin) => {
   if (!(origin.sourceEntity instanceof Player)) {
-    return CustomCommandBuilder.failure("This command can only be executed by a player.");
+    return CustomCommandBuilder.failure(
+      "This command can only be executed by a player."
+    );
   }
-  origin.sourceEntity.sendMessage(`current JST: ${getStandardFormattedDate()}`);
+  origin.sourceEntity.sendMessage(
+    messageBuilder(`Current JST: ${getStandardFormattedDate()}`, "SystemUtils")
+  );
   return CustomCommandBuilder.success();
 }).register();
 
@@ -685,7 +697,7 @@ var tpsCaution = () => {
     if (isTpsLow) {
       isTpsLow = false;
       lastTPSNoticeTimeStamp = 0;
-      world3.sendMessage(messageBuilder("TPS\u304C\u56DE\u5FA9\u3057\u307E\u3057\u305F"));
+      world3.sendMessage(messageBuilder("TPS has recovered.", "TPSCaution"));
     }
     return;
   }
@@ -696,7 +708,7 @@ var tpsCaution = () => {
       isTpsLow = true;
       lastTPSNoticeTimeStamp = now;
       world3.sendMessage(
-        messageBuilder(`TPS\u304C\u4F4E\u4E0B\u3057\u3066\u3044\u307E\u3059 TPS: ${Math.round(currentTPS)}`)
+        messageBuilder(`TPS is low (TPS: ${Math.round(currentTPS)}).`, "TPSCaution")
       );
     }
     return;
@@ -704,7 +716,7 @@ var tpsCaution = () => {
   if (now - lastTPSNoticeTimeStamp >= TPS_NOTICE_INTERVAL_MS) {
     lastTPSNoticeTimeStamp = now;
     world3.sendMessage(
-      messageBuilder(`TPS\u304C\u4F4E\u4E0B\u3057\u3066\u3044\u307E\u3059 TPS: ${Math.round(currentTPS)}`)
+      messageBuilder(`TPS is low (TPS: ${Math.round(currentTPS)}).`, "TPSCaution")
     );
   }
 };
@@ -5273,7 +5285,11 @@ new CustomCommandBuilder().setName("test").setDescription("none").setPermissionL
 }).register();
 
 // src/modules/FlySpeedChanger/commands.ts
-import { CommandPermissionLevel as CommandPermissionLevel8, Player as Player8, system as system13 } from "@minecraft/server";
+import { CommandPermissionLevel as CommandPermissionLevel9, Player as Player8, system as system13 } from "@minecraft/server";
+
+// src/modules/FlySpeedChanger/form.ts
+import { CommandPermissionLevel as CommandPermissionLevel8 } from "@minecraft/server";
+import { CustomForm as CustomForm5, ObservableNumber as ObservableNumber3 } from "@minecraft/server-ui";
 
 // src/modules/FlySpeedChanger/storage.ts
 var FLY_SPEED_KEY = "FLY_SPEED";
@@ -5313,23 +5329,7 @@ var setFlySpeed = (player, number = void 0) => {
   return fixed;
 };
 
-// src/modules/FlySpeedChanger/commands.ts
-new CustomCommandBuilder().setName("flyspeed").setDescription("change fly speed").setPermissionLevel(CommandPermissionLevel8.Any).integer("speed").handler((origin, flyspeed) => {
-  if (!(origin.sourceEntity instanceof Player8)) {
-    return CustomCommandBuilder.failure("This command can only be executed by a player.");
-  }
-  const player = origin.sourceEntity;
-  const clamped = clampFlySpeed(typeof flyspeed === "number" ? flyspeed : void 0);
-  system13.run(() => {
-    if (!player.isValid) return;
-    setFlySpeed(player, clamped);
-  });
-  return CustomCommandBuilder.success(`set flyspeed to ${clamped || "default"}`);
-}).register();
-
 // src/modules/FlySpeedChanger/form.ts
-import { CommandPermissionLevel as CommandPermissionLevel9 } from "@minecraft/server";
-import { CustomForm as CustomForm5, ObservableNumber as ObservableNumber3 } from "@minecraft/server-ui";
 var flySpeedForm = async (player) => {
   if (!player.isValid) return;
   const current = getFlySpeed(player);
@@ -5355,21 +5355,48 @@ var flySpeedForm = async (player) => {
   if (state2.action === "save") {
     const fixed = setFlySpeed(player, speedObs.getData());
     player.sendMessage(
-      messageBuilder(`Fly speed set to ${fixed || "default"}.`, "FlySpeed")
+      messageBuilder(`Fly speed set to ${fixed || "default"}.`, "FlySpeedChanger")
     );
   } else if (state2.action === "reset") {
     setFlySpeed(player, 0);
-    player.sendMessage(messageBuilder("Fly speed reset to default.", "FlySpeed"));
+    player.sendMessage(
+      messageBuilder("Fly speed reset to default.", "FlySpeedChanger")
+    );
   }
 };
 mainFormManager.register({
   title: "Fly Speed",
-  requiredPermissionLevel: CommandPermissionLevel9.Any,
+  requiredPermissionLevel: CommandPermissionLevel8.Any,
   callback: flySpeedForm,
   active: true,
   category: "general",
   order: 30
 });
+
+// src/modules/FlySpeedChanger/commands.ts
+new CustomCommandBuilder().setName("flyspeed").setDescription("Open fly speed menu or set speed directly").setPermissionLevel(CommandPermissionLevel9.Any).integer("speed", true).handler((origin, flyspeed) => {
+  if (!(origin.sourceEntity instanceof Player8)) {
+    return CustomCommandBuilder.failure(
+      "This command can only be executed by a player."
+    );
+  }
+  const player = origin.sourceEntity;
+  if (flyspeed === void 0) {
+    system13.run(() => {
+      if (!player.isValid) return;
+      void flySpeedForm(player);
+    });
+    return CustomCommandBuilder.success();
+  }
+  const clamped = clampFlySpeed(typeof flyspeed === "number" ? flyspeed : void 0);
+  system13.run(() => {
+    if (!player.isValid) return;
+    setFlySpeed(player, clamped);
+  });
+  return CustomCommandBuilder.success(
+    `Fly speed set to ${clamped || "default"}.`
+  );
+}).register();
 
 // src/modules/FlySpeedChanger/loop.ts
 import { ButtonState, InputButton, world as world7 } from "@minecraft/server";
@@ -5619,7 +5646,7 @@ var SpectatingManager = {
         false
       );
       player.sendMessage(
-        messageBuilder(`${target.name}\u306B\u8996\u70B9\u3092\u56FA\u5B9A\u3057\u307E\u3057\u305F`, "Spectating")
+        messageBuilder(`Locked camera onto ${target.name}.`, "Spectating")
       );
     } else {
       const state2 = spectatingMap.get(player);
@@ -5635,7 +5662,7 @@ var SpectatingManager = {
       );
       if (state2) player.setGameMode(state2.previousGameMode);
       if (!state2) return;
-      player.sendMessage(messageBuilder("\u8996\u70B9\u306E\u56FA\u5B9A\u3092\u89E3\u9664\u3057\u307E\u3057\u305F", "Spectating"));
+      player.sendMessage(messageBuilder("Unlocked camera.", "Spectating"));
     }
   },
   clearOnLeave(player) {
@@ -5735,7 +5762,7 @@ mainFormManager.register({
 });
 
 // src/modules/Spectating/commands.ts
-new CustomCommandBuilder().setName("setspectating").setDescription("setspectating").setPermissionLevel(CommandPermissionLevel11.Admin).playerSelector("player", true).handler((origin, selectedPlayers) => {
+new CustomCommandBuilder().setName("setspectating").setDescription("Lock or unlock spectator camera on a player").setPermissionLevel(CommandPermissionLevel11.Admin).playerSelector("player", true).handler((origin, selectedPlayers) => {
   if (!(origin.sourceEntity instanceof Player11)) {
     return CustomCommandBuilder.failure(
       "This command can only be executed by a player."
@@ -5752,7 +5779,7 @@ new CustomCommandBuilder().setName("setspectating").setDescription("setspectatin
   if (Array.isArray(selectedPlayers) && selectedPlayers[0] instanceof Player11) {
     const targetPlayer = selectedPlayers[0];
     if (player === targetPlayer) {
-      return CustomCommandBuilder.failure("the target is oneself");
+      return CustomCommandBuilder.failure("Target cannot be yourself.");
     }
     system15.run(() => {
       if (!player.isValid || !targetPlayer.isValid) return;
@@ -5760,11 +5787,11 @@ new CustomCommandBuilder().setName("setspectating").setDescription("setspectatin
     });
     return CustomCommandBuilder.success();
   }
-  return CustomCommandBuilder.failure("target player not found");
+  return CustomCommandBuilder.failure("Target player not found.");
 }).register();
 registerPlayerFormCommand({
   name: "spectating",
-  description: "spectating",
+  description: "Open spectating menu",
   permissionLevel: CommandPermissionLevel11.Admin,
   openForm: spectatingForm
 });
@@ -5797,7 +5824,7 @@ TaskScheduler.register(() => {
       SpectatingManager.setSpectatingState(p);
       p.sendMessage(
         messageBuilder(
-          "\u30D7\u30EC\u30A4\u30E4\u30FC\u304C\u9000\u51FA\u3057\u305F\u305F\u3081\u8996\u70B9\u306E\u56FA\u5B9A\u3092\u89E3\u9664\u3057\u307E\u3057\u305F",
+          "Unlocked camera because the target left the game.",
           "Spectating"
         )
       );
@@ -5807,7 +5834,7 @@ TaskScheduler.register(() => {
       SpectatingManager.setSpectatingState(p);
       p.sendMessage(
         messageBuilder(
-          "\u5BFE\u8C61\u304C\u5225\u30C7\u30A3\u30E1\u30F3\u30B7\u30E7\u30F3\u3078\u79FB\u52D5\u3057\u305F\u305F\u3081\u8996\u70B9\u306E\u56FA\u5B9A\u3092\u89E3\u9664\u3057\u307E\u3057\u305F",
+          "Unlocked camera because the target changed dimension.",
           "Spectating"
         )
       );
@@ -5847,7 +5874,7 @@ var blockStateChecker = new CustomItemBuilder(
   element.push(`${ev.block.typeId} | ${Object.values(ev.block.location)}`);
   element.push(JSON.stringify(ev.block.permutation.getAllStates(), null, 1));
   ev.player.sendMessage(
-    messageBuilder(element.join("\n"), blockStateChecker.name)
+    messageBuilder(element.join("\n"), "BlockStateChecker")
   );
 });
 blockStateChecker.register();
@@ -6177,7 +6204,7 @@ var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) =
       world9.beforeEvents.itemUse.unsubscribe(interrupt);
       if (tempInterrupter.isValid) {
         tempInterrupter.sendMessage(
-          messageBuilder("interrupted", customItem.name)
+          messageBuilder("Chain destruction interrupted.", customItem.name)
         );
       }
     });
@@ -6218,7 +6245,9 @@ var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) =
           yield;
         }
         if (ev.player.isValid) {
-          ev.player.sendMessage(messageBuilder("finished", customItem.name));
+          ev.player.sendMessage(
+            messageBuilder("Chain destruction finished.", customItem.name)
+          );
         }
       } finally {
         finished = true;
@@ -6229,7 +6258,7 @@ var chainDestruction = (ev, allowedBlockTypeIds, customItem, maxDistance = 16) =
 };
 var superAxe = new CustomItemBuilder("superAxe", () => {
   const itemStack = new ItemStack7(MinecraftItemTypes.StoneAxe);
-  itemStack.setLore(["\u53F3\u30AF\u30EA\u30C3\u30AF\u3067\u4E2D\u65AD"]);
+  itemStack.setLore(["Right-click to stop"]);
   return itemStack;
 }).addEventHandler("playerBreakBlockAfter", (ev) => {
   const allowedBlockTypeId = [
@@ -6264,7 +6293,7 @@ var superAxe = new CustomItemBuilder("superAxe", () => {
 superAxe.register();
 var superPickaxe = new CustomItemBuilder("superPickaxe", () => {
   const itemStack = new ItemStack7(MinecraftItemTypes.StonePickaxe);
-  itemStack.setLore(["\u53F3\u30AF\u30EA\u30C3\u30AF\u3067\u4E2D\u65AD"]);
+  itemStack.setLore(["Right-click to stop"]);
   return itemStack;
 }).addEventHandler("playerBreakBlockAfter", (ev) => {
   const allowedBlockTypeId = [
@@ -6299,7 +6328,7 @@ var superPickaxe = new CustomItemBuilder("superPickaxe", () => {
 superPickaxe.register();
 var hyperPickaxe = new CustomItemBuilder("hyperPickaxe", () => {
   const itemStack = new ItemStack7(MinecraftItemTypes.NetheritePickaxe);
-  itemStack.setLore(["\u53F3\u30AF\u30EA\u30C3\u30AF\u3067\u4E2D\u65AD"]);
+  itemStack.setLore(["Right-click to stop"]);
   return itemStack;
 }).setPermissionLevel(CommandPermissionLevel13.Admin).addEventHandler("playerBreakBlockAfter", (ev) => {
   chainDestruction(ev, null, hyperPickaxe);
@@ -6547,7 +6576,7 @@ var measureAndRendering = (player) => {
   player.sendMessage(
     messageBuilder(
       `distance: ${vec3utils.distance(data.pos1, data.pos2)} / blocks: ${blocksOnLine.length}`,
-      "measure"
+      "Measure"
     )
   );
   selection.clearExtraShapes(player);
@@ -6558,7 +6587,7 @@ var measureAndRendering = (player) => {
     player.sendMessage(
       messageBuilder(
         `block highlights omitted (>${MAX_HIGHLIGHT_BLOCKS} blocks)`,
-        "measure"
+        "Measure"
       )
     );
     return;
@@ -6595,7 +6624,7 @@ var measure = new CustomItemBuilder(
   const player = ev.source;
   if (player.inputInfo.getButtonState(InputButton3.Sneak) === ButtonState3.Pressed) {
     selection.clearAll(player);
-    player.sendMessage(messageBuilder("deleted", "measure"));
+    player.sendMessage(messageBuilder("Cleared measurement.", "Measure"));
   }
 });
 measure.register();
@@ -6724,7 +6753,7 @@ var marker = new CustomItemBuilder(
   const player = ev.source;
   if (player.inputInfo.getButtonState(InputButton4.Sneak) === ButtonState4.Pressed) {
     clearPlayerShapes(player);
-    player.sendMessage(messageBuilder("deleted", "marker"));
+    player.sendMessage(messageBuilder("Cleared markers.", "Marker"));
   }
 }).addEventHandler("playerSwingStartAfter", (ev) => {
   const player = ev.player;
@@ -6745,7 +6774,7 @@ var marker = new CustomItemBuilder(
     }
     data.mode = nextMode;
     player.sendMessage(
-      messageBuilder(`${currentMode} => ${nextMode}`, "marker")
+      messageBuilder(`${currentMode} => ${nextMode}`, "Marker")
     );
   }
 });
@@ -6965,7 +6994,7 @@ var customItemToolsForm = async (player) => {
       const target = state2.action.item;
       if (player.commandPermissionLevel >= target.permissionLevel) {
         target.give(player);
-        player.sendMessage(messageBuilder(`Given "${target.name}".`, "CustomItems"));
+        player.sendMessage(messageBuilder(`Given "${target.name}".`, "CustomItemTools"));
       }
       if (!await waitNextFormTick(player)) return;
     }
@@ -7000,7 +7029,7 @@ var loop2 = () => {
     const key = `${jst.getUTCFullYear()}-${jst.getUTCMonth()}-${jst.getUTCDate()}-${jst.getUTCHours()}:${minutes}`;
     if (lastNotifiedKey === key) return;
     lastNotifiedKey = key;
-    world11.sendMessage(messageBuilder(getStandardFormattedTime(now), "\u6642\u5831"));
+    world11.sendMessage(messageBuilder(getStandardFormattedTime(now), "TimeSignal"));
   }
 };
 TaskScheduler.register(loop2);
@@ -10997,12 +11026,12 @@ function printRuntimeStats(player) {
   } catch (err) {
     lines.push(`Plugin stats unavailable: ${String(err)}`);
   }
-  player.sendMessage(messageBuilder(lines.join("\n"), "Diagnostics"));
+  player.sendMessage(messageBuilder(lines.join("\n"), "AdminUtils"));
 }
 function listWorldDpKeys(player) {
   const rawIds = world19.getDynamicPropertyIds();
   if (rawIds.length === 0) {
-    player.sendMessage(messageBuilder("No world dynamic properties found.", "Diagnostics"));
+    player.sendMessage(messageBuilder("No world dynamic properties found.", "AdminUtils"));
     return;
   }
   const entries = groupWorldDpEntries(rawIds);
@@ -11016,7 +11045,7 @@ function listWorldDpKeys(player) {
   if (entries.length > DP_LIST_PREVIEW_LIMIT) {
     lines.push(`  ...and ${entries.length - DP_LIST_PREVIEW_LIMIT} more`);
   }
-  player.sendMessage(messageBuilder(lines.join("\n"), "Diagnostics"));
+  player.sendMessage(messageBuilder(lines.join("\n"), "AdminUtils"));
 }
 var showWorldDpManagerForm = async (player) => {
   if (!player.isValid) return;
@@ -11081,7 +11110,7 @@ Removes all ${targetEntry.rawKeys.length} chunk keys.` : "";
         player.sendMessage(
           messageBuilder(
             `Deleted world DP "${targetEntry.key}"${targetEntry.isChunked ? ` (${targetEntry.rawKeys.length} keys)` : ""}.`,
-            "Diagnostics"
+            "AdminUtils"
           )
         );
       }
@@ -11161,7 +11190,7 @@ Self: ${selfDpIds.length} keys (${formatBytes(selfDpBytes)})`
       const count = player.getDynamicPropertyIds().length;
       if (count === 0) {
         player.sendMessage(
-          messageBuilder("No dynamic properties found on your player.", "Diagnostics")
+          messageBuilder("No dynamic properties found on your player.", "AdminUtils")
         );
         return;
       }
@@ -11178,7 +11207,7 @@ This only removes HSKZ-utilities data stored on your player.`,
         player.clearDynamicProperties();
         invalidatePlayerDpCaches(player);
         player.sendMessage(
-          messageBuilder(`Cleared ${count} dynamic properties on yourself.`, "Diagnostics")
+          messageBuilder(`Cleared ${count} dynamic properties on yourself.`, "AdminUtils")
         );
       }
       return;

@@ -43,7 +43,7 @@ export const SpectatingManager = {
         false,
       );
       player.sendMessage(
-        messageBuilder(`${target.name}に視点を固定しました`, "Spectating"),
+        messageBuilder(`Locked camera onto ${target.name}.`, "Spectating"),
       );
     } else {
       const state = spectatingMap.get(player);
@@ -59,7 +59,7 @@ export const SpectatingManager = {
       );
       if (state) player.setGameMode(state.previousGameMode);
       if (!state) return;
-      player.sendMessage(messageBuilder("視点の固定を解除しました", "Spectating"));
+      player.sendMessage(messageBuilder("Unlocked camera.", "Spectating"));
     }
   },
 

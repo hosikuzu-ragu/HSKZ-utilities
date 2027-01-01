@@ -111,7 +111,7 @@ const measureAndRendering = (player: Player): void => {
   player.sendMessage(
     messageBuilder(
       `distance: ${vec3utils.distance(data.pos1, data.pos2)} / blocks: ${blocksOnLine.length}`,
-      "measure",
+      "Measure",
     ),
   );
 
@@ -125,7 +125,7 @@ const measureAndRendering = (player: Player): void => {
     player.sendMessage(
       messageBuilder(
         `block highlights omitted (>${MAX_HIGHLIGHT_BLOCKS} blocks)`,
-        "measure",
+        "Measure",
       ),
     );
     return;
@@ -171,7 +171,7 @@ const measure = new CustomItemBuilder(
       player.inputInfo.getButtonState(InputButton.Sneak) === ButtonState.Pressed
     ) {
       selection.clearAll(player);
-      player.sendMessage(messageBuilder("deleted", "measure"));
+      player.sendMessage(messageBuilder("Cleared measurement.", "Measure"));
     }
   });
 measure.register();

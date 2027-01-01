@@ -147,7 +147,7 @@ const marker = new CustomItemBuilder(
       player.inputInfo.getButtonState(InputButton.Sneak) === ButtonState.Pressed
     ) {
       clearPlayerShapes(player);
-      player.sendMessage(messageBuilder("deleted", "marker"));
+      player.sendMessage(messageBuilder("Cleared markers.", "Marker"));
     }
   })
   .addEventHandler("playerSwingStartAfter", (ev) => {
@@ -172,7 +172,7 @@ const marker = new CustomItemBuilder(
       }
       data.mode = nextMode;
       player.sendMessage(
-        messageBuilder(`${currentMode} => ${nextMode}`, "marker"),
+        messageBuilder(`${currentMode} => ${nextMode}`, "Marker"),
       );
     }
   });

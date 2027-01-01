@@ -68,7 +68,7 @@ export const customItemToolsForm = async (player: Player): Promise<void> => {
       const target = state.action.item;
       if (player.commandPermissionLevel >= target.permissionLevel) {
         target.give(player);
-        player.sendMessage(messageBuilder(`Given "${target.name}".`, "CustomItems"));
+        player.sendMessage(messageBuilder(`Given "${target.name}".`, "CustomItemTools"));
       }
       if (!(await waitNextFormTick(player))) return;
     }

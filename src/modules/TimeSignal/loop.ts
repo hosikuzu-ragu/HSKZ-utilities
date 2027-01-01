@@ -17,7 +17,7 @@ const loop = () => {
     const key = `${jst.getUTCFullYear()}-${jst.getUTCMonth()}-${jst.getUTCDate()}-${jst.getUTCHours()}:${minutes}`;
     if (lastNotifiedKey === key) return;
     lastNotifiedKey = key;
-    world.sendMessage(messageBuilder(getStandardFormattedTime(now), "時報"));
+    world.sendMessage(messageBuilder(getStandardFormattedTime(now), "TimeSignal"));
   }
 };
 

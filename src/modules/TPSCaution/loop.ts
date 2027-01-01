@@ -24,7 +24,7 @@ const tpsCaution = () => {
     if (isTpsLow) {
       isTpsLow = false;
       lastTPSNoticeTimeStamp = 0;
-      world.sendMessage(messageBuilder("TPSが回復しました"));
+      world.sendMessage(messageBuilder("TPS has recovered.", "TPSCaution"));
     }
     return;
   }
@@ -40,7 +40,7 @@ const tpsCaution = () => {
       isTpsLow = true;
       lastTPSNoticeTimeStamp = now;
       world.sendMessage(
-        messageBuilder(`TPSが低下しています TPS: ${Math.round(currentTPS)}`),
+        messageBuilder(`TPS is low (TPS: ${Math.round(currentTPS)}).`, "TPSCaution"),
       );
     }
     return;
@@ -49,7 +49,7 @@ const tpsCaution = () => {
   if (now - lastTPSNoticeTimeStamp >= TPS_NOTICE_INTERVAL_MS) {
     lastTPSNoticeTimeStamp = now;
     world.sendMessage(
-      messageBuilder(`TPSが低下しています TPS: ${Math.round(currentTPS)}`),
+      messageBuilder(`TPS is low (TPS: ${Math.round(currentTPS)}).`, "TPSCaution"),
     );
   }
 };

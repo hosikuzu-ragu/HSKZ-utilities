@@ -6,7 +6,7 @@ import { SpectatingManager } from "./manager.ts";
 
 new CustomCommandBuilder()
   .setName("setspectating")
-  .setDescription("setspectating")
+  .setDescription("Lock or unlock spectator camera on a player")
   .setPermissionLevel(CommandPermissionLevel.Admin)
   .playerSelector("player", true)
   .handler((origin, selectedPlayers) => {
@@ -26,7 +26,7 @@ new CustomCommandBuilder()
     if (Array.isArray(selectedPlayers) && selectedPlayers[0] instanceof Player) {
       const targetPlayer = selectedPlayers[0];
       if (player === targetPlayer) {
-        return CustomCommandBuilder.failure("the target is oneself");
+        return CustomCommandBuilder.failure("Target cannot be yourself.");
       }
       system.run(() => {
         if (!player.isValid || !targetPlayer.isValid) return;
@@ -34,13 +34,13 @@ new CustomCommandBuilder()
       });
       return CustomCommandBuilder.success();
     }
-    return CustomCommandBuilder.failure("target player not found");
+    return CustomCommandBuilder.failure("Target player not found.");
   })
   .register();
 
 registerPlayerFormCommand({
   name: "spectating",
-  description: "spectating",
+  description: "Open spectating menu",
   permissionLevel: CommandPermissionLevel.Admin,
   openForm: spectatingForm,
 });

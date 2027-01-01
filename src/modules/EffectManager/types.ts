@@ -5,13 +5,13 @@ export type StripMinecraftPrefix<S extends string> = S extends `minecraft:${infe
 export type EffectId = StripMinecraftPrefix<EffectFullId>;
 
 export interface EffectSetting {
-    enable: boolean;
-    amplifier: number;
+  enable: boolean;
+  amplifier: number;
 }
 
 export type EffectConfig = Partial<Record<EffectId, EffectSetting>>;
 
 export interface EffectEntry {
-    id: EffectId;
-    fullId: EffectFullId;
+  id: EffectId;
+  fullId: EffectFullId;
 }
