@@ -65,9 +65,7 @@
 - 破壊的変更は引き継ぎメモに一覧で残す（切り戻し後、他のパック
   （HSKZ-spectating / HSKZ-general-timer / Siege-Addon-static）が
   追随する際の材料になる）。
-- WIP 部品に注意: CustomCommandManager の正式実装は
-  `CustomCommandBuilder`（`main.ts`）。`manager.ts` の
-  `CustomCommandManager` / `CustomCommandBuilderV2` は未完成なので使わない。
+- CustomCommandManager の正式実装（v2 構成）: 旧 WIP だった `v2manager.js` の構想を完成させ、`builder.ts`（`CustomCommandBuilder`: 定義の組み立て専用）と `manager.ts`（`CustomCommandManager`: `register(builder)` / `registerAll(...builders)` による一括登録）へ分離済み。旧 `main.ts` と `CustomCommandBuilderV2` は廃止。
 
 ## バージョンとビルド
 
@@ -101,7 +99,8 @@
   - `src/utils/getTPS.ts` → `src/shared/utils/TPS/`（`getTPS.ts`, `index.ts`）。import 時に `system.runInterval` を登録する副作用があるため、`src/shared/utils/index.ts` からは re-export せずサブパス専用とした。
   - 昇格したコードはいずれも stable API のみを使用（beta 専用 API なし）。`src/utils/FormUI/`（beta DDUI 依存）および `src/utils/commandHelpers.ts`（CustomCommandManager 分離予定のため保留）はパック側に残した。
   - **切り戻し時の注意**: shared 側 `package.json` の `exports` に `"./utils/TPS"`（必要に応じて `./utils/Time`, `./utils/Common`, `./utils/Math`, `./utils/DynamicPropertyBuilder` も）のサブパス定義を追加し、`src/shared/utils/index.ts` からは TPS を除外したまま維持すること。
-- **2027-01-01** `src/shared/core/CustomCommandManager/` の Builder / Manager 分離（**破壊的変更あり**・stable 互換）
+- **2027-01-01** `src/shared/core/CustomCommandManager/` の Builder / Manager 分離・v2 完成（**破壊的変更あり**・stable 互換）
+  - 位置づけ: かつて WIP だった `v2manager.js` の設計意図（fluent な `.register()` の書き忘れ防止、クラス名と責務の一致）を formal な v2 構成として完成させたもの。
   - ファイル構成: `main.ts` を廃止し、`builder.ts`（`CustomCommandBuilder`: 純粋なビルダー、`build()` で即時検証）と `manager.ts`（`CustomCommandManager`: `startup` 購読と一括登録、`register(builder)` / `registerAll(...builders)`）に分離。`types.ts` へ `CustomCommandHandler` / `RawCustomCommandParameter` / `RawCustomCommandEnum` / `BuiltCustomCommand` を集約。
   - **破壊的変更**（切り戻し後に `HSKZ-spectating` / `HSKZ-general-timer` / `Siege-Addon-static` で追随が必要）:
     - `CustomCommandBuilder.prototype.register()` を廃止。登録は `CustomCommandManager.register(builder)` または `CustomCommandManager.registerAll(...builders)` に移行すること。

@@ -1,5 +1,6 @@
-// CustomCommandManager: CustomCommandBuilder で組み立てたコマンドを
-// startup イベントで一括登録するマネージャ。
+// CustomCommandManager (v2.0.0)
+// CustomCommandBuilder で組み立てたコマンドを startup イベントで一括登録するマネージャ。
+// 旧 v2manager.js の構想（.register() 書き忘れ防止・名前と機能の一致）を正式実装化。
 
 import { CustomCommandStatus, system } from "@minecraft/server";
 import type { CustomCommandResult, StartupEvent } from "@minecraft/server";

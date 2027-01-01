@@ -1,5 +1,7 @@
-// CustomCommandBuilder: コマンド定義を組み立てる純粋なビルダー。
-// startup 購読や登録は持たない（登録は CustomCommandManager.register(builder) が担う）。
+// CustomCommandBuilder (v2.0.0)
+// コマンド定義を組み立てる純粋なビルダー。
+// 旧 v2manager.js の構想（.register() 書き忘れ防止・責務分離）を正式実装化。
+// startup 購読や登録処理は持たず、登録は CustomCommandManager.register(builder) が担う。
 
 import { CustomCommandParamType, CustomCommandStatus } from "@minecraft/server";
 import type {

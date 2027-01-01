@@ -1,8 +1,8 @@
 // src/shared/core/CustomCommandManager/config.ts
 var CustomCommandConfig = {
   // pack 側が setCustomCommandNameSpace() で設定するまで空。
-  // 未設定のままコマンドを組み立てると名前が ":コマンド名" になってしまうので、
-  // パックのエントリ冒頭で必ず設定すること。
+  // CustomCommandManager が startup 登録時に NAME_SPACE を解決し、
+  // 未設定（空文字）のままなら例外を投げて起動時に検知する。
   NAME_SPACE: "",
   defaultSettings: {
     cheatsRequired: true
