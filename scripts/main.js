@@ -4432,8 +4432,8 @@ var CustomItemBuilder = class _CustomItemBuilder {
 // src/utils/FormUI/main.ts
 import { system as system9 } from "@minecraft/server";
 import {
-  DataDrivenScreenClosedReason,
-  MessageBox
+  CustomForm,
+  DataDrivenScreenClosedReason
 } from "@minecraft/server-ui";
 var LABEL_INDENT = "\xA0\xA0";
 function indentLabel(text) {
@@ -4470,19 +4470,28 @@ async function showCustomForm(player, form, logTag, onCleanup) {
 }
 async function confirmDialog(player, options) {
   if (!player.isValid) return false;
-  let res;
-  try {
-    res = await new MessageBox(player, options.title, {
-      showHorizontalButtons: true
-    }).body(options.body).button1(options.confirmLabel ?? "Confirm").button2(options.cancelLabel ?? "Cancel").show();
-  } catch (err) {
-    Logger.warn(`[${options.logTag ?? "FormUI"}] Failed to show confirm dialog:`, err);
-    return false;
-  }
-  if (res.closeReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return false;
-  }
-  return res.selection === 0;
+  const form = new CustomForm(player, options.title);
+  const state2 = { confirmed: false };
+  form.label(indentLabel(options.body));
+  form.divider();
+  addTwoButtonRow(
+    form,
+    options.confirmLabel ?? "Confirm",
+    () => {
+      state2.confirmed = true;
+    },
+    options.cancelLabel ?? "Cancel",
+    () => {
+      state2.confirmed = false;
+    }
+  );
+  const closedReason = await showCustomForm(
+    player,
+    form,
+    options.logTag ?? "FormUI"
+  );
+  if (closedReason === void 0) return false;
+  return state2.confirmed;
 }
 function paginate(items, requestedPage, pageSize) {
   const safePageSize = Math.max(1, pageSize);
@@ -5185,9 +5194,9 @@ var showTestCustomForm = async (player) => {
 };
 
 // src/modules/FormTests/ddui/messageBox.ts
-import { MessageBox as MessageBox2 } from "@minecraft/server-ui";
+import { MessageBox } from "@minecraft/server-ui";
 var showTestMessageBox = async (player) => {
-  const form = new MessageBox2(player, "title", { showHorizontalButtons: true }).body("body").button1("button1").button2("button2").button1WithOptions("button1withOptions").button2WithOptions("button2withOptions").button3WithOptions("button3withOptions");
+  const form = new MessageBox(player, "title", { showHorizontalButtons: true }).body("body").button1("button1").button2("button2").button1WithOptions("button1withOptions").button2WithOptions("button2withOptions").button3WithOptions("button3withOptions");
   const res = await form.show();
   player.sendMessage(
     [`closeReason: ${res.closeReason}`, `selection: ${res.selection}`].join("\n")
@@ -12638,6 +12647,9 @@ var showPaletteActionsForm = async (player, scope, paletteId) => {
           );
           return true;
         }
+        player.sendMessage(
+          messageBuilder("Failed to delete palette.", "ItemPalette")
+        );
       }
       if (!await waitNextFormTick(player)) return false;
     }

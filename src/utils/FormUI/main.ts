@@ -3,9 +3,7 @@ import type { Player } from "@minecraft/server";
 import {
   CustomForm,
   DataDrivenScreenClosedReason,
-  MessageBox,
 } from "@minecraft/server-ui";
-import type { MessageBoxResult } from "@minecraft/server-ui";
 import { Logger } from "../logger.ts";
 import type { ConfirmDialogOptions, PaginatedResult } from "./types.ts";
 
@@ -65,25 +63,31 @@ export async function confirmDialog(
 ): Promise<boolean> {
   if (!player.isValid) return false;
 
-  let res: MessageBoxResult;
-  try {
-    res = await new MessageBox(player, options.title, {
-      showHorizontalButtons: true,
-    })
-      .body(options.body)
-      .button1(options.confirmLabel ?? "Confirm")
-      .button2(options.cancelLabel ?? "Cancel")
-      .show();
-  } catch (err) {
-    Logger.warn(`[${options.logTag ?? "FormUI"}] Failed to show confirm dialog:`, err);
-    return false;
-  }
+  const form = new CustomForm(player, options.title);
+  const state: { confirmed: boolean } = { confirmed: false };
 
-  if (res.closeReason === DataDrivenScreenClosedReason.UserBusy || !player.isValid) {
-    return false;
-  }
+  form.label(indentLabel(options.body));
+  form.divider();
+  addTwoButtonRow(
+    form,
+    options.confirmLabel ?? "Confirm",
+    () => {
+      state.confirmed = true;
+    },
+    options.cancelLabel ?? "Cancel",
+    () => {
+      state.confirmed = false;
+    },
+  );
 
-  return res.selection === 0;
+  const closedReason = await showCustomForm(
+    player,
+    form,
+    options.logTag ?? "FormUI",
+  );
+  if (closedReason === undefined) return false;
+
+  return state.confirmed;
 }
 
 export function paginate<T>(

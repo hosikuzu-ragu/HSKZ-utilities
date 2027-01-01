@@ -214,6 +214,9 @@ const showPaletteActionsForm = async (
           );
           return true;
         }
+        player.sendMessage(
+          messageBuilder("Failed to delete palette.", "ItemPalette"),
+        );
       }
       if (!(await waitNextFormTick(player))) return false;
     }
