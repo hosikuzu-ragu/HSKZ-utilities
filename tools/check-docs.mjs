@@ -22,6 +22,13 @@ function walkFiles(dir, predicate, results = []) {
   return results;
 }
 
+function stripComments(source) {
+  return source.replace(
+    /(["'`])(?:\\.|(?!\1)[^\\])*\1|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
+    (match, quote) => (quote ? match : ""),
+  );
+}
+
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -108,7 +115,15 @@ const docBasenames = fs
 const docSet = new Set(docBasenames);
 const modSet = new Set(moduleDirs);
 
+for (const id of manifestIdSet) {
+  if (!modSet.has(id)) {
+    errors.push(`Module "${id}" is in manifest.ts but missing directory src/modules/${id}/`);
+  }
+}
 for (const name of moduleDirs) {
+  if (!manifestIdSet.has(name)) {
+    errors.push(`Directory src/modules/${name}/ is missing from src/modules/manifest.ts`);
+  }
   if (!docSet.has(name)) {
     errors.push(`Missing module doc: docs/modules/${name}.md`);
   }
@@ -135,7 +150,7 @@ const boundFormKeys = new Set();
 const bindRegex = /registerManifestMainForm\(\s*["']([^"']+)["']/g;
 
 for (const tsFile of tsFiles) {
-  const content = fs.readFileSync(tsFile, "utf8");
+  const content = stripComments(fs.readFileSync(tsFile, "utf8"));
   const relTs = path.relative(rootDir, tsFile).replace(/\\/g, "/");
   for (const m of content.matchAll(bindRegex)) {
     const key = m[1];
@@ -202,7 +217,7 @@ const formCmdRegex = /registerPlayerFormCommand\s*\(\s*\{[^}]*?\bname\s*:\s*["']
 const customItemRegex = /new\s+CustomItemBuilder\(\s*["']([^"']+)["']/g;
 
 for (const tsFile of tsFiles) {
-  const content = fs.readFileSync(tsFile, "utf8");
+  const content = stripComments(fs.readFileSync(tsFile, "utf8"));
   const relTs = path.relative(rootDir, tsFile).replace(/\\/g, "/");
   const modMatch = /^src\/modules\/([^/]+)\//.exec(relTs);
   if (modMatch && !manifestIdSet.has(modMatch[1])) {

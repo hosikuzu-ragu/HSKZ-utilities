@@ -12,6 +12,7 @@ import type {
 /**
  * カスタムアイテム定義を組み立てる純粋なビルダー。
  * 登録・コマンド生成・イベント購読は CustomItemManager.register(builder) が担う。
+ * 外部イベント拡張は .on(adapter, handler) を使用する。
  */
 export class CustomItemBuilder {
   #name: string;
@@ -54,18 +55,6 @@ export class CustomItemBuilder {
     this.#eventBindings.push({
       kind: "adapter",
       adapter,
-      handler,
-    });
-    return this;
-  }
-
-  onNamed<TEvent = unknown>(
-    eventName: string,
-    handler: (event: TEvent) => void,
-  ): this {
-    this.#eventBindings.push({
-      kind: "named",
-      eventName,
       handler,
     });
     return this;

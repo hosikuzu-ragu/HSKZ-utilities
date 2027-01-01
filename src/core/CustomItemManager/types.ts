@@ -14,8 +14,12 @@ export type CustomItemPermissionLevel =
   | CommandPermissionLevel.Admin
   | CommandPermissionLevel.Host;
 
+export type CustomItemEventUnsubscribe = () => void;
+
 export interface CustomItemEventAdapter<TEvent> {
-  readonly subscribe: (callback: (event: TEvent) => void) => void;
+  readonly subscribe: (
+    callback: (event: TEvent) => void,
+  ) => CustomItemEventUnsubscribe;
   readonly getItem: (event: TEvent) => ItemStack | undefined;
   readonly getPlayer: (event: TEvent) => Player | undefined;
 }
@@ -30,28 +34,20 @@ export interface BuiltinCustomItemEventMap {
 
 export type BuiltinCustomItemEventName = keyof BuiltinCustomItemEventMap;
 
-export interface CustomItemCommandRegistration {
-  readonly name: string;
-  readonly description: string;
-  readonly permissionLevel: CustomItemPermissionLevel;
-  readonly onExecute: (player: Player) => void;
-}
-
-export interface CustomItemLogger {
-  warn: (...args: unknown[]) => void;
-}
-
 export interface CustomItemManagerConfig {
+  readonly eventAdapters: Record<
+    BuiltinCustomItemEventName,
+    CustomItemEventAdapter<any>
+  >;
   readonly commandPrefix?: string;
-  readonly eventAdapters?: Record<string, CustomItemEventAdapter<any>>;
-  readonly registerCommand?: (command: CustomItemCommandRegistration) => void;
-  readonly logger?: CustomItemLogger;
+  readonly namespace?: string;
+  readonly dpKey?: string;
 }
 
 export type CustomItemEventBinding =
   | {
       readonly kind: "named";
-      readonly eventName: string;
+      readonly eventName: BuiltinCustomItemEventName;
       readonly handler: (event: any) => void;
     }
   | {

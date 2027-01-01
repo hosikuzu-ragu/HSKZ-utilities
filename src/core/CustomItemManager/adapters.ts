@@ -10,6 +10,7 @@ import type {
 import type {
   BuiltinCustomItemEventName,
   CustomItemEventAdapter,
+  CustomItemEventUnsubscribe,
 } from "./types.ts";
 
 export interface EventManagerLike {
@@ -17,30 +18,32 @@ export interface EventManagerLike {
     on(
       eventName: "playerBreakBlock",
       callback: (event: PlayerBreakBlockBeforeEvent) => void,
-    ): unknown;
+    ): number;
     on(
       eventName: "playerInteractWithBlock",
       callback: (event: PlayerInteractWithBlockBeforeEvent) => void,
-    ): unknown;
+    ): number;
     on(
       eventName: "itemUse",
       callback: (event: ItemUseBeforeEvent) => void,
-    ): unknown;
+    ): number;
+    off(handlerId: number): void;
   };
   worldAfterEvent: {
     on(
       eventName: "playerBreakBlock",
       callback: (event: PlayerBreakBlockAfterEvent) => void,
-    ): unknown;
+    ): number;
     on(
       eventName: "playerSwingStart",
       callback: (event: PlayerSwingStartAfterEvent) => void,
-    ): unknown;
+    ): number;
+    off(handlerId: number): void;
   };
 }
 
 export function defineCustomItemEvent<TEvent>(
-  subscribe: (callback: (event: TEvent) => void) => void,
+  subscribe: (callback: (event: TEvent) => void) => CustomItemEventUnsubscribe,
   getItem: (event: TEvent) => ItemStack | undefined,
   getPlayer: (event: TEvent) => Player | undefined,
 ): CustomItemEventAdapter<TEvent> {
@@ -52,35 +55,55 @@ export function createDefaultCustomItemEventAdapters(
 ): Record<BuiltinCustomItemEventName, CustomItemEventAdapter<any>> {
   return {
     playerBreakBlockBefore: defineCustomItemEvent<PlayerBreakBlockBeforeEvent>(
-      (callback) =>
-        eventManagerLike.worldBeforeEvent.on("playerBreakBlock", callback),
+      (callback) => {
+        const id = eventManagerLike.worldBeforeEvent.on(
+          "playerBreakBlock",
+          callback,
+        );
+        return () => eventManagerLike.worldBeforeEvent.off(id);
+      },
       (event) => event.itemStack,
       (event) => event.player,
     ),
     playerInteractWithBlockBefore:
       defineCustomItemEvent<PlayerInteractWithBlockBeforeEvent>(
-        (callback) =>
-          eventManagerLike.worldBeforeEvent.on(
+        (callback) => {
+          const id = eventManagerLike.worldBeforeEvent.on(
             "playerInteractWithBlock",
             callback,
-          ),
+          );
+          return () => eventManagerLike.worldBeforeEvent.off(id);
+        },
         (event) => event.itemStack,
         (event) => event.player,
       ),
     itemUseBefore: defineCustomItemEvent<ItemUseBeforeEvent>(
-      (callback) => eventManagerLike.worldBeforeEvent.on("itemUse", callback),
+      (callback) => {
+        const id = eventManagerLike.worldBeforeEvent.on("itemUse", callback);
+        return () => eventManagerLike.worldBeforeEvent.off(id);
+      },
       (event) => event.itemStack,
       (event) => event.source,
     ),
     playerBreakBlockAfter: defineCustomItemEvent<PlayerBreakBlockAfterEvent>(
-      (callback) =>
-        eventManagerLike.worldAfterEvent.on("playerBreakBlock", callback),
+      (callback) => {
+        const id = eventManagerLike.worldAfterEvent.on(
+          "playerBreakBlock",
+          callback,
+        );
+        return () => eventManagerLike.worldAfterEvent.off(id);
+      },
       (event) => event.itemStackBeforeBreak,
       (event) => event.player,
     ),
     playerSwingStartAfter: defineCustomItemEvent<PlayerSwingStartAfterEvent>(
-      (callback) =>
-        eventManagerLike.worldAfterEvent.on("playerSwingStart", callback),
+      (callback) => {
+        const id = eventManagerLike.worldAfterEvent.on(
+          "playerSwingStart",
+          callback,
+        );
+        return () => eventManagerLike.worldAfterEvent.off(id);
+      },
       (event) => event.heldItemStack,
       (event) => event.player,
     ),

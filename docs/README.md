@@ -24,11 +24,12 @@ Minecraft Bedrock 用ビヘイビアパック **HSKZ-utilities**（beta ライ�
 
 ### CustomItemManager（[src/core/CustomItemManager/index.ts](../src/core/CustomItemManager/index.ts)）
 
-カスタムアイテムの定義（`CustomItemBuilder`）と登録・イベント購読・コマンド生成（`CustomItemManager`）を分離した v2 構成です。パック固有依存（コマンド登録・イベントアダプタ・ロガー）は [src/setup.ts](../src/setup.ts) から `CustomItemManager.configure()` で注入します。
+カスタムアイテムの定義（`CustomItemBuilder`）と登録・イベント購読・コマンド生成（`CustomItemManager`）を分離した v2 構成です。[src/setup.ts](../src/setup.ts) から `CustomItemManager.configure()` で `eventAdapters`・名前空間・DP キーのみを注入します（コマンド登録と `Logger` は内部で直接利用）。
 
-- `CustomItemManager.register(builder)` を呼ぶと `/hkutilv2:customitem.<name>` コマンドを自動登録します。
+- `CustomItemManager.register(builder)` / `registerAll(...builders)` は副作用（購読・コマンド登録）の前に全件検証を完了させます。
+- `CustomItemManager.configure()` は二重呼び出しおよびアイテム登録後の呼び出しを例外として拒否します。
 - アイテム識別・刻印は [identifier.ts](../src/core/CustomItemManager/identifier.ts) に集約しています（既存ワールド互換のため `lore[0]` に `<name>`、表示名は既定で `§6<name>`）。
-- 外部イベントは `defineCustomItemEvent()` と `.on(adapter, handler)` または `registerEventAdapter()` で拡張できます。
+- 外部イベント拡張は `defineCustomItemEvent()` と `.on(adapter, handler)` に一本化しています（`subscribe` は `unsubscribe` 関数を返す）。
 - イベントハンドラ実行時に `player.commandPermissionLevel >= registered.permissionLevel` を検証します。
 
 ---
