@@ -230,13 +230,12 @@ export function createStaticItem(entry: string | StaticItemEntry): ItemStack | u
   }
 
   if (typeof entry === "string") {
-    stack.amount = stack.maxAmount;
     return stack;
   }
 
-  if (entry.amount === undefined || entry.amount === "stack") {
+  if (entry.amount === "stack") {
     stack.amount = stack.maxAmount;
-  } else {
+  } else if (entry.amount !== undefined) {
     stack.amount = Math.min(stack.maxAmount, Math.max(1, Math.round(entry.amount)));
   }
 

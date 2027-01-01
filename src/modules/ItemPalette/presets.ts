@@ -7,8 +7,8 @@ import type { BuiltinPaletteDefinition } from "./types.ts";
  * - source: "customItems" -> CustomItemBuilder に登録されたカスタムアイテムを権限に応じて自動収集
  * - source: "static"      -> items の内容を上から最大 45 スロットに並べる
  * - items の各要素:
- *   - 文字列（例: MinecraftItemTypes.Redstone）-> 最大スタック数で配置
- *   - オブジェクト（例: { id: MinecraftItemTypes.Tnt, amount: 16, nameTag: "Test" }）-> 個別指定
+ *   - 文字列（例: MinecraftItemTypes.Redstone）-> 1 個で配置
+ *   - オブジェクト（例: { id: MinecraftItemTypes.Tnt, amount: "stack", nameTag: "Test" }）-> 個別指定
  * - permission: "any"（全員） / "admin"（管理者のみ表示）
  */
 export const BUILTIN_PALETTES: readonly BuiltinPaletteDefinition[] = [

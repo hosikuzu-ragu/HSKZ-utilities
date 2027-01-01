@@ -6,7 +6,7 @@ export type PaletteScope = "builtin" | "global" | "personal";
 export interface StaticItemEntry {
   /** アイテム ID (例: MinecraftItemTypes.Redstone / "minecraft:redstone") */
   id: string;
-  /** 個数。省略時または "stack" で最大スタック数 */
+  /** 個数。省略時は 1、"stack" で最大スタック数 */
   amount?: number | "stack";
   /** 任意の表示名 */
   nameTag?: string;

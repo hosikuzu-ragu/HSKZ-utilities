@@ -11817,12 +11817,11 @@ function createStaticItem(entry) {
     return void 0;
   }
   if (typeof entry === "string") {
-    stack.amount = stack.maxAmount;
     return stack;
   }
-  if (entry.amount === void 0 || entry.amount === "stack") {
+  if (entry.amount === "stack") {
     stack.amount = stack.maxAmount;
-  } else {
+  } else if (entry.amount !== void 0) {
     stack.amount = Math.min(stack.maxAmount, Math.max(1, Math.round(entry.amount)));
   }
   if (entry.nameTag !== void 0) {
